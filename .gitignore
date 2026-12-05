@@ -1,0 +1,29 @@
+# Barotrauma Plugin local user configuration (contains local game/LocalMods paths)
+UserBuildData.props
+
+# .NET / C# build outputs
+bin/
+obj/
+*.dll
+*.pdb
+*.nupkg
+*.snupkg
+
+# Visual Studio / Rider / VS Code user files
+.vs/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.DotSettings.user
+
+# OS generated files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs & temporary files
+*.log
+*.tmp
+*.bak
