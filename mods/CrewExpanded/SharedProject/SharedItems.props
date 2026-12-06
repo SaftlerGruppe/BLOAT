@@ -6,6 +6,13 @@
       build message against filelist.xml's gameversion when bumping this.
     -->
     <BarotraumaReferenceVersion>1.15.36.1</BarotraumaReferenceVersion>
+
+    <!--
+      BuildData.props' RepositoryURL is also MSBuild's RepositoryUrl (names ignore case),
+      so the SDK would add a second RepositoryUrl metadata attribute. The ReadGameVersion
+      target below already adds it.
+    -->
+    <GenerateRepositoryUrlAttribute>false</GenerateRepositoryUrlAttribute>
   </PropertyGroup>
 
   <ItemGroup Condition="'$(UsePublicizedAssemblies)' != 'true'">

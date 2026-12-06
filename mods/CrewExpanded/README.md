@@ -38,8 +38,10 @@
 Workshop releases must contain **Release** builds for Windows, Linux, and macOS (Client and Server). Build all six with `PluginToolbox`:
 
 ```bash
-dotnet run --project PluginToolbox -c Release -- --build
+dotnet run --project PluginToolbox -c Release --property:BuildProjectReferences=false -- --build
 ```
+
+`BuildProjectReferences=false` stops `dotnet run` from first building the six projects into `<ModDeployDir>` as part of building `PluginToolbox` itself.
 
 The release package goes to `Publish/CrewExpanded` inside this mod folder (ignored by Git), which is emptied at the start of every release build. It is kept apart from `<ModDeployDir>`, so local Debug builds can never end up in a release. Publish from that folder.
 
