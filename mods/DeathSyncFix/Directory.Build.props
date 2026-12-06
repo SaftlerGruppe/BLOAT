@@ -1,0 +1,23 @@
+<Project>
+  <!--
+    The Windows, Linux and Mac projects share a folder (ClientProject/, ServerProject/).
+    By default they would also share one obj/ folder, and with it NuGet's restore state
+    (project.assets.json). NuGet does not support that: building the solution restores
+    them in parallel and they overwrite each other, which leaves the Barotrauma
+    reference-assembly path empty in some projects.
+
+    Giving every project its own obj/<ProjectName>/ folder keeps their restore state apart.
+    This file is imported before the .NET SDK, which is required for
+    BaseIntermediateOutputPath to take effect.
+  -->
+  <PropertyGroup>
+    <BaseIntermediateOutputPath>obj\$(MSBuildProjectName)\</BaseIntermediateOutputPath>
+
+    <!--
+      The SDK only excludes the new obj/<ProjectName>/ folder from the default source globs.
+      Keep all of obj/ excluded, so generated files left over from earlier builds
+      (e.g. obj/Linux/) are never compiled as sources.
+    -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**</DefaultItemExcludes>
+  </PropertyGroup>
+</Project>

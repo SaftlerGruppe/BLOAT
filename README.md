@@ -24,6 +24,7 @@ BLOAT/
 | :--- | :--- | :--- | :--- |
 | [CrewExpanded](mods/CrewExpanded/README.md) | C# Plugin (.NET 8) + XML | In Development | Extends AI crewmate capabilities with a modular order framework and new crew commands (logistics & EVA). |
 | [BotSwitcher](mods/BotSwitcher/README.md) | C# Plugin (.NET 8) + XML | Beta | Enables campaign-safe multiplayer switching to crew bots directly from the crew list, with idle-parked player characters and host fairness rules. |
+| [DeathSyncFix](mods/DeathSyncFix/README.md) | C# Plugin (.NET 8) | Untested in live play | Stops creatures in multiplayer from standing back up with a sliver of health right after being killed: the server reports the exact result of every hit, and clients stop guessing damage by themselves. |
 
 ## Official Barotrauma Resources
 
