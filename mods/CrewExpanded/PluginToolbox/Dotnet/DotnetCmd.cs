@@ -7,8 +7,24 @@ internal static class DotnetCmd
 {
     private const string DesiredRuntimeVersion = "8.0.0";
 
+    /// <summary>
+    /// Runs the local <c>dotnet build</c> CLI for one project. This is a developer-side
+    /// packaging step only; it is never executed by the game or by players.
+    /// </summary>
+    /// <remarks>
+    /// Safety notes: the executable is fixed to <c>dotnet</c> with no shell
+    /// (<c>UseShellExecute = false</c>), and every argument is passed as a separate
+    /// <c>ArgumentList</c> entry so nothing is parsed by a shell. The project path must
+    /// point at an existing file, so a typo cannot silently build something else.
+    /// </remarks>
     public static bool CompileProject(string projectPath, Configuration configuration, Runtime runtime)
     {
+        if (!File.Exists(projectPath))
+        {
+            Logger.LogError($"Project file not found: {projectPath}");
+            return false;
+        }
+
         ProcessStartInfo psi = new ProcessStartInfo
         {
             FileName = "dotnet",
@@ -24,11 +40,12 @@ internal static class DotnetCmd
                 "/p:Platform=AnyCPU",
                 $"/p:RuntimeFrameworkVersion={DesiredRuntimeVersion}"
             },
+            UseShellExecute = false,
             RedirectStandardOutput = true,
             RedirectStandardError = true
         };
 
-        var process = Process.Start(psi) ?? throw new Exception("Failed to start dotnet process");
+        using var process = Process.Start(psi) ?? throw new Exception("Failed to start dotnet process");
 
         bool errorOccurred = false;
 
