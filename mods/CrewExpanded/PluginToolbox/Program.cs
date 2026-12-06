@@ -42,12 +42,12 @@ internal static class Program
         }
 
         List<(string ProjectPath, Runtime Runtime)> projects = [
-            ($@"{ProjectRoot}\ClientProject\WindowsClient.csproj", Runtime.Windows),
-            ($@"{ProjectRoot}\ClientProject\LinuxClient.csproj", Runtime.Linux),
-            ($@"{ProjectRoot}\ClientProject\MacClient.csproj", Runtime.Mac),
-            ($@"{ProjectRoot}\ServerProject\WindowsServer.csproj", Runtime.Windows),
-            ($@"{ProjectRoot}\ServerProject\LinuxServer.csproj", Runtime.Linux),
-            ($@"{ProjectRoot}\ServerProject\MacServer.csproj", Runtime.Mac)
+            (Path.Combine(ProjectRoot, "ClientProject", "WindowsClient.csproj"), Runtime.Windows),
+            (Path.Combine(ProjectRoot, "ClientProject", "LinuxClient.csproj"), Runtime.Linux),
+            (Path.Combine(ProjectRoot, "ClientProject", "MacClient.csproj"), Runtime.Mac),
+            (Path.Combine(ProjectRoot, "ServerProject", "WindowsServer.csproj"), Runtime.Windows),
+            (Path.Combine(ProjectRoot, "ServerProject", "LinuxServer.csproj"), Runtime.Linux),
+            (Path.Combine(ProjectRoot, "ServerProject", "MacServer.csproj"), Runtime.Mac)
         ];
 
         bool buildFailed = false;
