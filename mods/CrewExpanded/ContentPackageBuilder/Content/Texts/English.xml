@@ -28,4 +28,9 @@
   <bloat_crewexpanded_setting_miningreturnoxygen_tooltip>Bots outside head back when their diving suit's oxygen tank drops below this level.</bloat_crewexpanded_setting_miningreturnoxygen_tooltip>
   <bloat_crewexpanded_setting_miningmaxtriptime>Mining: longest time outside</bloat_crewexpanded_setting_miningmaxtriptime>
   <bloat_crewexpanded_setting_miningmaxtriptime_tooltip>Bots turn back after this long outside, counted from leaving the airlock. The swim home comes on top.</bloat_crewexpanded_setting_miningmaxtriptime_tooltip>
+  <!-- Mine Nearby: what bots say (at most once a minute) -->
+  <bloat_crewexpanded_mine_nothingnearby>Nothing to collect within [range] m of the sub.</bloat_crewexpanded_mine_nothingnearby>
+  <bloat_crewexpanded_mine_waitingforstop>Waiting for the sub to stop before I head out.</bloat_crewexpanded_mine_waitingforstop>
+  <bloat_crewexpanded_mine_notfit>I am hurt or my suit is low on oxygen, so I am staying in for now.</bloat_crewexpanded_mine_notfit>
+  <bloat_crewexpanded_mine_inventoryfull>My pockets are full, I can't collect anything.</bloat_crewexpanded_mine_inventoryfull>
 </infotexts>

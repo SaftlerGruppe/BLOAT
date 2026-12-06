@@ -6,7 +6,7 @@
 
 ## What It Does
 
-> **Status:** the Load Items takeover and autonomous restocking (milestones M2 and M3) are tested in singleplayer and on a dedicated server. Mine Nearby is in development ([docs/MINE_NEARBY.md](docs/MINE_NEARBY.md)): the order exists, but bots don't go outside yet.
+> **Status:** the Load Items takeover and autonomous restocking (milestones M2 and M3) are tested in singleplayer and on a dedicated server. Mine Nearby is in development ([docs/MINE_NEARBY.md](docs/MINE_NEARBY.md)): bots collect plants outside (M6, tested in singleplayer); minerals are next.
 
 ### Load Items, rewritten
 
@@ -57,6 +57,7 @@ Cheat commands (enable cheats first) for repeatable tests:
 - `bloat_crewexpanded_targets`: lists what each restocking bot is working on.
 - `bloat_crewexpanded_resources [all|minerals|plants]`: lists the minerals and plants within the mining range of your sub, nearest first.
 - `bloat_crewexpanded_spawnresources [minerals|plants] [count]`: attaches test minerals or plants to the level wall nearest to your sub (singleplayer only).
+- `bloat_crewexpanded_minetrace [on|off]`: prints what Mine Nearby bots decide (trip states, approach phases, picks, why they give up or turn back) to the console.
 
 ## Source Layout
 
@@ -66,7 +67,7 @@ Cheat commands (enable cheats first) for repeatable tests:
 ## Planned Orders
 
 1. **Load Items / Restock** *(In-Sub Logistics)*: done, version 1.0.0.
-2. **Mine Nearby** *(EVA)*: on order, bots swim out to collect nearby minerals and harvestable plants, with airlock handling, safety recall and unloading. Planned in [docs/MINE_NEARBY.md](docs/MINE_NEARBY.md); M5 (order, settings, resource search) built, trips outside not yet.
+2. **Mine Nearby** *(EVA)*: on order, bots swim out to collect nearby minerals and harvestable plants, with airlock handling, safety recall and unloading. Planned in [docs/MINE_NEARBY.md](docs/MINE_NEARBY.md); M5 (order, settings, resource search) tested; M6 (plant trips) tested in singleplayer; minerals (M7) next.
 
 See [docs/PLAN.md](docs/PLAN.md) for the development plan.
 

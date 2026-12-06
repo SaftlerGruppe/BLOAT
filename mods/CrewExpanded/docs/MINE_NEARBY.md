@@ -1,6 +1,6 @@
 # CrewExpanded — Mine Nearby Plan
 
-Status: **M5 built 2026-12-06, not yet tested in game.** Second feature of CrewExpanded, after Restock Equipment ([PLAN.md](PLAN.md)).
+Status: **M6 (plants) tested 2026-12-06 in singleplayer. Next: M7 (minerals).** Second feature of CrewExpanded, after Restock Equipment ([PLAN.md](PLAN.md)).
 Target game version **1.15.34.1**.
 
 Bots put on diving suits, leave the submarine through an airlock, collect minerals and harvestable plants near the sub,
@@ -223,16 +223,50 @@ airlock targeting and retry/unstuck logic. Fallbacks, in order: create vanilla's
 
 Tested in singleplayer and on a dedicated server, like Restock.
 
-**M5 — Foundation** (built 2026-12-06, not yet tested)
+**M5 — Foundation** (tested 2026-12-06)
 - Order, options, texts, settings, factory, Harmony patch scaffold, `MiningTargets`.
 - ✅ The order shows with its options in English and one other language; giving it causes no errors.
 - ✅ `bloat_crewexpanded_resources` lists the resources in range with distance and kind; piezocrystal never appears.
 - ✅ Unloading logs "successfully unloaded".
 
-**M6 — Plants (first trips outside)**
+**M6 — Plants (first trips outside)** (tested 2026-12-06, singleplayer)
+- Built: `AIObjectiveHarvest` (swim to a plant, pick it with vanilla's `Holdable.Pick`) and the Inside → Trip → Return cycle
+  in `AIObjectiveMineNearby`. All three options collect plants only for now; minerals come with M7.
 - ✅ A bot ordered *Plants* puts on a suit, leaves through an airlock, picks a plant, returns and stores it.
 - ✅ The bot isn't dragged back by FindSafety mid-trip; after the trip it comes back by itself.
 - ✅ With nothing in range the bot says so and waits, without leaving the sub.
+- ✅ Starting the engine while the bot swims to a plant: it turns back at once.
+- ✅ A very short `MiningMaxTripTime`: the bot turns back after that long outside.
+- ✅ A suit tank at about 20 % or health below 75 %: the bot stays in and says why, without going in and out of the airlock.
+- ✅ A plant where the nearest room on the way back isn't the airlock: the bot still gets in.
+- ✅ Dismissing the order outside: the bot comes back in (vanilla FindSafety).
+
+Turn-back details built in M6 (the full rule set is M8): the checks run every update, also halfway to a plant. A trip cut
+short for safety keeps the bot in for 30 s. Before a trip a worn suit needs `MiningReturnOxygen` + 10 points in its tank
+(vanilla fetches suits with as little as 10 %, `AIObjectiveFindDivingGear.GetMinOxygen`). A plant the bot couldn't reach is
+skipped for 60 s, doubling with each further failure. The swim back goes to the hull of the home sub's nearest waypoint;
+after two failed attempts FindSafety is let through to bring the bot in.
+
+First test (2026-12-06): bots reached the plants but flailed in front of them without picking. Two causes, both fixed:
+GoTo's "close enough" for an item is its interact distance plus half its size plus swimming/outside slack, so the swim
+ended out of reach; and removing the GoTo kept its last steering (`SteeringManager` holds it until `Reset`), so the bot
+drifted off and `WaitForPick` cancelled. `AIObjectiveHarvest` now swims the last stretch itself (`SteeringSeek`) and
+resets steering every update while picking.
+
+Second test: the bots still turned rapidly and picked only by chance. The pick/approach switch depended on
+`CanInteractWith`, which flips with the swimming body's rotation, so the bot alternated every update; cancelled picks
+used up the three attempts and the bot moved to the next plant. The indoor steering manager, still active outside after
+a swim, also turns `SteeringSeek` into waypoint pathfinding. `AIObjectiveHarvest` now has fixed phases (swim, close in,
+pick) switched on distance with a margin, steers manually and slows down near the plant, restarts cancelled picks within
+a 12 s limit, and logs its decisions to `bloat_crewexpanded_minetrace`.
+
+Third test (trace): the bot never left the swim phase. A GoTo to an item only completes once the bot can interact with it
+(`AIObjectiveGoTo.CheckObjectiveState`), and outside its wall avoidance pushes the bot off the wall the plant grows on,
+so it circles. The swim now targets an `OrderTarget` 0.7 m in front of the plant, out along the wall normal (from the
+item's rotation, as `Level.cs` sets it), checked with a raycast.
+
+Fourth test: works. One fix after it: after a pick the next target is searched right away (the 5 s search throttle
+had returned the cleared result, so a trip ended after two plants). Then the whole M6 list passed.
 
 **M7 — Minerals**
 - ✅ A bot ordered *Minerals* fetches a plasma cutter, loads an oxygen tank if needed (never welding fuel), cuts an ore free and
@@ -253,8 +287,10 @@ Tested in singleplayer and on a dedicated server, like Restock.
 
 **Test helpers (cheat-only):**
 - `bloat_crewexpanded_resources` lists resources in range.
-- `bloat_crewexpanded_spawnresources [ore|plant] [count]` attaches test resources to the nearest wall, so tests don't depend on
+- `bloat_crewexpanded_spawnresources [minerals|plants] [count]` attaches test resources to the nearest wall, so tests don't depend on
   level luck (MQ10).
+- `bloat_crewexpanded_minetrace [on|off]` prints the bots' decisions (states, approach phases, picks, give-up and
+  turn-back reasons) to the console.
 
 ---
 
@@ -264,13 +300,13 @@ Tested in singleplayer and on a dedicated server, like Restock.
 |---|---|---|
 | MQ1 | How does a freed ore move (sinks, drifts)? Can the bot take it right away? | M7 prototype |
 | MQ2 | Does `TakeItem` work outside the sub, for an item with `Submarine == null`? | M6 prototype |
-| MQ3 | Best way for a bot to pick a plant: `Pickable.Pick` (needs the select key held through `WaitForPick`) or detaching ourselves; does it sync in MP? | M6 prototype, MP test |
+| MQ3 | Best way for a bot to pick a plant: `Pickable.Pick` (needs the select key held through `WaitForPick`) or detaching ourselves; does it sync in MP? | **Answered (M6):** vanilla `Holdable.Pick` with the Aim input cleared; the bot waits through `WaitForPick` like a player. The server decides the pick and syncs it; MP check in M9 |
 | MQ4 | Holding and aiming the cutter outside: equipping it in both hands, `CursorPosition` in world coordinates | M7 prototype |
 | MQ5 | Can GoTo reach resources in side caves off the main path, and from which waypoint? | M6/M7 playtesting |
 | MQ6 | Is 200 m a good default range given how sparse resources are? | M6 playtesting with `bloat_crewexpanded_resources` |
-| MQ7 | Does the patch target (`AIObjectiveFindSafety.GetPriority`) match the shipped 1.15.34.1 DLL? | M5: patch applies without errors |
+| MQ7 | Does the patch target (`AIObjectiveFindSafety.GetPriority`) match the shipped 1.15.34.1 DLL? | **Answered (M5 test):** the patch applies without errors |
 | MQ8 | Does the airlock become a bottleneck with several bots? | M8 |
 | MQ9 | What counts as "stopped" (speed threshold), and is docked fine? | M6 |
-| MQ10 | Can a debug command attach a resource to a wall the way level generation does (`AttachToWall`)? | M5 |
-| MQ11 | Does a plain `AIObjectiveGoTo` (`AllowGoingOutside`) reliably bring a bot back in through the airlock, or do we need vanilla's `return` order objective (retry/unstuck logic)? | M6 |
+| MQ10 | Can a debug command attach a resource to a wall the way level generation does (`AttachToWall`)? | **Answered (M5 test):** yes, `bloat_crewexpanded_spawnresources` attaches them with `AttachToWall` |
+| MQ11 | Does a plain `AIObjectiveGoTo` (`AllowGoingOutside`) reliably bring a bot back in through the airlock, or do we need vanilla's `return` order objective (retry/unstuck logic)? | M6 test: GoTo to the hull of the nearest home-sub waypoint, two tries, then FindSafety |
 | MQ12 | Is a fixed 35 % tank floor enough at the maximum range (400 m)? Needs a suited bot's swim speed and tank use; then turn back on "tank for the way home + margin" | M6: measure swim speed and tank drain |

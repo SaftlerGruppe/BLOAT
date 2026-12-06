@@ -15,6 +15,7 @@ public static class MineDebugCommands
 {
     private const string ResourcesCommand = "bloat_crewexpanded_resources";
     private const string SpawnCommand = "bloat_crewexpanded_spawnresources";
+    private const string TraceCommand = "bloat_crewexpanded_minetrace";
 
     private static readonly string[] OptionNames = ["all", "minerals", "plants"];
     private static readonly string[] KindNames = ["minerals", "plants"];
@@ -35,6 +36,18 @@ public static class MineDebugCommands
             + "the level wall nearest to your submarine, within the mining range. Singleplayer only. For testing the "
             + "Mine Nearby order without depending on the level.",
             SpawnResources, getValidArgs: static () => [KindNames, CountExamples]);
+
+        DebugCommands.Register(TraceCommand,
+            $"{TraceCommand} [on|off]: Prints what bots with the Mine Nearby order decide (trip states, approach phases, "
+            + "picks, why they give up or turn back) to the console. Without an argument it switches the trace on or off. "
+            + "In multiplayer the trace goes to the server console.",
+            ToggleTrace, getValidArgs: static () => [["on", "off"]]);
+    }
+
+    private static void ToggleTrace(string[] args, Action<string> reply)
+    {
+        MiningTrace.Enabled = args.Length > 0 ? args[0].Equals("on", StringComparison.OrdinalIgnoreCase) : !MiningTrace.Enabled;
+        reply($"Mine Nearby trace {(MiningTrace.Enabled ? "on" : "off")}.");
     }
 
     private static void ListResources(string[] args, Action<string> reply)
