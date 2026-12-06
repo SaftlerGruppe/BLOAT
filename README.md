@@ -22,7 +22,7 @@ BLOAT/
 
 | Mod | Type | Status | Description |
 | :--- | :--- | :--- | :--- |
-| *(coming soon)* | — | — | New mods will be listed here as they are added. |
+| [CrewExpanded](mods/CrewExpanded/README.md) | C# Plugin (.NET 8) + XML | In Development | Extends AI crewmate capabilities with a modular order framework and new crew commands (logistics & EVA). |
 
 ## Official Barotrauma Resources
 
