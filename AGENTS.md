@@ -77,5 +77,14 @@ BLOAT/
 
 - All mods are intended for eventual publication on the **Steam Workshop**.
 - Keep `modversion` and `gameversion` in `filelist.xml` accurate.
-- For C# plugin mods, remember that Steam Workshop distribution requires a **Release** build covering **Windows, Linux, and macOS** (both Client and Server) — never publish a Debug build.
+- For C# plugin mods, Steam Workshop distribution **MUST** contain a **Release** build covering **all 6 targets** (`Windows`, `Linux`, and `Mac` — both `Client` and `Server`). Never publish a Debug build or a single-platform local build.
+- **Mandatory Release & LocalMods Deployment Checklist (C# Plugins)**:
+  - Local builds (`dotnet build ClientProject/LinuxClient.csproj`, etc.) only deploy the current OS folder into `Barotrauma/LocalMods/<ModName>/`, while Barotrauma's in-game Workshop uploader publishes directly from `LocalMods/<ModName>/`. Uploading a single-platform `LocalMods` folder omits the other OS binaries and causes `Failed to locate managed application` (`-2147450734`) for players on Windows/macOS.
+  - Before any Workshop publish or update, build all 6 Release targets with `PluginToolbox`:
+    ```bash
+    dotnet run --project PluginToolbox -c Release --property:BuildProjectReferences=false -- --build
+    ```
+  - Verify `Publish/<ModName>/` contains `Windows/`, `Linux/`, and `Mac/` (each with `Client/` and `Server/` containing `.dll`, `.deps.json`, `.pdb`), plus `Content/`, `PluginInfo.xml`, `filelist.xml`, and `preview.jpg`.
+  - Deploy `Publish/<ModName>/` into `Barotrauma/LocalMods/<ModName>/` (removing old `Windows/`, `Linux/`, `Mac/`, and `Content/` folders first so no stale Debug files remain).
+  - When updating an **already-published** Workshop mod, **preserve `steamworkshopid="..."` in `LocalMods/<ModName>/filelist.xml`** (do not blindly overwrite that `filelist.xml` with the unlinked repo copy).
 - Because players cannot auto-download C# plugins from servers and often audit source code on GitHub before subscribing, keep each mod's source code transparent, clean, and well-documented.

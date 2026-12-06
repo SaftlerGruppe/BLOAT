@@ -29,11 +29,13 @@
       <ModFiles Include="$(MSBuildThisFileDirectory)filelist.xml" />
       <ModFiles Include="$(MSBuildThisFileDirectory)PluginInfo.xml" />
       <ModContentFiles Include="$(MSBuildThisFileDirectory)Content\**\*" />
+      <PreviewFiles Include="$(MSBuildThisFileDirectory)..\preview.jpg" Condition="Exists('$(MSBuildThisFileDirectory)..\preview.jpg')" />
 
       <ModFilesDest Include="@(ModFiles->'$(ModDeployDir)\$(ModName)\%(Filename)%(Extension)')" />
     </ItemGroup>
 
     <Copy SourceFiles="@(ModFiles)" DestinationFolder="$(ModDeployDir)\$(ModName)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(PreviewFiles)" DestinationFolder="$(ModDeployDir)\$(ModName)" SkipUnchangedFiles="true" />
     <Copy SourceFiles="@(ModContentFiles)" DestinationFiles="@(ModContentFiles->'$(ModDeployDir)\$(ModName)\Content\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
 
     <!-- Replace %ModName% with the actual mod name -->
