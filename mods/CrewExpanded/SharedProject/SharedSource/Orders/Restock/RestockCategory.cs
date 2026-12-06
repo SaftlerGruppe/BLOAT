@@ -69,6 +69,11 @@ public sealed class RestockCategory : RestockKind
     /// </summary>
     public override bool IsValidTarget(Item target, Character character)
     {
+        // Vanilla's check accepts the players' own outposts; restocking stays on the sub.
+        if (ItemQueries.IsInOutpost(target)) { return false; }
+        // Vanilla's ammo objective isn't allowed to run while the bot stands in an outpost (it would be abandoned at
+        // once); the bot picks the loaders up again once it's aboard.
+        if (!UsesDelivery && ItemQueries.IsInOutpost(character)) { return false; }
         return UsesDelivery
             ? AIObjectiveLoadItems.IsValidTarget(target, character)
             : AIObjectiveLoadItems.IsValidTarget(target, character, targetCondition: Condition);

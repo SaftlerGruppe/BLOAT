@@ -26,6 +26,8 @@ public sealed class AIObjectiveSwapSupply : AIObjective
 {
     public override Identifier Identifier { get; set; } = "bloat_crewexpanded_swapsupply".ToIdentifier();
     protected override bool RequireOneHandAvailable => true;
+    /// <summary>The restock order may run while the bot stands in a friendly outpost (plan Q10).</summary>
+    protected override bool AllowInFriendlySubs => true;
 
     private readonly GearRestock gear;
     private readonly Item target;

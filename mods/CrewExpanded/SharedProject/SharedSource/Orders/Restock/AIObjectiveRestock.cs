@@ -35,6 +35,11 @@ public sealed class AIObjectiveRestock : AIObjectiveLoop<Item>
     protected override bool ResetWhenClearingIgnoreList => false;
     protected override bool RequireReports => false;
     protected override bool RequireBothHandsAvailable => true;
+    /// <summary>
+    /// Bots standing in a friendly outpost may still work (plan Q10): they walk over to the docked sub. Targets and
+    /// supplies are only ever in the sub (<see cref="ItemQueries.IsInUsableSub"/>).
+    /// </summary>
+    protected override bool AllowInFriendlySubs => true;
     private const float CandidateSearchInterval = 10.0f;
 
     private readonly IReadOnlyList<RestockKind> kinds;

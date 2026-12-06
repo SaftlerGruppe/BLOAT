@@ -52,11 +52,19 @@ public static class ItemQueries
     }
 
     /// <summary>
-    /// In a sub the bot may use items from (its own sub and subs docked to it, never outposts or wrecks).
+    /// In a sub the bot may use items from: its own sub and subs docked to it, never wrecks or outposts. Vanilla counts
+    /// the players' own outposts as home, so outposts are excluded explicitly: restocking never takes anything from a
+    /// station or carries anything into one.
     /// Checked on the outermost container, because contained items don't always have a hull or submarine of their own.
     /// </summary>
     public static bool IsInUsableSub(Item item, Character character)
     {
-        return AIObjectiveCleanupItems.IsItemInsideValidSubmarine(item.RootContainer ?? item, character);
+        Item root = item.RootContainer ?? item;
+        return AIObjectiveCleanupItems.IsItemInsideValidSubmarine(root, character) && !IsInOutpost(root);
     }
+
+    public static bool IsInOutpost(Item item) => (item.RootContainer ?? item).Submarine?.Info?.IsOutpost ?? false;
+
+    /// <summary>The character stands in an outpost (friendly or the players' own), not aboard a sub.</summary>
+    public static bool IsInOutpost(Character character) => character.Submarine?.Info?.IsOutpost ?? false;
 }

@@ -15,11 +15,12 @@ Smarter bots for in-sub logistics. Crew Expanded rewrites vanilla's [b]Load Item
 [*][b]Stored devices[/b] (flashlights, scooters, sonars, ...): the same with battery cells.
 [*][b]No dropped tanks or cells[/b]: bots only head for containers with a free slot they have claimed, and pick another one if it fills up.
 [*][b]No double work[/b]: two bots never work on the same target or carry the same tank or cell.
+[*][b]Docked at an outpost[/b]: ordered bots in the station walk over to the sub and restock it. Nothing is taken from the station or carried into it.
 [*]Turret ammo works as in vanilla.
 [/list]
 
 [h2]Idle bots restock on their own[/h2]
-Assistants with nothing better to do restock everything by themselves, below orders, emergencies and repairs. If you have no assistant (or yours is down), any idle bot steps in. All of this can be changed in the mod settings.
+Assistants with nothing better to do restock everything by themselves, below orders, emergencies and repairs. If you have no assistant (or yours is down), any idle bot steps in. Not at outposts. All of this can be changed in the mod settings.
 
 [h2]Settings[/h2]
 Autonomous restocking, preferred jobs, fallback to other jobs, the threshold for stored gear, and switches for diving gear and devices. In multiplayer the server's settings apply.

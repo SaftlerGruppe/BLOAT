@@ -1,6 +1,6 @@
 # CrewExpanded — Development Plan
 
-Status: **Reworked 2026-12-06 (D3): Restock takes over vanilla Load Items.** M0 and M1 were done and tested with a separate order; M2 was in testing when the design changed. The takeover, M2 and M3 passed their tests in singleplayer on 2026-12-06, unloading included; the dedicated-server test is part of M4. · Target game version **1.15.34.1**
+Status: **Reworked 2026-12-06 (D3): Restock takes over vanilla Load Items.** M0 and M1 were done and tested with a separate order; M2 was in testing when the design changed. The takeover, M2 and M3 passed their tests in singleplayer and on a dedicated server with two clients on 2026-12-06, unloading included. Next: the M4 release. · Target game version **1.15.34.1**
 
 This plan covers the first feature, **Restock Equipment** (vanilla's *Load Items* order, taken over and extended), and the
 minimal Core it needs.
@@ -245,8 +245,9 @@ no autonomous restocking at all, which undercuts "on by default".
 
 1. **Priority:** below emergencies (fires, leaks, combat, safety) and below any explicit order. The autonomous version runs only
    when the bot would otherwise idle.
-2. **Own sub only:** targets and supply must be in the player sub (and subs docked to it). Never take from outposts or wrecks:
-   that counts as theft in vanilla.
+2. **Own sub only:** targets and supply must be in the player sub (and subs docked to it). Never take from outposts or wrecks
+   (theft in vanilla), and never carry anything into them, the players' own outposts included. Ordered bots standing in an
+   outpost still work: they walk over to the docked sub (Q10).
 3. **Hands off characters:** never take items from, or put items into, a character's inventory. That includes worn gear and other bots.
 4. **No double work:** two bots never target the same item or container at once (`TargetReservations`, short expiry).
    Since the takeover this covers the items being carried too, and destinations are claimed per free slot.
@@ -297,6 +298,8 @@ joining. The server DLL has not been exercised yet, so M0 must prove it.
 - ✅ Ordering Load Items gives our behaviour (check with `bloat_crewexpanded_targets`).
 - ✅ Loading a save from before the takeover: one error about the old order, nothing else.
 - ✅ No tanks or cells end up dropped in front of full refillers; spares in suits are never taken.
+- Docked at an outpost (Q10, added after the tests): a bot standing in the station takes the order, walks to the sub and
+  restocks it; nothing in the station is used; idle bots don't restock there.
 
 **M2 — Gap features** (done 2026-12-06: tested in singleplayer)
 - G1 stored diving gear, G2 devices, G3 thresholds.
@@ -317,7 +320,7 @@ joining. The server DLL has not been exercised yet, so M0 must prove it.
   becomes available again, they stop.
 - ✅ With `AutonomousFallback` off, only `AutonomousJobs` restock.
 
-**M4 — Hardening and release**
+**M4 — Hardening and release** (multiplayer and performance tested 2026-12-06; release pending)
 - Full SP campaign round and MP round with two clients; unload/reload by toggling the mod mid-session.
 - Performance: target searches are throttled (vanilla loops use a target update timer); no frame spikes on large subs.
 - Bump `modversion`, build with `PluginToolbox` into `Publish/`, write the Workshop description (needs all players to subscribe;
@@ -341,21 +344,21 @@ joining. The server DLL has not been exercised yet, so M0 must prove it.
 
 ---
 
-## 9. Open questions (to settle during M0/M1)
+## 9. Open questions
 
 | # | Question | How we find out |
 |---|---|---|
-| Q1 | Do job prefabs get reloaded after our `OnContentLoaded` (losing our autonomous entries)? Is re-applying at round start enough? | M3 prototype; else use Plan B (Harmony postfix) |
-| Q2 | When the package unloads, how do bots that hold our order (whose prefab is gone) behave? | M0 unload test |
+| Q1 | ~~Do job prefabs get reloaded after our `OnContentLoaded`?~~ **Answered in M3:** the entries added in `OnContentLoaded`, re-applied at round start for jobs loaded later, hold for whole campaigns; idle restocking passed its tests. | — |
+| Q2 | ~~How do bots that hold our order behave when the package unloads?~~ **Answered:** `Dispose` removes our objectives and the `loaditems` orders from every bot; unloading tested in singleplayer, on a dedicated server and on clients leaving it. | — |
 | Q3 | ~~Exact tags for diving suits, masks, oxygen tanks and devices with battery slots~~ **Answered in M2:** suits and masks have `diving` (`deepdiving`/`lightdiving`), tanks `oxygensource` (refillable ones also `refillableoxygensource`), cells `mobilebattery`. Devices are found by a slot asking for `mobilebattery` (flashlight, sonars, scooters, stun baton, some weapons); suits also accept welding fuel, which G1 leaves in place. | — |
 | Q4 | ~~How vanilla `AIObjectiveLoadItem` picks supply~~ **Answered in M1:** it searches the bot's reachable items for ones the container accepts (`AllowBotRefills`), skipping items held by others, in `DontTakeItems` containers, already in a valid target container, or recently refilled; it prefers items in the right condition and of the same kind as those already inside. | — |
-| Q5 | Does `PluginRoundEndedDelegate` fire on MP clients? (Only matters if we use it client-side) | M0 test |
-| Q6 | Is `RestockThreshold` = 0.25 a good default, and what about dangerous items (e.g. fulgurium cells)? | M2 playtesting |
+| Q5 | ~~Does `PluginRoundEndedDelegate` fire on MP clients?~~ **Answered:** irrelevant in practice: clients run no objectives, and their unload was clean in the dedicated-server test. | — |
+| Q6 | Is `RestockThreshold` = 0.25 a good default, and what about special cells (e.g. fulgurium battery cells, which bots currently use like any other)? 0.25 held up in testing; special cells are **postponed**. | Later playtesting |
 | Q7 | ~~Do lockers only refill when linked, and does vanilla's target search know?~~ **Answered in M2:** the diving suit locker refills through a `Vent` component linked to an oxygen generator and needs power; it refills tanks inside the suits it holds (`TargetContainedRecursively`). Vanilla's target search only checks power, not the link. G1 doesn't check either: it skips a tank whose condition is rising (`ConditionIncreasedRecently`), which covers power, links and fire. | — |
-| Q8 | ~~Who may change the mod settings in multiplayer?~~ **Decided in M0:** the game's default lets no client change `ServerAuthority` settings, so `ModSettings` allows the server itself and clients with the *Manage round* permission (as in the official example). | Confirm in the M0 MP test |
-| Q9 | ~~Diving gear for flooded paths~~ **Decided at the takeover:** our deliveries fetch diving gear under an explicit order (as vanilla Load Items did), not when autonomous. Vanilla's ammo objective no longer does (it checks for its own order type). | Test with a flooded room |
+| Q8 | ~~Who may change the mod settings in multiplayer?~~ **Decided in M0, confirmed on a dedicated server (M4):** the server itself and clients with the *Manage round* permission (`ModSettings`); the game's default would let no client change `ServerAuthority` settings. | — |
+| Q9 | ~~Diving gear for flooded paths~~ **Decided at the takeover:** our deliveries fetch diving gear under an explicit order (as vanilla Load Items did), not when autonomous. Vanilla's ammo objective no longer does (it checks for its own order type). | **Not tested yet:** order a bot to restock across a flooded room |
+| Q10 | ~~Should ordered bots restock before departure while they stand in an outpost?~~ **Decided 2026-12-06: yes, but only on the sub.** `loaditems` gets `ignoreatoutpost="false"` and our objectives `AllowInFriendlySubs`, so ordered bots walk from the station to the docked sub. Targets, supplies and destinations are never in an outpost (`ItemQueries.IsInUsableSub`; vanilla counts the players' own outposts as home, so outposts are excluded explicitly). Vanilla's ammo objective can't run from an outpost, so loaders wait until the bot is aboard. Idle restocking still skips outposts (`AutonomousRestock.MayRestock`). | **Not tested yet:** dock, order a bot standing in the station |
 | Q11 | What holds the plugin in memory after unloading in the main menu? Snapshot (2026-12-06): the Home & Harbor DLC (itself a plugin) keeps the old campaign UI alive through its statics; through it, a bot whose round-end re-sort threw still had our objective as `CurrentObjective`. Fixed: `ObjectiveTracker` clears such a bot's lists and re-sorts the empty ones. | **Resolved:** retested 2026-12-06, "successfully unloaded" |
-| Q10 | Bots standing inside a friendly outpost answer "Negative" and wait (the order has `ignoreatoutpost`, like vanilla's Load Items); bots aboard the docked sub may work. Should restocking before departure work for bots in the outpost too? | M2/M3 playtesting |
 
 ---
 

@@ -12,6 +12,8 @@
       - targetitems is per option, separated by ";" in option order; "all" lists every container tag.
       - Option sprites are matched to options by position; "all" uses the main Load Items sprite.
       - Option names come from the text OrderOptions.loaditems, which Content/Texts overrides for every language.
+      - ignoreatoutpost is false (vanilla: true): ordered bots standing in a friendly outpost walk over to the docked sub
+        and restock it, but never use anything from the station (plan Q10). Idle restocking still skips outposts.
     -->
     <Order name="Load Items" identifier="loaditems"
            assignmentpriority="90"
@@ -19,7 +21,7 @@
            targetitems="batterycellrecharger;oxygentankrefiller;turretammosource,depthchargeammosource;batterycellrecharger,oxygentankrefiller,turretammosource,depthchargeammosource"
            category="maintenance"
            appropriatejobs="assistant"
-           ignoreatoutpost="true">
+           ignoreatoutpost="false">
       <Sprite name="Command_LoadItems" texture="Content/UI/CommandUIBackground.png" sheetindex="4,7" sheetelementsize="128,128" />
       <OptionSprites>
         <Sprite name="Command_LoadItems_BatteryCells" texture="Content/UI/CommandUIBackground.png" sheetindex="6,7" sheetelementsize="128,128" />

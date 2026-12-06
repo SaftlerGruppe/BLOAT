@@ -36,6 +36,9 @@ public static class AutonomousRestock
     public static bool MayRestock(Character character)
     {
         if (!ModSettings.AutonomousEnabled) { return false; }
+        // Not at outposts: the order may run there (the players asked for it), idle restocking may not. The autonomous
+        // entry also keeps vanilla from creating the objective at an outpost, but one created at sea lives on.
+        if (Level.IsLoadedFriendlyOutpost) { return false; }
         // Only the players' crew: outpost NPCs, pirates and the like keep their own business.
         if (!character.IsOnPlayerTeam || !character.IsBot) { return false; }
         if (IsPreferred(character)) { return true; }

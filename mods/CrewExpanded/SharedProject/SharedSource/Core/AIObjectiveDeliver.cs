@@ -28,6 +28,8 @@ public sealed class AIObjectiveDeliver : AIObjective
 {
     public override Identifier Identifier { get; set; } = "bloat_crewexpanded_deliver".ToIdentifier();
     protected override bool RequireOneHandAvailable => true;
+    /// <summary>The restock order may run while the bot stands in a friendly outpost (plan Q10).</summary>
+    protected override bool AllowInFriendlySubs => true;
 
     /// <summary>How often a new destination may be picked before handing the item to vanilla's put-away.</summary>
     private const int MaxReplans = 3;

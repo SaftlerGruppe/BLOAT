@@ -6,7 +6,7 @@
 
 ## What It Does
 
-> **Status:** the Load Items takeover and autonomous restocking (milestones M2 and M3) are tested in singleplayer; a multiplayer test on a dedicated server is still to come. Mine Nearby is not started.
+> **Status:** the Load Items takeover and autonomous restocking (milestones M2 and M3) are tested in singleplayer and on a dedicated server. Mine Nearby is not started.
 
 ### Load Items, rewritten
 
@@ -15,6 +15,7 @@ Crew Expanded **replaces the behaviour of vanilla's *Load Items* order**. There 
 - **New option "Restock everything"** next to vanilla's *Battery cells*, *Oxygen tanks* and *Turret ammo*. It covers all three in one order. Its name is translated for every language the game ships with.
 - **Refillers and chargers:** bots carry used tanks and cells lying around or in storage into free slots of oxygen refillers and battery chargers. They never take tanks out of stored diving suits or swap full tanks out of full shelves.
 - **Turret and depth charge ammo:** unchanged from vanilla.
+- **Docked at an outpost:** ordered bots standing in the station walk over to the sub and restock it there. Nothing is ever taken from the station or carried into it. (Vanilla's bots answer "Negative" there.)
 - **Stored diving suits and masks:** when the tank is missing or below the threshold setting, a bot puts in a fuller one and takes the old one to a refiller (or storage, if every refiller is full).
 - **Stored devices** (flashlights, scooters, handheld sonars, …): the same with battery cells and chargers.
 - **No dropped tanks or cells:** every tank or cell a bot picks up goes to a container with a free slot that the bot has claimed. If that slot is gone on arrival, the bot picks another container; vanilla's own put-away is only the last resort.
@@ -22,7 +23,7 @@ Crew Expanded **replaces the behaviour of vanilla's *Load Items* order**. There 
 
 ### Idle bots restock on their own
 
-Bots with nothing better to do restock everything by themselves, at a low priority: below orders, emergencies and repairs, above idling. By default only assistants do this; any other idle bot steps in while no assistant is available. Not at outposts (like vanilla's Load Items).
+Bots with nothing better to do restock everything by themselves, at a low priority: below orders, emergencies and repairs, above idling. By default only assistants do this; any other idle bot steps in while no assistant is available. Not at outposts: there only ordered bots restock.
 
 ### Settings
 
