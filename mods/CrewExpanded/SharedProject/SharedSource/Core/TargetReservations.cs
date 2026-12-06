@@ -44,6 +44,22 @@ public static class TargetReservations
         return IsActive(reservation.Holder, reservation.Until);
     }
 
+    /// <summary>
+    /// Whether another bot holds a reservation on something within <paramref name="radius"/> (world units) of
+    /// <paramref name="item"/>: lets bots spread out over different clusters instead of crowding one.
+    /// </summary>
+    public static bool IsNearOtherClaim(Item item, Character character, float radius)
+    {
+        float radiusSquared = radius * radius;
+        foreach (var (claimed, reservation) in reservations)
+        {
+            if (reservation.Holder == character || claimed == item || claimed.Removed) { continue; }
+            if (!IsActive(reservation.Holder, reservation.Until)) { continue; }
+            if (Microsoft.Xna.Framework.Vector2.DistanceSquared(claimed.WorldPosition, item.WorldPosition) < radiusSquared) { return true; }
+        }
+        return false;
+    }
+
     public static void Release(Item item, Character character)
     {
         if (reservations.TryGetValue(item, out var reservation) && reservation.Holder == character)

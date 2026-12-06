@@ -28,6 +28,8 @@ public partial class Plugin : IBarotraumaPlugin
         // The game deregisters hooks itself when the plugin unloads.
         Services.Hooks.RegisterHook<PluginRoundStartedDelegate>(OnRoundStarted);
         Services.Hooks.RegisterHook<PluginRoundEndedDelegate>(OnRoundEnded);
+        // Notices dismissed Mine Nearby orders, which get no callback from vanilla.
+        Services.Hooks.RegisterHook<PluginOnPostUpdateDelegate>(MiningWatcher.Update);
 
         RestockDebugCommands.Register();
         MineDebugCommands.Register();
@@ -75,14 +77,25 @@ public partial class Plugin : IBarotraumaPlugin
     private static void OnRoundEnded(GameSession gameSession)
     {
         // Removed characters can outlive the round in vanilla's statics; without our objectives they don't keep
-        // this assembly alive (plan Q11). Orders stay: the campaign saves them.
+        // this assembly alive (plan Q11). Orders stay: the campaign saves them. The watcher goes first, or it would
+        // take the removed orders for dismissed ones.
+        ClearMining();
         ObjectiveTracker.RemoveAll(OrderIdentifiers, removeOrders: false);
         TargetReservations.Clear();
         AutonomousRestock.ClearCache();
     }
 
+    /// <summary>Mine Nearby's shared state, which references characters and items.</summary>
+    private static void ClearMining()
+    {
+        MiningWatcher.Clear();
+        MiningSafety.Clear();
+        AIObjectiveMineNearby.ClearShared();
+    }
+
     public void Dispose()
     {
+        ClearMining();
         ObjectiveTracker.RemoveAll(OrderIdentifiers, removeOrders: true);
         AutonomousObjectives.RemoveAll();
         TargetReservations.Clear();

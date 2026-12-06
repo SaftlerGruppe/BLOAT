@@ -31,7 +31,11 @@
   <!-- Mine Nearby: what bots say (at most once a minute) -->
   <bloat_crewexpanded_mine_nothingnearby>Nothing to collect within [range] m of the sub.</bloat_crewexpanded_mine_nothingnearby>
   <bloat_crewexpanded_mine_waitingforstop>Waiting for the sub to stop before I head out.</bloat_crewexpanded_mine_waitingforstop>
-  <bloat_crewexpanded_mine_notfit>I am hurt or my suit is low on oxygen, so I am staying in for now.</bloat_crewexpanded_mine_notfit>
+  <bloat_crewexpanded_mine_notfit>I am hurt, so I am staying in for now.</bloat_crewexpanded_mine_notfit>
+  <bloat_crewexpanded_mine_lowoxygen>My suit doesn't have the oxygen for that trip and there's no fuller tank, so I am staying in.</bloat_crewexpanded_mine_lowoxygen>
+  <bloat_crewexpanded_mine_toodeep>Everything in range is deeper than my suit can take.</bloat_crewexpanded_mine_toodeep>
+  <bloat_crewexpanded_mine_enemy>Something hostile is out there, I am not going out yet.</bloat_crewexpanded_mine_enemy>
+  <bloat_crewexpanded_mine_nosuit>I can't find a diving suit, so I can't go out.</bloat_crewexpanded_mine_nosuit>
   <bloat_crewexpanded_mine_inventoryfull>My pockets are full, I can't collect anything.</bloat_crewexpanded_mine_inventoryfull>
   <bloat_crewexpanded_mine_nocutter>I can't get a plasma cutter with an oxygen tank ready, so I'm leaving the minerals for now.</bloat_crewexpanded_mine_nocutter>
 </infotexts>

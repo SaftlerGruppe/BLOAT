@@ -96,6 +96,14 @@ public sealed class AIObjectiveHarvest : AIObjective
     public Item? Cutter { get; }
     /// <summary>Given up because of the cutter, not the resource.</summary>
     public bool ToolFault { get; private set; }
+    /// <summary>Given up for a reason that says nothing about the resource (another bot claimed it, or ToolFault).</summary>
+    public bool Blameless { get; private set; }
+
+    /// <summary>
+    /// Roughly how long the work at a resource takes, for the oxygen budget (MiningSafety.OxygenForTarget): a plant's
+    /// pick is about a second; a mineral's 4 s deattach time is stretched by missed shots and turning to aim.
+    /// </summary>
+    public static float WorkSeconds(ResourceKind kind) => kind == ResourceKind.Plant ? 10.0f : 30.0f;
 
     public AIObjectiveHarvest(Character character, AIObjectiveManager objectiveManager, float priorityModifier, Item target, ResourceKind kind, Item? cutter)
         : base(character, objectiveManager, priorityModifier)
@@ -130,7 +138,7 @@ public sealed class AIObjectiveHarvest : AIObjective
         }
         if (!TargetReservations.TryReserve(Target, character))
         {
-            GiveUp("claimed by another bot");
+            GiveUp("claimed by another bot", blameless: true);
             return;
         }
         bool attached = Target.GetComponent<Holdable>()?.Attached ?? false;
@@ -472,11 +480,12 @@ public sealed class AIObjectiveHarvest : AIObjective
         phaseTime = 0.0f;
     }
 
-    private void GiveUp(string reason, bool toolFault = false)
+    private void GiveUp(string reason, bool toolFault = false, bool blameless = false)
     {
         if (Abandon) { return; }
         MiningTrace.Log(character, $"gave up {Target.Name}: {reason}");
         ToolFault = toolFault;
+        Blameless = blameless || toolFault;
         Abandon = true;
     }
 
@@ -495,12 +504,28 @@ public sealed class AIObjectiveHarvest : AIObjective
     public void Stop()
     {
         TargetReservations.Release(Target, character);
+        Pause();
+    }
+
+    /// <summary>
+    /// The bot was pulled away for a moment (a fight, FindSafety): pocket the cutter and stop steering, but keep the
+    /// phase, so it carries on where it left off when the order is current again. The claim isn't refreshed meanwhile
+    /// (<see cref="Update"/>) and lapses after a few seconds; if another bot takes the resource, this one gives up
+    /// without blame.
+    /// </summary>
+    public void Pause()
+    {
         character.AIController.SteeringManager.Reset();
+        StowCutter();
+        firing = false;
+    }
+
+    private void StowCutter()
+    {
         if (Cutter != null && !Cutter.Removed && character.HeldItems.Contains(Cutter))
         {
             character.Inventory.TryPutItem(Cutter, character, CharacterInventory.AnySlot);
         }
-        firing = false;
     }
 
     protected override void OnAbandon()

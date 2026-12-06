@@ -6,7 +6,7 @@
 
 ## What It Does
 
-> **Status:** the Load Items takeover and autonomous restocking (milestones M2 and M3) are tested in singleplayer and on a dedicated server. Mine Nearby is in development ([docs/MINE_NEARBY.md](docs/MINE_NEARBY.md)): bots collect plants outside (M6, tested in singleplayer); minerals with the plasma cutter too (M7, tested in singleplayer).
+> **Status:** the Load Items takeover and autonomous restocking (milestones M2 and M3) are tested in singleplayer and on a dedicated server. Mine Nearby is in development ([docs/MINE_NEARBY.md](docs/MINE_NEARBY.md)): bots collect plants outside (M6, tested in singleplayer); minerals with the plasma cutter too (M7, tested in singleplayer); safety rules and several bots too (M8, tested in singleplayer).
 
 ### Load Items, rewritten
 
@@ -38,7 +38,7 @@ Under the game's mod settings (in multiplayer the server's values apply; clients
 | Restock stored diving gear | on | Restock stored diving suits and masks. |
 | Restock devices | on | Restock stored battery-powered devices. |
 | Mining range | 200 m | *Mine Nearby (in development):* how far from the sub bots look for minerals and plants. |
-| Mining: return at oxygen | 35 % | *Mine Nearby (in development):* bots outside head back when their suit's tank drops below this. |
+| Mining: return at oxygen | 35 % | *Mine Nearby (in development):* bots outside head back when their suit's tank drops below this, or earlier when they are far out and the swim back needs more. |
 | Mining: longest time outside | 150 s | *Mine Nearby (in development):* bots turn back after this long outside. |
 
 ### Compatibility
@@ -46,6 +46,7 @@ Under the game's mod settings (in multiplayer the server's values apply; clients
 - Overrides vanilla's `loaditems` order. Other mods that change Load Items will conflict; whichever loads last wins the order definition, and this mod's behaviour always runs.
 - Adds an autonomous objective to every job, including jobs from other mods.
 - Patches one game method with Harmony, through the game's official plugin service: `AIObjectiveFindSafety.GetPriority`, so bots on a Mine Nearby trip may stay outside. The game removes the patch when the mod unloads.
+- Uses the game's official per-frame plugin hook (no patch) to notice when a Mine Nearby order is dismissed, so the bot puts away what it collected.
 - **To go back to vanilla behaviour, disable or unsubscribe the mod.** Load Items orders are removed from bots when the plugin unloads. A campaign saved with a "Restock everything" order still loads: vanilla then runs it as its own Load Items over all three container types, with no option name shown. Give the order again to pick a vanilla option.
 
 ### Test commands
@@ -67,7 +68,7 @@ Cheat commands (enable cheats first) for repeatable tests:
 ## Planned Orders
 
 1. **Load Items / Restock** *(In-Sub Logistics)*: done, version 1.0.0.
-2. **Mine Nearby** *(EVA)*: on order, bots swim out to collect nearby minerals and harvestable plants, with airlock handling, safety recall and unloading. Planned in [docs/MINE_NEARBY.md](docs/MINE_NEARBY.md); M5 (order, settings, resource search) tested; M6 (plant trips) tested in singleplayer; M7 (minerals) tested in singleplayer.
+2. **Mine Nearby** *(EVA)*: on order, bots swim out to collect nearby minerals and harvestable plants, with airlock handling, safety recall and unloading. Planned in [docs/MINE_NEARBY.md](docs/MINE_NEARBY.md); M5 (order, settings, resource search) tested; M6 (plant trips) tested in singleplayer; M7 (minerals) tested in singleplayer; M8 (safety, several bots) tested in singleplayer.
 
 See [docs/PLAN.md](docs/PLAN.md) for the development plan.
 

@@ -1,6 +1,6 @@
 # CrewExpanded — Mine Nearby Plan
 
-Status: **M6 (plants) tested 2026-12-06 in singleplayer. M7 (minerals) tested 2026-12-06 in singleplayer. Next: M8 (safety and several bots).** Second feature of CrewExpanded, after Restock Equipment ([PLAN.md](PLAN.md)).
+Status: **M6 (plants) tested 2026-12-06 in singleplayer. M7 (minerals) tested 2026-12-06 in singleplayer. M8 (safety and several bots) tested 2026-12-07 in singleplayer. Next: M9 (hardening and release).** Second feature of CrewExpanded, after Restock Equipment ([PLAN.md](PLAN.md)).
 Target game version **1.15.34.1**.
 
 Bots put on diving suits, leave the submarine through an airlock, collect minerals and harvestable plants near the sub,
@@ -138,6 +138,9 @@ SharedSource/
     ├── AIObjectiveMineNearby.cs    # the order: prepare → trip → unload, repeated
     ├── AIObjectiveHarvest.cs       # one resource: reach, cut or pick, take
     ├── MiningSafety.cs             # when to turn back (section 5)
+    ├── PlasmaCutter.cs             # the cutter and its tank (M7)
+    ├── MiningWatcher.cs            # notices dismissed orders (M8)
+    ├── AIObjectiveMinePutAway.cs   # puts the haul and the cutter away after dismissal (M8)
     ├── FindSafetyPatch.cs          # Harmony postfix (4.3)
     └── MineDebugCommands.cs        # cheat-only test commands
 ```
@@ -293,13 +296,47 @@ had returned the cleared result, so a trip ended after two plants). Then the who
 - ✅ A low-skill bot also manages, just slower.
 - ✅ With *All* and no plasma cutter aboard, the bot collects plants only and says so.
 
-**M8 — Safety and several bots**
+**M8 — Safety and several bots** (tested 2026-12-07, singleplayer)
+- Built:
+  - **Oxygen by distance (MQ12):** the tank must cover the swim back from where the bot is: distance to the sub's hull ×
+    1.3 (paths aren't straight) ÷ 2 m/s × the drain, plus 10 points, and never less than the `MiningReturnOxygen`
+    setting. The drain starts at vanilla's 0.3 %/s and is measured on every trip of 20 s or more. Each target must
+    also be affordable: swim there, work there (10 s for a plant, 30 s for a mineral), and still have the return reserve
+    from there. Targets the tank doesn't cover aren't started. The same rule drives the FindSafety patch.
+  - **Before a trip:** the bot puts on a suit first (vanilla `AIObjectiveFindDivingGear`), then searches with its real
+    suit rating and tank. If the suit's tank is short for the chosen target (plus a 10-point start margin), it swaps in a
+    fuller spare `oxygentank` from storage (≥ 20 points fuller). If none, it stays in and says why, and checks again after
+    60 s. The suit stays on between trips, so it isn't taken off and on at every return.
+  - **Depth:** resources deeper than the worn suit's rating less vanilla's 500 m warning margin are skipped.
+  - **Enemies:** a hostile, conscious creature outside (not inside a wreck) within 15 m of the bot makes it turn back;
+    within 15 m of the sub it keeps the bot in. Filtered like vanilla's `SpotEnemies`.
+  - **Several bots:** besides the per-resource claims, a resource within 5 m of another bot's claim counts as 15 m
+    farther away, so bots spread over different clusters. Bots of one sub leave at least 4 s apart (MQ8). A give-up
+    because another bot claimed the resource doesn't put it on the ignore list.
+  - **Interruptions:** when another objective takes over (a fight, FindSafety), the cutter goes back to a pocket and
+    steering stops; the harvest carries on afterwards.
+  - **Dismissal:** vanilla gives an order no callback when it's dismissed, so `MiningWatcher` (on the plugin's
+    post-update hook, every 0.5 s) checks whether each Mine Nearby order is still among the bot's orders. If not: the
+    harvest and claims are dropped, the cutter is pocketed, and `AIObjectiveMinePutAway` puts the haul and the cutter
+    (if the order fetched it) into storage once the bot is back inside. If the bot still has another Mine Nearby order,
+    that order takes the haul over. Vanilla may clear the put-away objective (`CreateAutonomousObjectives`); the watcher
+    adds it back while items are left.
+  - The trace logs, per target, the distance, the oxygen budget and the tank, and after it the time and tank used; per
+    trip the measured drain.
+- Facts checked for M8: suit tanks drain 0.3 %/s (oxygenite 0.5, `divinggear.xml`); bots swim fast outside once more
+  than 3 m from their goal, 2.5 m/s less 20 % in a suit; `Level.GetRealWorldDepth` adds 80 000 outside the campaign, so
+  the depth rule is barely testable outside it; vanilla takes a suit off inside unless the current objective keeps it
+  on (`HumanAIController.UnequipUnnecessaryItems`); `AIObjectiveManager.SetOrder` clears the bot's other objectives when
+  its last order is dismissed; `PluginOnPostUpdateDelegate` runs on client and server (`GameMain.Update`).
 - ✅ Each turn-back rule works: tank low, health, time limit, enemy, sub moving.
-- ✅ Too-deep resources are skipped.
-- ✅ Three bots never work on the same resource and don't get in each other's way at the airlock.
-- ✅ A bot dying or being knocked out outside leaves no stuck reservations.
+- ✅ A single target near the edge of the range: the trace's oxygen budget matches what the trip used.
+- ✅ Every spare tank aboard is low: the bot stays in, says so, and doesn't put the suit on and off over and over.
+- ✅ Too-deep resources are skipped (campaign only).
+- ✅ Three bots never work on the same resource, spread over different clusters and don't crowd the airlock.
+- ✅ A bot dying or being knocked out outside leaves no stuck claims.
 - ✅ Dismissing the order mid-trip: the bot swims home, puts the haul and the cutter away, nothing stays in its hands or
-  is dropped outside.
+  is dropped outside. Also while it's already being brought home as unsafe.
+- ✅ Mine Nearby as a second order, dismissed; and giving the order again (other option) before the put-away is done.
 
 **M9 — Hardening and release**
 - Dedicated-server test with two clients, unload mid-trip, performance, docs, version bump (1.1.0).
@@ -324,7 +361,7 @@ had returned the cleared result, so a trip ended after two plants). Then the who
 | MQ5 | Can GoTo reach resources in side caves off the main path, and from which waypoint? | M6/M7 playtesting |
 | MQ6 | Is 200 m a good default range given how sparse resources are? | M6 playtesting with `bloat_crewexpanded_resources` |
 | MQ7 | Does the patch target (`AIObjectiveFindSafety.GetPriority`) match the shipped 1.15.34.1 DLL? | **Answered (M5 test):** the patch applies without errors |
-| MQ8 | Does the airlock become a bottleneck with several bots? | M8 |
+| MQ8 | Does the airlock become a bottleneck with several bots? | **Answered (M8 test):** bots of one sub leave at least 4 s apart; no crowding with three bots |
 | MQ9 | What counts as "stopped" (speed threshold), and is docked fine? | M6 |
 | MQ10 | Can a debug command attach a resource to a wall the way level generation does (`AttachToWall`)? | **Answered (M5 test):** yes, `bloat_crewexpanded_spawnresources` attaches them with `AttachToWall` |
 | MQ11 | Does a plain `AIObjectiveGoTo` (`AllowGoingOutside`) reliably bring a bot back in through the airlock, or do we need vanilla's `return` order objective (retry/unstuck logic)? | M6 test: GoTo to the hull of the nearest home-sub waypoint, two tries, then FindSafety |

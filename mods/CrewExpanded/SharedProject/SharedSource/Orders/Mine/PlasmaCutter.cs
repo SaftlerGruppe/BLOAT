@@ -18,7 +18,7 @@ public static class PlasmaCutter
 {
     /// <summary>What minerals require equipped (minerals.xml); the vanilla plasma cutter has it.</summary>
     public static readonly Identifier Tag = "cuttingequipment".ToIdentifier();
-    private static readonly Identifier OxygenSource = "oxygensource".ToIdentifier();
+    public static readonly Identifier OxygenSourceTag = "oxygensource".ToIdentifier();
     private static readonly Identifier WeldingFuel = "weldingtoolfuel".ToIdentifier();
     /// <summary>The only tank bots load; oxygenite is too valuable to burn.</summary>
     private static readonly Identifier OxygenTank = "oxygentank".ToIdentifier();
@@ -45,7 +45,7 @@ public static class PlasmaCutter
         return cutter.OwnInventory?.AllItems.FirstOrDefault(item => IsSafeTank(item) && item.Condition > 0.0f);
     }
 
-    public static bool IsSafeTank(Item item) => item.HasTag(OxygenSource) && !item.HasTag(WeldingFuel);
+    public static bool IsSafeTank(Item item) => item.HasTag(OxygenSourceTag) && !item.HasTag(WeldingFuel);
 
     /// <summary>The cutter can fire right now.</summary>
     public static bool IsReady(Item? cutter) => cutter != null && LoadedTank(cutter) != null;
@@ -60,12 +60,12 @@ public static class PlasmaCutter
     /// The nearest oxygen tank worth loading: in the bot's pockets, or lying in a sub the bot may take from, and not part
     /// of anything (a suit, a mask, a tool) or reserved by another bot.
     /// </summary>
-    public static Item? FindSpareTank(Character character)
+    public static Item? FindSpareTank(Character character, float minPercentage = MinSparePercentage)
     {
         return Item.ItemList
             .Where(item => !item.Removed
                 && item.Prefab.Identifier == OxygenTank
-                && item.ConditionPercentage >= MinSparePercentage
+                && item.ConditionPercentage >= Math.Max(minPercentage, MinSparePercentage)
                 && !TargetReservations.IsReservedByOther(item, character)
                 && (IsInPocket(item, character) || IsFreeToTake(item, character)))
             .MinBy(item => Vector2.DistanceSquared(item.WorldPosition, character.WorldPosition));
@@ -90,6 +90,6 @@ public static class PlasmaCutter
         return container.GetComponent<Wearable>() == null
             && container.GetComponent<Holdable>() == null
             && container.GetComponent<ItemContainer>() is ItemContainer itemContainer
-            && ItemQueries.ContainerAsksFor(itemContainer, OxygenSource);
+            && ItemQueries.ContainerAsksFor(itemContainer, OxygenSourceTag);
     }
 }
