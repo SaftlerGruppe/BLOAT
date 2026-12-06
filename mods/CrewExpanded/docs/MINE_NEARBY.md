@@ -1,6 +1,6 @@
 # CrewExpanded — Mine Nearby Plan
 
-Status: **Draft 2026-12-06, not started.** Second feature of CrewExpanded, after Restock Equipment ([PLAN.md](PLAN.md)).
+Status: **M5 built 2026-12-06, not yet tested in game.** Second feature of CrewExpanded, after Restock Equipment ([PLAN.md](PLAN.md)).
 Target game version **1.15.34.1**.
 
 Bots put on diving suits, leave the submarine through an airlock, collect minerals and harvestable plants near the sub,
@@ -55,6 +55,12 @@ Sources: the game source (`FakeFishGames/Barotrauma`, `master` at d0f6921, match
   (`AIObjectiveManager.cs:836-837`).
 - `AIObjective.Priority` has a public setter and `CalculatePriority` assigns `Priority = GetPriority()`
   (`AIObjective.cs:108, 413-419`), so a postfix can change the result.
+- **Every item with a `<LevelResource>` in the 1.15.34.1 content** (offline scan of `Content/Items`): 5 plants (tag `plant`,
+  no required item), 33 minerals (required item `cuttingequipment`), piezocrystal (never minable), and the traitor item
+  `dementonite_mindsunraveled` (bare element, no `plant` tag; not a level resource). Plants are recognised by the tag.
+- **`LevelResource` is internal** (`Items/Components/Holdable/LevelResource.cs:9`, no access modifier), so a plugin can't use
+  `GetComponent<LevelResource>()`. Resources are recognised from public data instead: the prefab's `<LevelResource>` element
+  (`ItemPrefab.ConfigElement`) and `Holdable.Attached` (`Holdable.cs:99`). `Holdable`, `Pickable` and `RepairTool` are public.
 - **Harmony is part of the official plugin API:** `IHarmonyProvider` (`Plugins/Services/Interface/IHarmonyProvider.cs:47`)
   hands out one Harmony instance per plugin, and every patch made with it is removed automatically when the plugin unloads.
 
@@ -75,7 +81,7 @@ Sources: the game source (`FakeFishGames/Barotrauma`, `master` at d0f6921, match
   tunnels, one cluster point every **192–384 m** along tunnels (30–60 % chance each) and every 96–192 m in caves (always), plus
   10–40 clusters in the abyss. They're placed with `submarine: null` and attached to the wall. **Resources are sparse: a small
   radius will often find nothing.**
-- **Finding them:** `Item.ItemList` filtered on `GetComponent<LevelResource>()?.Attached == true`, or
+- **Finding them:** `Item.ItemList`, filtered as in 2.1 (`LevelResource` itself is internal), or
   `Level.Loaded.PathPoints[].ClusterLocations[].Resources` and `Level.Loaded.AbyssResources`.
 - **Not stolen goods:** level resources are never marked `SpawnedInNonPlayerOutpostOrSubmarine`, so `Illegitimate` is false.
 - **Moving outside:** `AIObjectiveGoTo { AllowGoingOutside = true }` fetches a diving suit suitable for the depth
@@ -110,7 +116,9 @@ Sources: the game source (`FakeFishGames/Barotrauma`, `master` at d0f6921, match
 - `Content/Orders/Orders.xml`: a new `<Order identifier="bloat_crewexpanded_minenearby">` with options `minerals`, `plants`,
   `all`, category `maintenance`, `appropriatejobs="mechanic,assistant"` (the cutter uses mechanical skill), not ignored at
   outposts (outpost levels have no resources anyway).
-- `Content/Texts`: order name, option names and the bot's spoken replies, in English and the 12 translations like Restock.
+- `Content/Texts`: order name, option names and the bot's spoken replies, in English. A text missing in the current
+  language falls back to English (`Text/LocalizedString/TagLString.cs:86-90`), as the settings already do; the Load Items
+  translations were only needed because vanilla translates that order's first three options.
 - New settings (`ServerAuthority`, as in Restock):
 
 | Setting | Default | Meaning |
@@ -205,6 +213,9 @@ airlock targeting and retry/unstuck logic. Fallbacks, in order: create vanilla's
   removed on `Dispose` like `loaditems`.
 - Harmony patches are removed by the game on unload; bots outside at that moment fall back to vanilla FindSafety and swim home.
 - Settings are registered through the existing `ModSettings` (released in `Dispose`).
+- **Uninstalling:** unlike Load Items, Mine Nearby has no vanilla order to fall back on. A campaign saved with a Mine Nearby
+  order will log a load error for it without the mod, as the old separate restock order did. README must say so when the
+  feature ships.
 
 ---
 
@@ -212,7 +223,7 @@ airlock targeting and retry/unstuck logic. Fallbacks, in order: create vanilla's
 
 Tested in singleplayer and on a dedicated server, like Restock.
 
-**M5 — Foundation**
+**M5 — Foundation** (built 2026-12-06, not yet tested)
 - Order, options, texts, settings, factory, Harmony patch scaffold, `MiningTargets`.
 - ✅ The order shows with its options in English and one other language; giving it causes no errors.
 - ✅ `bloat_crewexpanded_resources` lists the resources in range with distance and kind; piezocrystal never appears.

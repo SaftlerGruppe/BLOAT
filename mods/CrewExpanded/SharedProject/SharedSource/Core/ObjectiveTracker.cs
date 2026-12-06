@@ -25,10 +25,11 @@ public static class ObjectiveTracker
     /// left alone.
     /// </summary>
     /// <param name="removeOrders">
-    /// Also remove every order with <paramref name="orderIdentifier"/> (the order the mod takes over) from the bots
-    /// and their characters. Only when unloading: at the end of a round the orders must stay, the campaign saves them.
+    /// Also remove every order in <paramref name="orderIdentifiers"/> (the mod's orders, including the one it takes
+    /// over) from the bots and their characters. Only when unloading: at the end of a round the orders must stay, the
+    /// campaign saves them.
     /// </param>
-    public static void RemoveAll(Identifier orderIdentifier, bool removeOrders)
+    public static void RemoveAll(IReadOnlyCollection<Identifier> orderIdentifiers, bool removeOrders)
     {
         foreach (Character character in Character.CharacterList)
         {
@@ -44,16 +45,16 @@ public static class ObjectiveTracker
                 manager.DelayedObjectives.Remove(objective);
             }
             manager.Objectives.RemoveAll(IsOurs);
-            manager.CurrentOrders.RemoveAll(order => IsOurs(order.Objective) || (removeOrders && order.Identifier == orderIdentifier));
+            manager.CurrentOrders.RemoveAll(order => IsOurs(order.Objective) || (removeOrders && orderIdentifiers.Contains(order.Identifier)));
             Resort(manager, character);
         }
 
         if (removeOrders)
         {
-            // Without the mod the "all" option doesn't exist, and vanilla wouldn't rebuild the objective anyway.
+            // Without the mod our orders and the "all" option don't exist, and vanilla wouldn't rebuild the objectives anyway.
             foreach (Character character in Character.CharacterList)
             {
-                character.Info?.CurrentOrders.RemoveAll(order => order.Identifier == orderIdentifier);
+                character.Info?.CurrentOrders.RemoveAll(order => orderIdentifiers.Contains(order.Identifier));
             }
         }
 

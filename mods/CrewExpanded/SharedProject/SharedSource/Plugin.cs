@@ -1,6 +1,7 @@
 ﻿using Barotrauma;
 using Barotrauma.Plugins;
 using CrewExpanded.Core;
+using CrewExpanded.Orders.Mine;
 using CrewExpanded.Orders.Restock;
 using Microsoft.Xna.Framework;
 
@@ -8,6 +9,9 @@ namespace CrewExpanded;
 
 public partial class Plugin : IBarotraumaPlugin
 {
+    /// <summary>The mod's orders, including vanilla's Load Items which it takes over.</summary>
+    private static readonly Identifier[] OrderIdentifiers = [RestockOrder.Identifier, MineOrder.Identifier];
+
     public void Init()
     {
         ModSettings.Register();
@@ -15,13 +19,18 @@ public partial class Plugin : IBarotraumaPlugin
         // Takes over vanilla's Load Items order: the game asks plugin factories before its own switch.
         var factory = new OrderObjectiveFactory();
         factory.Register(RestockOrder.Identifier, CreateRestockObjective);
+        factory.Register(MineOrder.Identifier, CreateMineObjective);
         Services.AIObjectiveRegistrar.RegisterObjectiveFactory(factory);
+
+        // Lets bots on Mine Nearby trips stay outside; the game removes the patch when the plugin unloads.
+        FindSafetyPatch.Apply(Services.HarmonyProvider.GetHarmony());
 
         // The game deregisters hooks itself when the plugin unloads.
         Services.Hooks.RegisterHook<PluginRoundStartedDelegate>(OnRoundStarted);
         Services.Hooks.RegisterHook<PluginRoundEndedDelegate>(OnRoundEnded);
 
         RestockDebugCommands.Register();
+        MineDebugCommands.Register();
 
         InitProjectSpecific();
 
@@ -45,6 +54,11 @@ public partial class Plugin : IBarotraumaPlugin
         return new AIObjectiveRestock(character, objectiveManager, order.Option, order.TargetEntity as Item, priorityModifier, neverRuns);
     }
 
+    private static AIObjective CreateMineObjective(AIObjectiveManager objectiveManager, Order order, Character character, float priorityModifier)
+    {
+        return new AIObjectiveMineNearby(character, objectiveManager, order.Option, priorityModifier);
+    }
+
     private static void OnRoundStarted(GameSession gameSession)
     {
         // Jobs loaded after OnContentLoaded (another mod enabled meanwhile) get the entry now. Bots built their
@@ -62,17 +76,18 @@ public partial class Plugin : IBarotraumaPlugin
     {
         // Removed characters can outlive the round in vanilla's statics; without our objectives they don't keep
         // this assembly alive (plan Q11). Orders stay: the campaign saves them.
-        ObjectiveTracker.RemoveAll(RestockOrder.Identifier, removeOrders: false);
+        ObjectiveTracker.RemoveAll(OrderIdentifiers, removeOrders: false);
         TargetReservations.Clear();
         AutonomousRestock.ClearCache();
     }
 
     public void Dispose()
     {
-        ObjectiveTracker.RemoveAll(RestockOrder.Identifier, removeOrders: true);
+        ObjectiveTracker.RemoveAll(OrderIdentifiers, removeOrders: true);
         AutonomousObjectives.RemoveAll();
         TargetReservations.Clear();
         AutonomousRestock.ClearCache();
+        MiningTargets.ClearCache();
         ModSettings.ReleaseGameReferences();
         Services.DebugConsole.NewMessage("[CrewExpanded] Plugin unloaded.", Color.Red);
     }
