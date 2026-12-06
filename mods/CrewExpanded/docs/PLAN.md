@@ -1,6 +1,6 @@
 # CrewExpanded — Development Plan
 
-Status: **Reworked 2026-12-06 (D3): Restock takes over vanilla Load Items.** M0 and M1 were done and tested with a separate order; M2 was in testing when the design changed. The takeover, M2, M3 and the M4 build are implemented but **only build-verified**, not yet tested in game. · Target game version **1.15.34.1**
+Status: **Reworked 2026-12-06 (D3): Restock takes over vanilla Load Items.** M0 and M1 were done and tested with a separate order; M2 was in testing when the design changed. The takeover, M2 and M3 passed their tests in singleplayer on 2026-12-06, unloading included; the dedicated-server test is part of M4. · Target game version **1.15.34.1**
 
 This plan covers the first feature, **Restock Equipment** (vanilla's *Load Items* order, taken over and extended), and the
 minimal Core it needs.
@@ -292,13 +292,13 @@ joining. The server DLL has not been exercised yet, so M0 must prove it.
 - ✅ Two bots with the order never work on the same container.
 - ✅ Nothing is taken from outposts.
 
-**Takeover (D3/D7)** — test first
+**Takeover (D3/D7)** (done 2026-12-06: tested in singleplayer)
 - ✅ The vanilla Load Items button shows four options in English and one other language, with no errors; `all` works.
 - ✅ Ordering Load Items gives our behaviour (check with `bloat_crewexpanded_targets`).
 - ✅ Loading a save from before the takeover: one error about the old order, nothing else.
 - ✅ No tanks or cells end up dropped in front of full refillers; spares in suits are never taken.
 
-**M2 — Gap features**
+**M2 — Gap features** (done 2026-12-06: tested in singleplayer)
 - G1 stored diving gear, G2 devices, G3 thresholds.
 - ✅ A suit in a locker with an empty or low tank gets a fuller tank; the old one ends up in a refiller.
 - ✅ A stored flashlight or tool with a low cell gets a charged one.
@@ -309,7 +309,7 @@ joining. The server DLL has not been exercised yet, so M0 must prove it.
 - ✅ The removed tank or cell goes straight to a refiller or charger with room (else into storage); no tanks are
   dropped in front of full shelves by our swaps.
 
-**M3 — Autonomous restocking**
+**M3 — Autonomous restocking** (done 2026-12-06: tested in singleplayer)
 - ✅ An idle assistant restocks without an order; it drops it at once for emergencies and explicit orders.
 - ✅ Turning `AutonomousEnabled` off stops running autonomous restocking within a few seconds, and turning it on restores it, both without a restart.
 - ✅ With an assistant aboard, other jobs never restock on their own.
@@ -354,7 +354,7 @@ joining. The server DLL has not been exercised yet, so M0 must prove it.
 | Q7 | ~~Do lockers only refill when linked, and does vanilla's target search know?~~ **Answered in M2:** the diving suit locker refills through a `Vent` component linked to an oxygen generator and needs power; it refills tanks inside the suits it holds (`TargetContainedRecursively`). Vanilla's target search only checks power, not the link. G1 doesn't check either: it skips a tank whose condition is rising (`ConditionIncreasedRecently`), which covers power, links and fire. | — |
 | Q8 | ~~Who may change the mod settings in multiplayer?~~ **Decided in M0:** the game's default lets no client change `ServerAuthority` settings, so `ModSettings` allows the server itself and clients with the *Manage round* permission (as in the official example). | Confirm in the M0 MP test |
 | Q9 | ~~Diving gear for flooded paths~~ **Decided at the takeover:** our deliveries fetch diving gear under an explicit order (as vanilla Load Items did), not when autonomous. Vanilla's ammo objective no longer does (it checks for its own order type). | Test with a flooded room |
-| Q11 | What holds the plugin in memory after unloading in the main menu (M2 test: warning, no "successfully unloaded")? Fixed blind: `ObjectiveTracker` + round-end cleanup. | Retest; if it persists, take a `dotnet-dump` snapshot (installed) |
+| Q11 | What holds the plugin in memory after unloading in the main menu? Snapshot (2026-12-06): the Home & Harbor DLC (itself a plugin) keeps the old campaign UI alive through its statics; through it, a bot whose round-end re-sort threw still had our objective as `CurrentObjective`. Fixed: `ObjectiveTracker` clears such a bot's lists and re-sorts the empty ones. | **Resolved:** retested 2026-12-06, "successfully unloaded" |
 | Q10 | Bots standing inside a friendly outpost answer "Negative" and wait (the order has `ignoreatoutpost`, like vanilla's Load Items); bots aboard the docked sub may work. Should restocking before departure work for bots in the outpost too? | M2/M3 playtesting |
 
 ---

@@ -60,7 +60,7 @@ public sealed class AIObjectiveRestock : AIObjectiveLoop<Item>
         : base(character, objectiveManager, priorityModifier, option)
     {
         // Before any early return: even a discarded order objective may sit in the bot's orders until cleanup.
-        ObjectiveTracker.Track(objectiveManager);
+        ObjectiveTracker.Track(objectiveManager, character);
         kinds = RestockKind.ForOption(option);
         // A target the order doesn't cover (or an option we don't know) does nothing, like vanilla.
         if (neverRuns || kinds.Count == 0 || (onlyTarget != null && !kinds.Any(kind => kind.Matches(onlyTarget))))

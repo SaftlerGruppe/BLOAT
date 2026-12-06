@@ -14,10 +14,11 @@ namespace CrewExpanded.Core;
 /// </remarks>
 public static class ObjectiveTracker
 {
-    private static readonly HashSet<AIObjectiveManager> managers = new();
+    /// <summary>Every objective manager that got one of our objectives, with the character it belongs to.</summary>
+    private static readonly Dictionary<AIObjectiveManager, Character> managers = new();
     private static readonly Assembly ourAssembly = typeof(ObjectiveTracker).Assembly;
 
-    public static void Track(AIObjectiveManager manager) => managers.Add(manager);
+    public static void Track(AIObjectiveManager manager, Character character) => managers[manager] = character;
 
     /// <summary>
     /// Takes our objectives away from every known bot, including scheduled (delayed) ones. Vanilla objectives are
@@ -31,10 +32,10 @@ public static class ObjectiveTracker
     {
         foreach (Character character in Character.CharacterList)
         {
-            if (character.AIController is HumanAIController ai) { managers.Add(ai.ObjectiveManager); }
+            if (character.AIController is HumanAIController ai) { managers[ai.ObjectiveManager] = character; }
         }
 
-        foreach (AIObjectiveManager manager in managers)
+        foreach (var (manager, character) in managers)
         {
             // Scheduled objectives: stop the coroutine first, its closure references the objective.
             foreach (var (objective, coroutine) in manager.DelayedObjectives.Where(entry => IsOurs(entry.Key)).ToList())
@@ -44,16 +45,7 @@ public static class ObjectiveTracker
             }
             manager.Objectives.RemoveAll(IsOurs);
             manager.CurrentOrders.RemoveAll(order => IsOurs(order.Objective) || (removeOrders && order.Identifier == orderIdentifier));
-            try
-            {
-                manager.SortObjectives();
-            }
-            catch (Exception e)
-            {
-                // The manager may belong to a character removed with its round; ours are gone either way, and the
-                // rest of the cleanup (and of unloading) must still run.
-                Services.DebugConsole.NewMessage($"[CrewExpanded] Couldn't re-sort a bot's objectives after cleanup: {e.Message}", Microsoft.Xna.Framework.Color.Orange);
-            }
+            Resort(manager, character);
         }
 
         if (removeOrders)
@@ -66,6 +58,43 @@ public static class ObjectiveTracker
         }
 
         managers.Clear();
+    }
+
+    /// <summary>
+    /// Re-sorts the bot's objectives, so its current order and current objective no longer point at one of ours:
+    /// either reference alone would keep this assembly loaded.
+    /// </summary>
+    /// <remarks>
+    /// Sorting recalculates the priority of every remaining (vanilla) objective, and some of those throw for a
+    /// character whose round is ending or that has been removed. Such a bot will never act again, so its objectives
+    /// and orders are simply cleared; sorting empty lists recalculates nothing and resets both references.
+    /// </remarks>
+    private static void Resort(AIObjectiveManager manager, Character character)
+    {
+        if (!character.Removed)
+        {
+            try
+            {
+                manager.SortObjectives();
+                return;
+            }
+            catch (Exception)
+            {
+                // Falls through to clearing: this bot's world is going away (e.g. the round is ending).
+            }
+        }
+
+        manager.Objectives.Clear();
+        manager.CurrentOrders.Clear();
+        try
+        {
+            manager.SortObjectives();
+        }
+        catch (Exception e)
+        {
+            // Only a vanilla forced order is left to recalculate here; the rest of the cleanup must still run.
+            Services.DebugConsole.NewMessage($"[CrewExpanded] Couldn't reset a bot's objectives after cleanup: {e.Message}", Microsoft.Xna.Framework.Color.Orange);
+        }
     }
 
     private static bool IsOurs(AIObjective? objective) => objective != null && objective.GetType().Assembly == ourAssembly;

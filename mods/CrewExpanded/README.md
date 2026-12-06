@@ -6,7 +6,7 @@
 
 ## What It Does
 
-> **Status:** the Load Items takeover and autonomous restocking (milestones M2 and M3) are built but not yet tested in game. Mine Nearby is not started.
+> **Status:** the Load Items takeover and autonomous restocking (milestones M2 and M3) are tested in singleplayer; a multiplayer test on a dedicated server is still to come. Mine Nearby is not started.
 
 ### Load Items, rewritten
 
