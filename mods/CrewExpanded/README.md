@@ -6,7 +6,7 @@
 
 ## What It Does
 
-> **Status:** the Load Items takeover and autonomous restocking (milestones M2 and M3) are tested in singleplayer and on a dedicated server. Mine Nearby is in development ([docs/MINE_NEARBY.md](docs/MINE_NEARBY.md)): bots collect plants outside (M6, tested in singleplayer); minerals with the plasma cutter too (M7, tested in singleplayer); safety rules and several bots too (M8, tested in singleplayer).
+> **Status:** version 1.1.0. The Load Items takeover and autonomous restocking are tested in singleplayer and on a dedicated server. Mine Nearby is tested in singleplayer and on a dedicated server ([docs/MINE_NEARBY.md](docs/MINE_NEARBY.md)).
 
 ### Load Items, rewritten
 
@@ -20,6 +20,18 @@ Crew Expanded **replaces the behaviour of vanilla's *Load Items* order**. There 
 - **Stored devices** (flashlights, scooters, handheld sonars, …): the same with battery cells and chargers.
 - **No dropped tanks or cells:** every tank or cell a bot picks up goes to a container with a free slot that the bot has claimed. If that slot is gone on arrival, the bot picks another container; vanilla's own put-away is only the last resort.
 - **No collisions:** two bots never work on the same target, or carry the same tank or cell. (Ammo uses vanilla's handling, see above.)
+
+### Mine Nearby
+
+A new order in the crew order menu: **Mine Nearby**, with the options *Minerals*, *Plants* and *Minerals and plants*. Ordered bots swim out, collect what's attached to the level walls near the sub, bring it back and put it into storage, trip after trip until dismissed.
+
+- **Plants** are picked by hand. **Minerals** are cut free with a plasma cutter, which the bot fetches from storage along with an oxygen tank for it. Bots only ever load oxygen tanks into a cutter, never welding fuel (it explodes), and swap out whatever else is in it. Without a cutter, a bot ordered *Minerals and plants* collects plants only and says so.
+- **Only while the sub is stopped** (or docked), and only within the *Mining range* setting, measured from the sub. Piezo crystals are never touched.
+- **Suit and oxygen:** bots put on a diving suit before heading out and swap in a fuller tank when the trip needs one. A bot only goes for a resource its tank covers there and back, and turns back as soon as the swim home needs what's left (never later than the *return at oxygen* setting). Resources deeper than the suit can take are skipped.
+- **Turning back:** when hurt (below 75 % health), when something hostile comes within 15 m, when the sub starts moving, when the pockets are full, and after the *longest time outside* setting. Bots don't head out while something hostile is near the sub.
+- **Several bots:** no two bots work on the same resource, they spread over different clusters, and they leave a few seconds apart so they don't crowd the airlock.
+- **Dismissed mid-trip:** the bot swims home and puts what it collected, and the cutter it fetched, back into storage. Nothing is dropped outside.
+- Bots say why they're waiting (nothing in range, sub moving, low oxygen, …), at most once a minute. These lines and the order's name are in English only.
 
 ### Idle bots restock on their own
 
@@ -37,9 +49,9 @@ Under the game's mod settings (in multiplayer the server's values apply; clients
 | Restock threshold | 25 % | Threshold for stored diving gear and devices. A replacement must hold at least halfway between this and full. |
 | Restock stored diving gear | on | Restock stored diving suits and masks. |
 | Restock devices | on | Restock stored battery-powered devices. |
-| Mining range | 200 m | *Mine Nearby (in development):* how far from the sub bots look for minerals and plants. |
-| Mining: return at oxygen | 35 % | *Mine Nearby (in development):* bots outside head back when their suit's tank drops below this, or earlier when they are far out and the swim back needs more. |
-| Mining: longest time outside | 150 s | *Mine Nearby (in development):* bots turn back after this long outside. |
+| Mining range | 200 m | *Mine Nearby:* how far from the sub bots look for minerals and plants. |
+| Mining: return at oxygen | 35 % | *Mine Nearby:* bots outside head back when their suit's tank drops below this, or earlier when they are far out and the swim back needs more. |
+| Mining: longest time outside | 150 s | *Mine Nearby:* bots turn back after this long outside. |
 
 ### Compatibility
 
@@ -47,7 +59,7 @@ Under the game's mod settings (in multiplayer the server's values apply; clients
 - Adds an autonomous objective to every job, including jobs from other mods.
 - Patches one game method with Harmony, through the game's official plugin service: `AIObjectiveFindSafety.GetPriority`, so bots on a Mine Nearby trip may stay outside. The game removes the patch when the mod unloads.
 - Uses the game's official per-frame plugin hook (no patch) to notice when a Mine Nearby order is dismissed, so the bot puts away what it collected.
-- **To go back to vanilla behaviour, disable or unsubscribe the mod.** Load Items orders are removed from bots when the plugin unloads. A campaign saved with a "Restock everything" order still loads: vanilla then runs it as its own Load Items over all three container types, with no option name shown. Give the order again to pick a vanilla option.
+- **To go back to vanilla behaviour, disable or unsubscribe the mod.** Load Items orders are removed from bots when the plugin unloads. A campaign saved with a "Restock everything" order still loads: vanilla then runs it as its own Load Items over all three container types, with no option name shown. Give the order again to pick a vanilla option. Mine Nearby orders are removed too; a bot outside at that moment swims back in by itself and keeps what it collected in its pockets. A campaign saved with a Mine Nearby order loads without the mod, with one error in the console for the order the game doesn't know; the bot simply has no order.
 
 ### Test commands
 
@@ -63,12 +75,12 @@ Cheat commands (enable cheats first) for repeatable tests:
 ## Source Layout
 
 - **`SharedProject/SharedSource/Core/`**: reusable parts: order takeover (`IOrderObjectiveFactory`), settings, the delivery step machine (`AIObjectiveDeliver`), destination search, reservations, autonomous objectives and cleanup on round end and unload.
-- **`SharedProject/SharedSource/Orders/`**: the order modules built on the core: Restock (Load Items) and Mine Nearby (in development).
+- **`SharedProject/SharedSource/Orders/`**: the order modules built on the core: Restock (Load Items) and Mine Nearby.
 
 ## Planned Orders
 
 1. **Load Items / Restock** *(In-Sub Logistics)*: done, version 1.0.0.
-2. **Mine Nearby** *(EVA)*: on order, bots swim out to collect nearby minerals and harvestable plants, with airlock handling, safety recall and unloading. Planned in [docs/MINE_NEARBY.md](docs/MINE_NEARBY.md); M5 (order, settings, resource search) tested; M6 (plant trips) tested in singleplayer; M7 (minerals) tested in singleplayer; M8 (safety, several bots) tested in singleplayer.
+2. **Mine Nearby** *(EVA)*: done, version 1.1.0 ([docs/MINE_NEARBY.md](docs/MINE_NEARBY.md)).
 
 See [docs/PLAN.md](docs/PLAN.md) for the development plan.
 

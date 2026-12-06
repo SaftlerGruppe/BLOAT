@@ -1,6 +1,6 @@
 # CrewExpanded — Mine Nearby Plan
 
-Status: **M6 (plants) tested 2026-12-06 in singleplayer. M7 (minerals) tested 2026-12-06 in singleplayer. M8 (safety and several bots) tested 2026-12-07 in singleplayer. Next: M9 (hardening and release).** Second feature of CrewExpanded, after Restock Equipment ([PLAN.md](PLAN.md)).
+Status: **M6 (plants) tested 2026-12-06 in singleplayer. M7 (minerals) tested 2026-12-06 in singleplayer. M8 (safety and several bots) tested 2026-12-07 in singleplayer. M9 (hardening, release 1.1.0) tested 2026-12-07 on a dedicated server. Mine Nearby is done.** Second feature of CrewExpanded, after Restock Equipment ([PLAN.md](PLAN.md)).
 Target game version **1.15.34.1**.
 
 Bots put on diving suits, leave the submarine through an airlock, collect minerals and harvestable plants near the sub,
@@ -338,8 +338,26 @@ had returned the cleared result, so a trip ended after two plants). Then the who
   is dropped outside. Also while it's already being brought home as unsafe.
 - ✅ Mine Nearby as a second order, dismissed; and giving the order again (other option) before the put-away is done.
 
-**M9 — Hardening and release**
-- Dedicated-server test with two clients, unload mid-trip, performance, docs, version bump (1.1.0).
+**M9 — Hardening and release** (tested 2026-12-07, dedicated server with two clients)
+- Done:
+  - Multiplayer review: bot AI, and with it every mining step, runs only on the server (`AICharacter.Update`). Clients
+    also build the order objective (`Character.SetOrder` runs everywhere) but never act on it; a dismissal seen on a
+    client finds no harvest, claim or haul there and moves no items. Cutting uses the same held Aim/Shoot inputs and
+    cursor as vanilla's own tool use (`AIObjectiveExtinguishFire`, `AIObjectiveCombat`), which the game syncs. Picking,
+    detaching and inventory moves go through vanilla calls that create their own network events. No custom networking.
+  - Unloading: shared state (watcher, drains, enemy checks, airlock times, reservations) is cleared before the
+    objectives are removed; the game removes the patch and the hook. A bot outside then swims back in with vanilla's
+    FindSafety and keeps its haul.
+  - Performance: the level-wide resource search runs at most every 5 s per bot; the enemy checks (per bot and at the
+    sub) are cached for 1 s; the watcher ticks every 0.5 s and returns at once when nothing is watched.
+  - Old saves: without the mod, a saved Mine Nearby order logs one error and is skipped (`CharacterInfo.LoadOrders`).
+  - README: a Mine Nearby section, settings and uninstall notes. Version 1.1.0.
+- ✅ Dedicated server with two clients: both see the bots leave, pick plants and cut minerals (beam and sparks), the
+  resources come loose and end up in storage; speech lines show; no errors on server or clients.
+- ✅ A client gives and dismisses the order; the put-away happens on the server.
+- ✅ Unloading mid-trip (leave the server with a bot outside, or disable the mod between rounds): no errors, the
+  bot comes back in on the next start; "successfully unloaded" in the log.
+- ✅ Performance: three bots mining, no noticeable frame drop on the server (`showperf` on the client host).
 
 **Test helpers (cheat-only):**
 - `bloat_crewexpanded_resources` lists resources in range.
@@ -356,7 +374,7 @@ had returned the cleared result, so a trip ended after two plants). Then the who
 |---|---|---|
 | MQ1 | How does a freed ore move (sinks, drifts)? Can the bot take it right away? | M7 test: the bot tries the instant pick in the update the ore comes loose, then follows it for 10 s |
 | MQ2 | Does `TakeItem` work outside the sub, for an item with `Submarine == null`? | M6 prototype |
-| MQ3 | Best way for a bot to pick a plant: `Pickable.Pick` (needs the select key held through `WaitForPick`) or detaching ourselves; does it sync in MP? | **Answered (M6):** vanilla `Holdable.Pick` with the Aim input cleared; the bot waits through `WaitForPick` like a player. The server decides the pick and syncs it; MP check in M9 |
+| MQ3 | Best way for a bot to pick a plant: `Pickable.Pick` (needs the select key held through `WaitForPick`) or detaching ourselves; does it sync in MP? | **Answered (M6):** vanilla `Holdable.Pick` with the Aim input cleared; the bot waits through `WaitForPick` like a player. The server decides the pick and syncs it; confirmed on a dedicated server in M9 |
 | MQ4 | Holding and aiming the cutter outside: equipping it in both hands, `CursorPosition` in world coordinates | M7 test: `TakeItem(equip)`, world cursor, Aim+Shoot inputs; trace shows firing and tank use |
 | MQ5 | Can GoTo reach resources in side caves off the main path, and from which waypoint? | M6/M7 playtesting |
 | MQ6 | Is 200 m a good default range given how sparse resources are? | M6 playtesting with `bloat_crewexpanded_resources` |

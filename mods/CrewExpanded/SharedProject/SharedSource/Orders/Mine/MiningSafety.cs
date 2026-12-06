@@ -48,6 +48,8 @@ public static class MiningSafety
     private static readonly Identifier OxygenSource = "oxygensource".ToIdentifier();
     private static readonly Dictionary<Character, float> drains = new();
     private static readonly Dictionary<Character, (double Until, Character? Enemy)> enemyChecks = new();
+    /// <summary>The same for "near the sub", which waiting bots ask every update.</summary>
+    private static readonly Dictionary<Character, (double Until, Character? Enemy)> subEnemyChecks = new();
 
     // ---- Decisions ----
 
@@ -148,11 +150,13 @@ public static class MiningSafety
 
     /// <summary>
     /// The nearest threat within <see cref="EnemyDistance"/> of the bot (or of <paramref name="nearSubOf"/>'s sub),
-    /// as vanilla's SpotEnemies filters them. Cached for a second per bot: the FindSafety patch asks often.
+    /// as vanilla's SpotEnemies filters them. Cached for a second per bot and question: the FindSafety patch and waiting
+    /// bots ask every update.
     /// </summary>
     public static Character? FindEnemy(Character character, Character? nearSubOf = null)
     {
-        if (nearSubOf == null && enemyChecks.TryGetValue(character, out var cached) && Timing.TotalTime < cached.Until)
+        var cache = nearSubOf == null ? enemyChecks : subEnemyChecks;
+        if (cache.TryGetValue(character, out var cached) && Timing.TotalTime < cached.Until)
         {
             return cached.Enemy is { Removed: false, IsDead: false } ? cached.Enemy : null;
         }
@@ -173,7 +177,7 @@ public static class MiningSafety
                 found = other;
             }
         }
-        if (nearSubOf == null) { enemyChecks[character] = (Timing.TotalTime + EnemyCheckInterval, found); }
+        cache[character] = (Timing.TotalTime + EnemyCheckInterval, found);
         return found;
     }
 
@@ -182,11 +186,13 @@ public static class MiningSafety
     {
         foreach (Character gone in drains.Keys.Where(c => c.Removed || c.IsDead).ToList()) { drains.Remove(gone); }
         foreach (Character gone in enemyChecks.Keys.Where(c => c.Removed || c.IsDead).ToList()) { enemyChecks.Remove(gone); }
+        foreach (Character gone in subEnemyChecks.Keys.Where(c => c.Removed || c.IsDead).ToList()) { subEnemyChecks.Remove(gone); }
     }
 
     public static void Clear()
     {
         drains.Clear();
         enemyChecks.Clear();
+        subEnemyChecks.Clear();
     }
 }
