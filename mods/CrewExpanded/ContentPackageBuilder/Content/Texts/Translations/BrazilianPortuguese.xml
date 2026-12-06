@@ -1,10 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  Adds the fourth option ("all") to vanilla's Load Items order in Brazilian Portuguese.
-  The first three names are vanilla's own translation (game version 1.15.34.1); they must stay in vanilla's order.
--->
 <infotexts language="Brazilian Portuguese" nowhitespace="false" translatedname="Português brasileiro">
+  <!--
+    Vanilla's Load Items order with the mod's fourth option ("all").
+    The first three names are vanilla's own translation (game version 1.15.34.1); they must stay in vanilla's order.
+  -->
   <Override>
     <orderoptions.loaditems>Recarregar pilhas, Recarregar tanques de oxigênio, Recarregar munição, Reabastecer tudo</orderoptions.loaditems>
   </Override>
+
+  <!-- Settings. "Pilha" matches vanilla's name for the battery cell. -->
+  <bloat_crewexpanded_setting_autonomousenabled>Reabastecimento autônomo</bloat_crewexpanded_setting_autonomousenabled>
+  <bloat_crewexpanded_setting_autonomousenabled_tooltip>Bots ociosos reabastecem equipamentos por conta própria, sem receber ordens.</bloat_crewexpanded_setting_autonomousenabled_tooltip>
+  <bloat_crewexpanded_setting_autonomousjobs>Trabalhos de reabastecimento preferidos</bloat_crewexpanded_setting_autonomousjobs>
+  <bloat_crewexpanded_setting_autonomousjobs_tooltip>Identificadores de trabalho separados por vírgula (ex.: assistant) cujos bots reabastecem quando ociosos.</bloat_crewexpanded_setting_autonomousjobs_tooltip>
+  <bloat_crewexpanded_setting_autonomousfallback>Qualquer bot reabastece se nenhum trabalho preferido estiver disponível</bloat_crewexpanded_setting_autonomousfallback>
+  <bloat_crewexpanded_setting_autonomousfallback_tooltip>Quando nenhum bot com um trabalho preferido estiver vivo, consciente e a bordo, qualquer bot ocioso reabastece em vez disso.</bloat_crewexpanded_setting_autonomousfallback_tooltip>
+  <bloat_crewexpanded_setting_restockthreshold>Limite de reabastecimento</bloat_crewexpanded_setting_restockthreshold>
+  <bloat_crewexpanded_setting_restockthreshold_tooltip>Equipamentos de mergulho e dispositivos armazenados recebem um tanque de oxigênio ou uma pilha mais cheia quando a carga atual cai abaixo deste nível. A carga do substituto deve estar pelo menos a meio caminho entre este nível e o máximo.</bloat_crewexpanded_setting_restockthreshold_tooltip>
+  <bloat_crewexpanded_setting_restockstoreddivinggear>Reabastecer equipamentos de mergulho armazenados</bloat_crewexpanded_setting_restockstoreddivinggear>
+  <bloat_crewexpanded_setting_restockstoreddivinggear_tooltip>Colocar tanques de oxigênio mais cheios em trajes e máscaras de mergulho que estão armazenados, não vestidos. Trajes em um armário de traje de mergulho funcional se reabastecem sozinhos e são deixados em paz.</bloat_crewexpanded_setting_restockstoreddivinggear_tooltip>
+  <bloat_crewexpanded_setting_restockdevices>Reabastecer dispositivos</bloat_crewexpanded_setting_restockdevices>
+  <bloat_crewexpanded_setting_restockdevices_tooltip>Trocar pilhas fracas em dispositivos e ferramentas armazenados por carregadas.</bloat_crewexpanded_setting_restockdevices_tooltip>
 </infotexts>
