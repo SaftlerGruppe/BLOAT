@@ -13,8 +13,10 @@
 
 ## Planned Initial Orders
 
-1. **Restock Equipment** *(In-Sub Logistics)*: Restock oxygen tanks, batteries, and turret/station ammunition (`All`, `Oxygen`, `Batteries`, `Ammo`).
+1. **Restock Equipment** *(In-Sub Logistics)*: Restock oxygen tanks, batteries, and turret/station ammunition (`All`, `Oxygen`, `Batteries`, `Ammo`). Builds on vanilla's *Load Items* order and adds stored diving gear, devices, top-ups before items run empty, and optional autonomous restocking.
 2. **Mine Nearby** *(EVA)*: Autonomous mining and gathering of nearby minerals and harvestable plants with airlock handling, safety recall, and unloading.
+
+See [docs/PLAN.md](docs/PLAN.md) for the development plan.
 
 ## Building from Source
 
