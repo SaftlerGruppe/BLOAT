@@ -1,6 +1,6 @@
 # CrewExpanded — Mine Nearby Plan
 
-Status: **M6 (plants) tested 2026-12-06 in singleplayer. Next: M7 (minerals).** Second feature of CrewExpanded, after Restock Equipment ([PLAN.md](PLAN.md)).
+Status: **M6 (plants) tested 2026-12-06 in singleplayer. M7 (minerals) tested 2026-12-06 in singleplayer. Next: M8 (safety and several bots).** Second feature of CrewExpanded, after Restock Equipment ([PLAN.md](PLAN.md)).
 Target game version **1.15.34.1**.
 
 Bots put on diving suits, leave the submarine through an airlock, collect minerals and harvestable plants near the sub,
@@ -268,9 +268,28 @@ item's rotation, as `Level.cs` sets it), checked with a raycast.
 Fourth test: works. One fix after it: after a pick the next target is searched right away (the 5 s search throttle
 had returned the cleared result, so a trip ended after two plants). Then the whole M6 list passed.
 
-**M7 — Minerals**
+**M7 — Minerals** (tested 2026-12-06, singleplayer)
+- Built:
+  - `PlasmaCutter`: finds a carried cutter, the tank it may fire on (an `oxygensource` that isn't `weldingtoolfuel`), and a
+    spare `oxygentank` (≥ 50 %) in the bot's pockets or in storage, never out of a suit, mask or tool (vanilla's item
+    search would also look inside the bot's own suit).
+  - Before a trip, if minerals are wanted and in range: fetch a cutter (vanilla `AIObjectiveGetItem`), then fetch a tank
+    and load it directly, taking out whatever was in the cutter. A loaded tank under 20 % is swapped. No cutter or tank:
+    minerals are left alone for 60 s and the trip goes ahead with plants.
+  - `AIObjectiveHarvest` for minerals: the spot is half the cutter's reach (`RepairTool.CalculateReach`) out from the
+    wall. Cut phase: cutter in both hands (`AIController.TakeItem`), cursor on the mineral, Aim and Shoot held, so the
+    game fires it as for a player (`Character.Control`). It fires only when pointing at the mineral (within 45°) with no
+    friendly or sub wall on the line, as vanilla's leak welding. Once the mineral comes loose: take it in the same
+    update (instant pick when detached), or follow it for up to 10 s. The cutter goes back to a pocket on every exit.
+  - A give-up caused by the cutter (gone, empty, can't hold it) doesn't count against the mineral.
+- Facts checked for M7: the cutter's beam hits sensors (`RepairTool.Repair`, `ignoreSensors: false`), so it reaches the
+  mineral's trigger body; a swimming, aiming bot turns towards the cursor by itself (`HumanoidAnimController`); the AI
+  clears all inputs at the start of each update, so a bot pulled off a cut stops firing; vanilla only puts away held items
+  while the bot is in a hull, never outside.
+- ✅ Cutting one `bloat_crewexpanded_spawnresources minerals` ore by hand works (checks the test helper first).
 - ✅ A bot ordered *Minerals* fetches a plasma cutter, loads an oxygen tank if needed (never welding fuel), cuts an ore free and
   brings it back.
+- ✅ A cutter with welding fuel in it: the bot swaps it for an oxygen tank before going out.
 - ✅ A low-skill bot also manages, just slower.
 - ✅ With *All* and no plasma cutter aboard, the bot collects plants only and says so.
 
@@ -298,10 +317,10 @@ had returned the cleared result, so a trip ended after two plants). Then the who
 
 | # | Question | How we find out |
 |---|---|---|
-| MQ1 | How does a freed ore move (sinks, drifts)? Can the bot take it right away? | M7 prototype |
+| MQ1 | How does a freed ore move (sinks, drifts)? Can the bot take it right away? | M7 test: the bot tries the instant pick in the update the ore comes loose, then follows it for 10 s |
 | MQ2 | Does `TakeItem` work outside the sub, for an item with `Submarine == null`? | M6 prototype |
 | MQ3 | Best way for a bot to pick a plant: `Pickable.Pick` (needs the select key held through `WaitForPick`) or detaching ourselves; does it sync in MP? | **Answered (M6):** vanilla `Holdable.Pick` with the Aim input cleared; the bot waits through `WaitForPick` like a player. The server decides the pick and syncs it; MP check in M9 |
-| MQ4 | Holding and aiming the cutter outside: equipping it in both hands, `CursorPosition` in world coordinates | M7 prototype |
+| MQ4 | Holding and aiming the cutter outside: equipping it in both hands, `CursorPosition` in world coordinates | M7 test: `TakeItem(equip)`, world cursor, Aim+Shoot inputs; trace shows firing and tank use |
 | MQ5 | Can GoTo reach resources in side caves off the main path, and from which waypoint? | M6/M7 playtesting |
 | MQ6 | Is 200 m a good default range given how sparse resources are? | M6 playtesting with `bloat_crewexpanded_resources` |
 | MQ7 | Does the patch target (`AIObjectiveFindSafety.GetPriority`) match the shipped 1.15.34.1 DLL? | **Answered (M5 test):** the patch applies without errors |

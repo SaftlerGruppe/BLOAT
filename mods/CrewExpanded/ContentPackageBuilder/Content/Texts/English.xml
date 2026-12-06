@@ -33,4 +33,5 @@
   <bloat_crewexpanded_mine_waitingforstop>Waiting for the sub to stop before I head out.</bloat_crewexpanded_mine_waitingforstop>
   <bloat_crewexpanded_mine_notfit>I am hurt or my suit is low on oxygen, so I am staying in for now.</bloat_crewexpanded_mine_notfit>
   <bloat_crewexpanded_mine_inventoryfull>My pockets are full, I can't collect anything.</bloat_crewexpanded_mine_inventoryfull>
+  <bloat_crewexpanded_mine_nocutter>I can't get a plasma cutter with an oxygen tank ready, so I'm leaving the minerals for now.</bloat_crewexpanded_mine_nocutter>
 </infotexts>

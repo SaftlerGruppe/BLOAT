@@ -6,7 +6,7 @@
 
 ## What It Does
 
-> **Status:** the Load Items takeover and autonomous restocking (milestones M2 and M3) are tested in singleplayer and on a dedicated server. Mine Nearby is in development ([docs/MINE_NEARBY.md](docs/MINE_NEARBY.md)): bots collect plants outside (M6, tested in singleplayer); minerals are next.
+> **Status:** the Load Items takeover and autonomous restocking (milestones M2 and M3) are tested in singleplayer and on a dedicated server. Mine Nearby is in development ([docs/MINE_NEARBY.md](docs/MINE_NEARBY.md)): bots collect plants outside (M6, tested in singleplayer); minerals with the plasma cutter too (M7, tested in singleplayer).
 
 ### Load Items, rewritten
 
@@ -67,7 +67,7 @@ Cheat commands (enable cheats first) for repeatable tests:
 ## Planned Orders
 
 1. **Load Items / Restock** *(In-Sub Logistics)*: done, version 1.0.0.
-2. **Mine Nearby** *(EVA)*: on order, bots swim out to collect nearby minerals and harvestable plants, with airlock handling, safety recall and unloading. Planned in [docs/MINE_NEARBY.md](docs/MINE_NEARBY.md); M5 (order, settings, resource search) tested; M6 (plant trips) tested in singleplayer; minerals (M7) next.
+2. **Mine Nearby** *(EVA)*: on order, bots swim out to collect nearby minerals and harvestable plants, with airlock handling, safety recall and unloading. Planned in [docs/MINE_NEARBY.md](docs/MINE_NEARBY.md); M5 (order, settings, resource search) tested; M6 (plant trips) tested in singleplayer; M7 (minerals) tested in singleplayer.
 
 See [docs/PLAN.md](docs/PLAN.md) for the development plan.
 
