@@ -19,5 +19,18 @@
       (e.g. obj/Linux/) are never compiled as sources.
     -->
     <DefaultItemExcludes>$(DefaultItemExcludes);obj/**</DefaultItemExcludes>
+
+    <!--
+      The compiler writes absolute paths into the DLL (the path of its .pdb) and the .pdb
+      (every source file, and Source Link's map from local folders to GitHub URLs). Keep
+      the builder's personal folder names out of released files:
+      - DeterministicSourcePaths maps the Git repository root to /_/, Source Link included.
+      - PathMap covers builds outside a Git checkout (e.g. from a downloaded archive). The
+        compiler prefers this more specific entry, so it must give the same path the
+        repository root mapping would (mods/CrewExpanded/ in the BLOAT repository), or
+        Source Link's GitHub URLs would miss the mods/ folder.
+    -->
+    <DeterministicSourcePaths>true</DeterministicSourcePaths>
+    <PathMap>$(MSBuildThisFileDirectory)=/_/mods/CrewExpanded/</PathMap>
   </PropertyGroup>
 </Project>
