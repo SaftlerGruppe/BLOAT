@@ -59,6 +59,8 @@ riderModule.iml
 ref/*
 !ref/readme.txt
 LocalMods
+# Release package built by PluginToolbox
+/Publish/
 Refs/*
 !Refs/readme.txt
 

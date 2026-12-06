@@ -33,12 +33,18 @@ internal static class Program
         }
     }
 
+    /// <summary>
+    /// Release output folder, used only by this tool. It is kept apart from ModDeployDir
+    /// (where local test builds go), so a Debug build can never end up in a release.
+    /// </summary>
+    private static string PublishRoot => Path.GetFullPath(Path.Combine(ProjectRoot, "Publish"));
+
     private static void Build()
     {
-        string buildPath = Path.Combine(Directory.GetCurrentDirectory(), "Build");
-        if (Directory.Exists(buildPath))
+        // Start from an empty folder so no file from an earlier build is left in the release.
+        if (Directory.Exists(PublishRoot))
         {
-            Directory.Delete(buildPath, recursive: true);
+            Directory.Delete(PublishRoot, recursive: true);
         }
 
         List<(string ProjectPath, Runtime Runtime)> projects = [
@@ -55,7 +61,7 @@ internal static class Program
         foreach (var project in projects)
         {
             Logger.Log($"Building {project.ProjectPath}");
-            if (!DotnetCmd.CompileProject(project.ProjectPath, Configuration.Release, project.Runtime))
+            if (!DotnetCmd.CompileProject(project.ProjectPath, Configuration.Release, project.Runtime, PublishRoot))
             {
                 buildFailed = true;
                 break;
@@ -68,7 +74,7 @@ internal static class Program
         }
         else
         {
-            Logger.Log("Finished building!");
+            Logger.Log($"Finished building! Release package: {PublishRoot}");
         }
     }
 

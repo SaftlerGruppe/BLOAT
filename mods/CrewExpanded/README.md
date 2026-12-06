@@ -4,7 +4,9 @@
 
 > Built exclusively with Barotrauma's native XML content system and official C# Plugin API (`IBarotraumaPlugin`). **No LuaCs required.**
 
-## Architecture
+## Planned Architecture
+
+> Not implemented yet: the plugin is currently the template skeleton that only logs when it loads.
 
 - **`SharedProject/SharedSource/Core/`**: Reusable order registration (`IAIObjectiveRegistrar` / `IOrderObjectiveFactory`), settings (`ISettingsService`), multiplayer notices (`IGameNetwork`), inventory/logistics helpers, and EVA navigation/safety infrastructure.
 - **`SharedProject/SharedSource/Orders/`**: Individual, self-contained order modules built on top of the Core library (each toggleable via in-game settings).
@@ -23,7 +25,7 @@
 ### Local Setup
 
 1. Copy `UserBuildData.props.example` to `UserBuildData.props` (ignored by Git).
-2. Set `<ModDeployDir>` inside `UserBuildData.props` to your Barotrauma `LocalMods` directory (or keep `LocalMods` to build into a local folder).
+2. Set `<ModDeployDir>` inside `UserBuildData.props` to your Barotrauma `LocalMods` directory. The default builds into `LocalMods/` inside this mod folder (ignored by Git).
 3. Build and deploy for local testing on your platform (example for Linux):
    ```bash
    dotnet build ClientProject/LinuxClient.csproj -c Release
@@ -39,7 +41,7 @@ Workshop releases must contain **Release** builds for Windows, Linux, and macOS 
 dotnet run --project PluginToolbox -c Release -- --build
 ```
 
-The output goes to `<ModDeployDir>/CrewExpanded`.
+The release package goes to `Publish/CrewExpanded` inside this mod folder (ignored by Git), which is emptied at the start of every release build. It is kept apart from `<ModDeployDir>`, so local Debug builds can never end up in a release. Publish from that folder.
 
 ## License
 

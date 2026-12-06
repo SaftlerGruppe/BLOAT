@@ -17,7 +17,8 @@ internal static class DotnetCmd
     /// <c>ArgumentList</c> entry so nothing is parsed by a shell. The project path must
     /// point at an existing file, so a typo cannot silently build something else.
     /// </remarks>
-    public static bool CompileProject(string projectPath, Configuration configuration, Runtime runtime)
+    /// <param name="deployDir">Overrides ModDeployDir from UserBuildData.props for this build.</param>
+    public static bool CompileProject(string projectPath, Configuration configuration, Runtime runtime, string deployDir)
     {
         if (!File.Exists(projectPath))
         {
@@ -38,7 +39,8 @@ internal static class DotnetCmd
                 "-r",
                 runtime.Identifier,
                 "/p:Platform=AnyCPU",
-                $"/p:RuntimeFrameworkVersion={DesiredRuntimeVersion}"
+                $"/p:RuntimeFrameworkVersion={DesiredRuntimeVersion}",
+                $"/p:ModDeployDir={deployDir}"
             },
             UseShellExecute = false,
             RedirectStandardOutput = true,

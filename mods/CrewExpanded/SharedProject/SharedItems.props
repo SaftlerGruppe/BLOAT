@@ -1,14 +1,23 @@
 ﻿<Project>
+  <PropertyGroup>
+    <!--
+      Pinned so builds are reproducible and compile against a known game API.
+      The package version is not the game version: check the "Detected Barotrauma version"
+      build message against filelist.xml's gameversion when bumping this.
+    -->
+    <BarotraumaReferenceVersion>1.15.36.1</BarotraumaReferenceVersion>
+  </PropertyGroup>
+
   <ItemGroup Condition="'$(UsePublicizedAssemblies)' != 'true'">
-    <PackageReference Include="Barotrauma.ReferenceAssemblies.Vanilla" GeneratePathProperty="true" Version="*" />
+    <PackageReference Include="Barotrauma.ReferenceAssemblies.Vanilla" GeneratePathProperty="true" Version="$(BarotraumaReferenceVersion)" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(UsePublicizedAssemblies)' == 'true'">
-    <PackageReference Include="Barotrauma.ReferenceAssemblies.Vanilla.Publicized" GeneratePathProperty="true" Version="*" />
+    <PackageReference Include="Barotrauma.ReferenceAssemblies.Vanilla.Publicized" GeneratePathProperty="true" Version="$(BarotraumaReferenceVersion)" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Barotrauma.ReferenceAssemblies.Libraries" Version="*" />
+    <PackageReference Include="Barotrauma.ReferenceAssemblies.Libraries" Version="$(BarotraumaReferenceVersion)" />
     <PackageReference Include="HarmonyX" Version="2.16.0" />
 
     <ProjectReference Include="..\ContentPackageBuilder\ContentPackageBuilder.csproj">
@@ -40,9 +49,13 @@
         <_Parameter1>RepositoryUrl</_Parameter1>
         <_Parameter2>$(RepositoryURL)</_Parameter2>
       </AssemblyAttribute>
+      <!--
+        The game's PluginLoader reads this and refuses plugins built for a version below
+        its minimum supported version, so stamp the version actually compiled against.
+      -->
       <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
         <_Parameter1>GameVersion</_Parameter1>
-        <_Parameter2>12.12.12.12</_Parameter2>
+        <_Parameter2>$(GameVersion)</_Parameter2>
       </AssemblyAttribute>
     </ItemGroup>
   </Target>
