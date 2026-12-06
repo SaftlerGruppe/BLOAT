@@ -6,7 +6,7 @@
 
 ## What It Does
 
-> **Status:** the Load Items takeover and autonomous restocking (milestones M2 and M3) are tested in singleplayer and on a dedicated server. Mine Nearby is not started.
+> **Status:** the Load Items takeover and autonomous restocking (milestones M2 and M3) are tested in singleplayer and on a dedicated server. Mine Nearby is planned ([docs/MINE_NEARBY.md](docs/MINE_NEARBY.md)), not started.
 
 ### Load Items, rewritten
 
@@ -59,8 +59,8 @@ Cheat commands (enable cheats first) for repeatable tests:
 
 ## Planned Orders
 
-1. **Load Items / Restock** *(In-Sub Logistics)*: done, in testing.
-2. **Mine Nearby** *(EVA)*: autonomous mining and gathering of nearby minerals and harvestable plants with airlock handling, safety recall, and unloading.
+1. **Load Items / Restock** *(In-Sub Logistics)*: done, version 1.0.0.
+2. **Mine Nearby** *(EVA)*: on order, bots swim out to collect nearby minerals and harvestable plants, with airlock handling, safety recall and unloading. Planned in [docs/MINE_NEARBY.md](docs/MINE_NEARBY.md).
 
 See [docs/PLAN.md](docs/PLAN.md) for the development plan.
 
