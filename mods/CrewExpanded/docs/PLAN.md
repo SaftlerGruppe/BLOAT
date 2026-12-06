@@ -1,8 +1,9 @@
 # CrewExpanded — Development Plan
 
-Status: **M0 and M1 done** (M1 tested in singleplayer; the two-bot and multiplayer checks are repeated in M4) · Written 2026-12-06 · Target game version **1.15.34.1**
+Status: **Reworked 2026-12-06 (D3): Restock takes over vanilla Load Items.** M0 and M1 were done and tested with a separate order; M2 was in testing when the design changed. The takeover, M2, M3 and the M4 build are implemented but **only build-verified**, not yet tested in game. · Target game version **1.15.34.1**
 
-This plan covers the first milestone order, **Restock Equipment**, and the minimal Core it needs.
+This plan covers the first feature, **Restock Equipment** (vanilla's *Load Items* order, taken over and extended), and the
+minimal Core it needs.
 **Mine Nearby** is only sketched (section 10) and gets its own plan later.
 
 Sources used: the game source (`FakeFishGames/Barotrauma`, `master` at d0f6921, 2026-12-04, which matches
@@ -17,7 +18,8 @@ Paths below are relative to `Barotrauma/BarotraumaShared/SharedSource/` unless s
 |---|---|---|
 | D1 | Play modes | Singleplayer **and** multiplayer from the first release |
 | D2 | First order | Restock Equipment |
-| D3 | Relation to vanilla "Load Items" | **New order** that reuses vanilla's objectives; vanilla `loaditems` stays untouched |
+| D3 | Relation to vanilla "Load Items" | **Take it over** (decided 2026-12-06, replacing "new order that reuses vanilla"): our factory answers vanilla's `loaditems` order, so the vanilla button runs our behaviour. An order override adds the `all` option. No toggle back to vanilla (uninstall instead); clashes with other mods that change Load Items are accepted |
+| D7 | How much vanilla bot logic we reuse | Reuse what doesn't collide with our behaviour: walking (`AIObjectiveGoTo`), vanilla's take-item helper (`TakeItem`), ammo loading (`AIObjectiveLoadItem`). Our own step machine decides what to carry where, reserves it and recovers from failures; vanilla's item search, contain and put-away objectives are no longer used for tanks and cells |
 | D4 | Autonomous restocking | **On by default**, can be turned off in the mod settings |
 | D5 | Plan location | This file, versioned with the code |
 | D6 | Which jobs restock autonomously by default | **Assistants, falling back to any idle bot** when no assistant is available (section 4.4) |
@@ -92,17 +94,17 @@ Vanilla `loaditems` (options `batterycells`, `oxygentanks`, `turretammo`; job: a
 - **Turret ammo:** bots replace *empty* ammo in loaders (`turretammosource`, `depthchargeammosource`).
 - Removed items are stored where they belong (new in 1.15.34.1).
 
-What Restock Equipment adds:
+What Restock Equipment adds (all under the vanilla button):
 
 | Gap | What the bot does | Targets | Supply | "Needs restock" when |
 |---|---|---|---|---|
-| G1 Stored diving gear | Put a fuller oxygen tank into suits and masks stored in lockers/cabinets; take the old tank to a refiller | Diving suits and masks **not worn or carried by anyone** | Oxygen tanks in the own sub, not in a character's inventory, above the threshold | Tank missing, or below the threshold |
-| G2 Devices | Swap low battery cells in stored devices and tools for charged ones | Items with a battery cell slot, **not carried by anyone** | Charged cells in the own sub, not in a character's inventory | Cell missing, or below the threshold |
+| G1 Stored diving gear | Put a fuller oxygen tank into stored suits and masks; store the old tank | Diving suits and masks (`diving` tag) **not worn or carried by anyone**. Suits in a working diving suit locker refill by themselves (see Q7) and are skipped while their tank is refilling | Oxygen tanks in the own sub, loose or in storage or a refiller (never out of other gear), at least halfway between the threshold and full | Tank missing, or below the threshold and not refilling |
+| G2 Devices | Swap low battery cells in stored devices and tools for charged ones | Pickable items with a slot that asks for `mobilebattery`, **not carried by anyone**, not attached; never chargers, containers, `donttakeitems`, traitor items or explosives | Cells in the own sub, loose or in storage or a charger (never out of other devices), at least halfway between the threshold and full | Cell missing, or below the threshold and not charging |
 | G3 Top-ups | Swap stored gear and devices before they run fully empty | G1 and G2 only. Vanilla categories keep vanilla's rules (chargers already take any non-full item; ammo is replaced when empty) | — | Below the `RestockThreshold` setting |
-| G4 "All" | One order that covers every category | — | — | — |
+| G4 "All" | A fourth option on the vanilla order that covers every category | — | — | — |
 | G5 Autonomous | Idle bots restock on their own (D4) | — | — | — |
 
-Tags for suits, masks and devices are not confirmed yet (section 9, Q3).
+Tags were checked in M2 (section 9, Q3).
 
 ---
 
@@ -110,15 +112,17 @@ Tags for suits, masks and devices are not confirmed yet (section 9, Q3).
 
 ### 4.1 Content (XML)
 
-- **Order** `bloat_crewexpanded_restock` in `Content/Orders/Orders.xml`
-  - `category="maintenance"`, `appropriatejobs="assistant"` (any bot can still be ordered manually), `ignoreatoutpost="true"`, **not** hidden.
-  - `options="all,oxygen,batteries,ammo"`.
-  - Icons: reuse the vanilla Load Items sprites (`Content/UI/CommandUIBackground.png`) at first; custom art later.
-    Option sprites match options by position, so list four: the main Load Items sprite for `all`, then the oxygen,
-    battery and ammo sprites.
-- **Texts** in `Content/Texts/English.xml`: `OrderName.`, `OrderNameContextual.` and `OrderOptions.bloat_crewexpanded_restock`,
-  plus the setting labels and any bot chat lines.
-- `filelist.xml` gains `<Orders file="%ModDir%/Content/Orders/Orders.xml" />` and `<Text file="%ModDir%/Content/Texts/English.xml" />`.
+- **Order override** in `Content/Orders/Orders.xml`: `<Override>` of vanilla's `loaditems` (same attributes as vanilla)
+  with a fourth option: `options="batterycells,oxygentanks,turretammo,all"`. `targetitems` is per option (`;`-separated,
+  `Order.cs` line 204), so `all` lists every container tag. `all` comes **last** so the first three option indices match
+  vanilla (orders are networked as identifier plus option index). Its sprite is vanilla's main Load Items sprite.
+- **Option names:** `OrderOptions.loaditems` is one comma-separated text per language, read by position. A language whose
+  text has only vanilla's three names throws when the fourth option is shown (`ListDictionary` indexes past the list).
+  So `Content/Texts/` has one small file per vanilla language with an `<Override>` of that text (vanilla's three
+  names plus "all" in that language). The order's name stays vanilla's.
+- **Texts** in `Content/Texts/English.xml`: setting labels and tooltips.
+- Old saves: bots that held the removed `bloat_crewexpanded_restock` order log one error on load and drop it
+  (`CharacterInfo.cs` ~line 2003); nothing else breaks.
 
 ### 4.2 Code layout
 
@@ -128,15 +132,22 @@ SharedProject/SharedSource/
 ├── Core/                          # Only what Restock needs; grows with later orders
 │   ├── Services.cs                # Static access to the plugin services
 │   ├── ModSettings.cs             # Setting definitions (ISettingsService, ServerAuthority)
-│   ├── OrderObjectiveFactory.cs   # One IOrderObjectiveFactory; maps our order identifiers to objective constructors
+│   ├── OrderObjectiveFactory.cs   # One IOrderObjectiveFactory; maps order identifiers to objective constructors
 │   ├── AutonomousObjectives.cs    # Adds/removes our entries in JobPrefab.AutonomousObjectives (section 4.4)
-│   ├── ItemQueries.cs             # "Items in the own sub, not held by a character", condition checks
-│   └── TargetReservations.cs      # Keeps two bots from targeting the same item (section 5)
+│   ├── ObjectiveTracker.cs        # Every AIObjectiveManager that got one of our objectives, for clean unloading
+│   ├── ItemQueries.cs             # "Held by a character", plain storage, no-take containers, usable sub
+│   ├── TargetReservations.cs      # Keeps two bots from targeting the same item (section 5)
+│   └── AIObjectiveDeliver.cs      # The step machine: carry one item into one container slot (section 4.3)
 └── Orders/
     └── Restock/
-        ├── RestockOrder.cs        # Identifier and option constants
+        ├── RestockOrder.cs        # Vanilla's loaditems identifier and options, plus "all"
+        ├── RestockKind.cs         # Base: which items are targets, when they need work, which objective does it
+        ├── RestockCategory.cs     # Vanilla Load Items containers (refillers, chargers, loaders)
+        ├── GearRestock.cs         # G1 stored diving gear, G2 devices, G3 threshold
+        ├── AIObjectiveSwapSupply.cs # One G1/G2 swap (deliver new, then deliver the old one away)
         ├── AIObjectiveRestock.cs  # AIObjectiveLoop<Item> over all targets for the chosen option
-        └── RestockTargets.cs      # Target finding for vanilla categories and gaps G1-G3
+        ├── AutonomousRestock.cs   # D6: which bots may restock on their own right now
+        └── RestockDebugCommands.cs # Cheat-only test commands (section 7)
 ```
 
 There is no client- or server-only code in milestone 1. Everything is shared, so it runs in singleplayer and on the server.
@@ -144,36 +155,58 @@ There is no client- or server-only code in milestone 1. Everything is shared, so
 ### 4.3 Objective tree
 
 ```text
-AIObjectiveRestock (AIObjectiveLoop<Item>, option = all | oxygen | batteries | ammo)
-├── vanilla category targets → vanilla AIObjectiveLoadItem   (chargers, refillers, ammo loaders)
-├── G1 stored diving gear    → AIObjectiveContainItem (fuller tank in), AIObjectiveMoveItem (old tank to a refiller)
-└── G2 devices               → AIObjectiveContainItem (charged cell in), AIObjectiveMoveItem (old cell to a charger)
+AIObjectiveRestock (AIObjectiveLoop<Item>, vanilla loaditems: batterycells | oxygentanks | turretammo | all)
+├── refillers and chargers   → AIObjectiveDeliver (used spare from storage into a free slot)
+├── ammo loaders             → vanilla AIObjectiveLoadItem (no collision found)
+├── G1 stored diving gear    → AIObjectiveSwapSupply: AIObjectiveDeliver (fuller tank in, old one taken out),
+│                               then AIObjectiveDeliver (old tank to a refiller with room, else storage)
+└── G2 devices               → AIObjectiveSwapSupply: the same with a charged cell and a charger
 ```
 
 - **One loop over all targets**, not several vanilla `AIObjectiveLoadItems` loops side by side. Vanilla loops never
   complete and each sorts its own targets; one loop of our own gives a single priority order and simpler unload handling.
-- The vanilla category targets reuse vanilla's per-target `AIObjectiveLoadItem`, so those behave like Load Items.
-  One known difference: without a vanilla Load Items order, it won't fetch diving gear to cross flooded rooms (Q9).
-- `GetTargetPriority` ranks: empty before low, oxygen before batteries before ammo while the sub is in danger (to be tuned).
+- Ammo loaders reuse vanilla's per-target `AIObjectiveLoadItem`. It no longer finds an `AIObjectiveLoadItems` order
+  (ours replaces it), so it won't fetch diving gear to cross flooded rooms (Q9). Our deliveries fetch diving gear for
+  explicit orders, like vanilla Load Items did.
+- **`AIObjectiveDeliver` (the step machine, D7)** carries one item into one container (optionally one slot), and can
+  first take out the item it replaces. It derives its step from the world on every update, so resets and interruptions
+  are harmless: item in place → done; bot holds it → walk to the container (vanilla `AIObjectiveGoTo`), take out the
+  old item, put it in; otherwise → walk to the item and take it (vanilla `TakeItem`, never wearing it). The destination
+  is re-checked every step; if it's gone or full, the objective picks a new one (refiller/charger with room, then
+  plain storage that accepts the item) and only as a last resort hands the item to vanilla's put-away. It never drops
+  items on purpose.
+- G1/G2 (`AIObjectiveSwapSupply`) are two deliveries: the fuller tank or cell into the gear's slot (taking the old
+  one out), then the old one away. Supply rules stop bots from taking a tank out of their own mask or other gear.
+- The vanilla objectives that caused trouble in M1/M2 testing are gone for tanks and cells: vanilla's
+  `AIObjectiveLoadItem` took tanks out of stored suits (fighting G1) and swapped full tanks out of full shelves, and its
+  put-away dropped items in front of shelves that had filled up meanwhile. Trade-off: with every slot taken, used
+  spares wait until a slot frees up instead of being rotated in.
+- A player can also give Load Items on one container (context order): then only that container is a target, as in vanilla.
+- Gear without usable supply is never a target (one supply search per target search, not per target).
+- `GetTargetPriority` is vanilla Load Items' (order priority under an order, `RunPriority - 0.5` otherwise). Ranking
+  targets (empty before low, oxygen first in danger) is left for after testing.
 
 ### 4.4 Autonomous restocking (D4)
 
-**Recommended: append to `JobPrefab.AutonomousObjectives`.**
-`AutonomousObjectives.cs` adds an `AutonomousObjective` (order `bloat_crewexpanded_restock`, option `all`, low
-`prioritymodifier`, `ignoreatoutpost`) to **every** job prefab. Who actually restocks is decided at run time (D6):
+**Append to `JobPrefab.AutonomousObjectives`.**
+`AutonomousObjectives.cs` adds an `AutonomousObjective` (order `loaditems`, option `all`, `prioritymodifier` 0.3, which
+puts it well below vanilla's autonomous repairs and leaks but above idling; `ignoreatoutpost`) to **every** job prefab.
+Who actually restocks is decided at run time (D6):
 - **Preferred jobs** (`AutonomousJobs`, default `assistant`) always restock when idle.
 - **Any other bot** restocks only while no bot with a preferred job is available: alive, conscious, on our team and
   aboard the sub. Otherwise its objective keeps priority 0.
 - This check runs inside `AIObjectiveRestock`, so the fallback switches on and off by itself when the assistant dies,
   is incapacitated or leaves, without rebuilding anything.
-- **When:** at round start (settings are loaded by then; they aren't yet in `OnContentLoaded`), and again whenever a
-  throttled check (every few seconds, via the post-update hook) sees `AutonomousEnabled` changed.
-  Settings have no change event, so this check is how a toggle takes effect without a restart.
-- **Bookkeeping:** it remembers the exact `JobPrefab` instances and entries it added, and removes exactly those
-  when the setting is turned off and in `Dispose()`, even if another mod has replaced job prefabs in the meantime.
-- **Stopping running bots:** removing the entry only affects the next rebuild, and our loop never completes on its own.
-  So `AIObjectiveRestock` checks the setting itself: when it was created autonomously (not from an explicit order)
-  and `AutonomousEnabled` is off, its priority drops to 0 and it abandons.
+- **`AutonomousEnabled`** is checked by the objective itself at run time (priority 0 and no item searches while off),
+  so toggling needs no rebuild and no restart. The entries stay in place either way.
+- **Non-player characters** (outpost NPCs, pirates) also get the entry, because it's on every job. For them the factory
+  returns an objective that is abandoned at once and reports `CanBeCompleted = false`, so vanilla doesn't add it
+  (vanilla loops always report `true`, hence the override).
+- A job that already has a `loaditems` entry (another mod's Jobs.xml) keeps its own and gets none from us.
+- **When:** in `OnContentLoaded` (job prefabs exist then) and again at round start (in case content was reloaded, Q1).
+  If entries were added at round start, the crew's autonomous objectives are rebuilt once so bots pick them up.
+- **Bookkeeping:** it remembers the exact `JobPrefab` instances and entries it added and removes exactly those in
+  `Dispose()`. Without our order override the `all` option no longer exists, so the entries must not outlive the mod.
 
 This needs no Harmony and no Jobs.xml override, so it doesn't clash with other mods that change jobs.
 Vanilla picks the change up on the bot's next `CreateAutonomousObjectives()` rebuild.
@@ -202,7 +235,7 @@ no autonomous restocking at all, which undercuts "on by default".
 
 ### 4.6 Multiplayer
 
-- No custom networking and no Harmony in milestone 1. Vanilla already syncs orders, item moves and bot actions.
+- No custom networking and no Harmony. Vanilla already syncs orders, item moves and bot actions.
 - The factory is registered in shared code, so clients don't log "Failed to create an objective for the order".
 - `PluginInfo.xml` keeps `notsyncedinmultiplayer="false"`: the server requires the mod, and clients must have it installed.
 
@@ -216,24 +249,27 @@ no autonomous restocking at all, which undercuts "on by default".
    that counts as theft in vanilla.
 3. **Hands off characters:** never take items from, or put items into, a character's inventory. That includes worn gear and other bots.
 4. **No double work:** two bots never target the same item or container at once (`TargetReservations`, short expiry).
-   *M1 covers containers only:* two bots can still pick the same spare item to carry; vanilla's item search then makes
-   one of them look again. Revisit if it shows up in testing.
+   Since the takeover this covers the items being carried too, and destinations are claimed per free slot.
 5. **No supply, no busywork:** if there is no usable supply, the target is skipped and retried later. No loops of picking up
    and dropping items.
 6. **Don't make things worse:** never swap an item for one in worse condition.
-7. **Store what is removed:** old tanks and cells go to a refiller or charger if possible, otherwise to a fitting container,
-   like vanilla does.
+7. **Store what is removed:** old tanks and cells go to a refiller or charger if possible, otherwise to plain storage that
+   accepts them; vanilla's put-away is the last resort. Never drop on purpose.
 
 ---
 
 ## 6. Lifecycle and unloading
 
 - `Init()`: get the services, register the factory, settings, hooks and console commands.
-- `OnContentLoaded()`: our order XML is loaded now. Settings are not, so nothing setting-dependent happens here.
-- Round start: apply the autonomous entries (section 4.4).
-- `Dispose()`: remove the recorded autonomous entries from job prefabs, remove our objectives and orders from all bots
-  (otherwise live `AIObjectiveRestock` instances keep referencing the unloaded assembly), and clear the reservations.
-  The factory, hooks and Harmony patches are deregistered by the game.
+- `OnContentLoaded()`: our order XML is loaded now; add the autonomous entries. Settings are not loaded yet, so nothing
+  setting-dependent happens here.
+- Round start: re-apply the autonomous entries (section 4.4). Round end: take our objectives off every bot (the round's
+  characters may be kept alive by vanilla lists after the round).
+- `Dispose()`: remove the recorded autonomous entries, then remove our objectives from **every manager that ever got
+  one** (`ObjectiveTracker`), not just from `Character.CharacterList` (empty in the main menu), including ones still
+  waiting in `DelayedObjectives`, and every `loaditems` order (the `all` option disappears with the mod); clear the
+  reservations and restore the setting delegates. Round end removes objectives only: the campaign saves the orders.
+  The factory, hooks and console commands are deregistered by the game.
 - The game's unload verifier must report the plugin as **fully unloaded** (no leaked references).
 
 ---
@@ -256,12 +292,22 @@ joining. The server DLL has not been exercised yet, so M0 must prove it.
 - ✅ Two bots with the order never work on the same container.
 - ✅ Nothing is taken from outposts.
 
+**Takeover (D3/D7)** — test first
+- ✅ The vanilla Load Items button shows four options in English and one other language, with no errors; `all` works.
+- ✅ Ordering Load Items gives our behaviour (check with `bloat_crewexpanded_targets`).
+- ✅ Loading a save from before the takeover: one error about the old order, nothing else.
+- ✅ No tanks or cells end up dropped in front of full refillers; spares in suits are never taken.
+
 **M2 — Gap features**
 - G1 stored diving gear, G2 devices, G3 thresholds.
 - ✅ A suit in a locker with an empty or low tank gets a fuller tank; the old one ends up in a refiller.
 - ✅ A stored flashlight or tool with a low cell gets a charged one.
 - ✅ Worn suits and carried devices are never touched.
 - ✅ With no supply, the bot idles instead of shuffling items.
+- ✅ Threshold: with the default 25 %, gear at 20 % gets a new tank or cell and gear at 30 % doesn't.
+- ✅ Suits in a working diving suit locker are left alone; a suit in an unpowered locker or a cabinet gets a tank.
+- ✅ The removed tank or cell goes straight to a refiller or charger with room (else into storage); no tanks are
+  dropped in front of full shelves by our swaps.
 
 **M3 — Autonomous restocking**
 - ✅ An idle assistant restocks without an order; it drops it at once for emergencies and explicit orders.
@@ -278,9 +324,11 @@ joining. The server DLL has not been exercised yet, so M0 must prove it.
   source link; no LuaCs).
 
 **Test helpers (cheat-only console commands, added in M1):**
-`bloat_crewexpanded_drain [all|oxygen|batteries|ammo]` empties spare tanks and cells (loose or in storage, not in
-refillers, chargers, diving gear or devices) and the ammo in loaders, and `bloat_crewexpanded_targets` lists what every
-bot with the order is restocking. They make the scenarios above repeatable.
+- `bloat_crewexpanded_drain [all|oxygen|batteries|ammo] [percent]` sets spare tanks and cells (loose or in storage, not
+  in refillers, chargers, diving gear or devices) and the ammo in loaders to a percentage (default 0).
+- `bloat_crewexpanded_draingear [all|oxygen|batteries] [percent]` (M2) does the same for the tanks in stored suits and
+  masks and the cells in stored devices.
+- `bloat_crewexpanded_targets` lists what every bot with the order (or the autonomous objective) is restocking.
 
 ---
 
@@ -299,13 +347,14 @@ bot with the order is restocking. They make the scenarios above repeatable.
 |---|---|---|
 | Q1 | Do job prefabs get reloaded after our `OnContentLoaded` (losing our autonomous entries)? Is re-applying at round start enough? | M3 prototype; else use Plan B (Harmony postfix) |
 | Q2 | When the package unloads, how do bots that hold our order (whose prefab is gone) behave? | M0 unload test |
-| Q3 | Exact tags for diving suits, masks, oxygen tanks and devices with battery slots | Read `Content/Items` XML |
+| Q3 | ~~Exact tags for diving suits, masks, oxygen tanks and devices with battery slots~~ **Answered in M2:** suits and masks have `diving` (`deepdiving`/`lightdiving`), tanks `oxygensource` (refillable ones also `refillableoxygensource`), cells `mobilebattery`. Devices are found by a slot asking for `mobilebattery` (flashlight, sonars, scooters, stun baton, some weapons); suits also accept welding fuel, which G1 leaves in place. | — |
 | Q4 | ~~How vanilla `AIObjectiveLoadItem` picks supply~~ **Answered in M1:** it searches the bot's reachable items for ones the container accepts (`AllowBotRefills`), skipping items held by others, in `DontTakeItems` containers, already in a valid target container, or recently refilled; it prefers items in the right condition and of the same kind as those already inside. | — |
 | Q5 | Does `PluginRoundEndedDelegate` fire on MP clients? (Only matters if we use it client-side) | M0 test |
 | Q6 | Is `RestockThreshold` = 0.25 a good default, and what about dangerous items (e.g. fulgurium cells)? | M2 playtesting |
-| Q7 | Since 1.15.34.1, lockers and tank shelves only refill when linked to an oxygen generator or vent. Does vanilla's target search already skip unlinked ones, or must G1 check that itself? | Read `AIObjectiveLoadItems.IsValidTarget` before M2 |
+| Q7 | ~~Do lockers only refill when linked, and does vanilla's target search know?~~ **Answered in M2:** the diving suit locker refills through a `Vent` component linked to an oxygen generator and needs power; it refills tanks inside the suits it holds (`TargetContainedRecursively`). Vanilla's target search only checks power, not the link. G1 doesn't check either: it skips a tank whose condition is rising (`ConditionIncreasedRecently`), which covers power, links and fire. | — |
 | Q8 | ~~Who may change the mod settings in multiplayer?~~ **Decided in M0:** the game's default lets no client change `ServerAuthority` settings, so `ModSettings` allows the server itself and clients with the *Manage round* permission (as in the official example). | Confirm in the M0 MP test |
-| Q9 | Bots on our order don't fetch diving gear for flooded paths (vanilla only allows it under its own Load Items order). Acceptable, or do we add the diving-gear step ourselves? | M1 test with a flooded room |
+| Q9 | ~~Diving gear for flooded paths~~ **Decided at the takeover:** our deliveries fetch diving gear under an explicit order (as vanilla Load Items did), not when autonomous. Vanilla's ammo objective no longer does (it checks for its own order type). | Test with a flooded room |
+| Q11 | What holds the plugin in memory after unloading in the main menu (M2 test: warning, no "successfully unloaded")? Fixed blind: `ObjectiveTracker` + round-end cleanup. | Retest; if it persists, take a `dotnet-dump` snapshot (installed) |
 | Q10 | Bots standing inside a friendly outpost answer "Negative" and wait (the order has `ignoreatoutpost`, like vanilla's Load Items); bots aboard the docked sub may work. Should restocking before departure work for bots in the outpost too? | M2/M3 playtesting |
 
 ---

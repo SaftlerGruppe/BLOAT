@@ -4,17 +4,62 @@
 
 > Built exclusively with Barotrauma's native XML content system and official C# Plugin API (`IBarotraumaPlugin`). **No LuaCs required.**
 
-## Planned Architecture
+## What It Does
 
-> Milestones M0 and M1 are implemented: the Restock Equipment order and its settings; bots restock oxygen, battery cells and turret ammo the way vanilla's *Load Items* does, with "all" covering every category. The gap features and autonomous restocking are not implemented yet.
+> **Status:** the Load Items takeover and autonomous restocking (milestones M2 and M3) are built but not yet tested in game. Mine Nearby is not started.
 
-- **`SharedProject/SharedSource/Core/`**: Reusable order registration (`IAIObjectiveRegistrar` / `IOrderObjectiveFactory`), settings (`ISettingsService`), multiplayer notices (`IGameNetwork`), inventory/logistics helpers, and EVA navigation/safety infrastructure.
-- **`SharedProject/SharedSource/Orders/`**: Individual, self-contained order modules built on top of the Core library (each toggleable via in-game settings).
+### Load Items, rewritten
 
-## Planned Initial Orders
+Crew Expanded **replaces the behaviour of vanilla's *Load Items* order**. There is no separate button: the vanilla order, its options and its context menu entries run the mod's logic.
 
-1. **Restock Equipment** *(In-Sub Logistics)*: Restock oxygen tanks, batteries, and turret/station ammunition (`All`, `Oxygen`, `Batteries`, `Ammo`). Builds on vanilla's *Load Items* order and adds stored diving gear, devices, top-ups before items run empty, and optional autonomous restocking.
-2. **Mine Nearby** *(EVA)*: Autonomous mining and gathering of nearby minerals and harvestable plants with airlock handling, safety recall, and unloading.
+- **New option "Restock everything"** next to vanilla's *Battery cells*, *Oxygen tanks* and *Turret ammo*. It covers all three in one order. Its name is translated for every language the game ships with.
+- **Refillers and chargers:** bots carry used tanks and cells lying around or in storage into free slots of oxygen refillers and battery chargers. They never take tanks out of stored diving suits or swap full tanks out of full shelves.
+- **Turret and depth charge ammo:** unchanged from vanilla.
+- **Stored diving suits and masks:** when the tank is missing or below the threshold setting, a bot puts in a fuller one and takes the old one to a refiller (or storage, if every refiller is full).
+- **Stored devices** (flashlights, scooters, handheld sonars, …): the same with battery cells and chargers.
+- **No dropped tanks or cells:** every tank or cell a bot picks up goes to a container with a free slot that the bot has claimed. If that slot is gone on arrival, the bot picks another container; vanilla's own put-away is only the last resort.
+- **No collisions:** two bots never work on the same target, or carry the same tank or cell. (Ammo uses vanilla's handling, see above.)
+
+### Idle bots restock on their own
+
+Bots with nothing better to do restock everything by themselves, at a low priority: below orders, emergencies and repairs, above idling. By default only assistants do this; any other idle bot steps in while no assistant is available. Not at outposts (like vanilla's Load Items).
+
+### Settings
+
+Under the game's mod settings (in multiplayer the server's values apply; clients need the *Manage round* permission to change them):
+
+| Setting | Default | |
+| --- | --- | --- |
+| Autonomous restocking | on | Turns autonomous restocking on or off. |
+| Preferred restocking jobs | `assistant` | Comma-separated job identifiers (e.g. `assistant, mechanic`). |
+| Any bot restocks if no preferred job is available | on | Any idle bot restocks while no bot with one of those jobs is available. |
+| Restock threshold | 25 % | Threshold for stored diving gear and devices. A replacement must hold at least halfway between this and full. |
+| Restock stored diving gear | on | Restock stored diving suits and masks. |
+| Restock devices | on | Restock stored battery-powered devices. |
+
+### Compatibility
+
+- Overrides vanilla's `loaditems` order. Other mods that change Load Items will conflict; whichever loads last wins the order definition, and this mod's behaviour always runs.
+- Adds an autonomous objective to every job, including jobs from other mods.
+- **To go back to vanilla behaviour, disable or unsubscribe the mod.** Load Items orders are removed from bots when the plugin unloads. A campaign saved with a "Restock everything" order still loads: vanilla then runs it as its own Load Items over all three container types, with no option name shown. Give the order again to pick a vanilla option.
+
+### Test commands
+
+Cheat commands (enable cheats first) for repeatable tests:
+
+- `bloat_crewexpanded_drain [all|oxygen|batteries|ammo] [percent]`: sets spare tanks and cells, and ammo in loaders, to the given percentage.
+- `bloat_crewexpanded_draingear [all|oxygen|batteries] [percent]`: the same for tanks and cells inside stored diving gear and devices.
+- `bloat_crewexpanded_targets`: lists what each restocking bot is working on.
+
+## Source Layout
+
+- **`SharedProject/SharedSource/Core/`**: reusable parts: order takeover (`IOrderObjectiveFactory`), settings, the delivery step machine (`AIObjectiveDeliver`), destination search, reservations, autonomous objectives and cleanup on round end and unload.
+- **`SharedProject/SharedSource/Orders/`**: the order modules built on the core (currently Restock / Load Items).
+
+## Planned Orders
+
+1. **Load Items / Restock** *(In-Sub Logistics)*: done, in testing.
+2. **Mine Nearby** *(EVA)*: autonomous mining and gathering of nearby minerals and harvestable plants with airlock handling, safety recall, and unloading.
 
 See [docs/PLAN.md](docs/PLAN.md) for the development plan.
 

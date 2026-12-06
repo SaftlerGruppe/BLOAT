@@ -12,11 +12,14 @@ public partial class Plugin : IBarotraumaPlugin
     {
         ModSettings.Register();
 
+        // Takes over vanilla's Load Items order: the game asks plugin factories before its own switch.
         var factory = new OrderObjectiveFactory();
-        factory.Register(RestockOrder.Identifier,
-            static (objectiveManager, order, character, priorityModifier) =>
-                new AIObjectiveRestock(character, objectiveManager, order.Option, priorityModifier));
+        factory.Register(RestockOrder.Identifier, CreateRestockObjective);
         Services.AIObjectiveRegistrar.RegisterObjectiveFactory(factory);
+
+        // The game deregisters hooks itself when the plugin unloads.
+        Services.Hooks.RegisterHook<PluginRoundStartedDelegate>(OnRoundStarted);
+        Services.Hooks.RegisterHook<PluginRoundEndedDelegate>(OnRoundEnded);
 
         RestockDebugCommands.Register();
 
@@ -29,37 +32,48 @@ public partial class Plugin : IBarotraumaPlugin
 
     public void OnContentLoaded()
     {
-        // Our order XML is loaded now, but plugin settings are not (they load right after this),
-        // so nothing that depends on a setting value may happen here.
+        // Jobs are loaded now. Plugin settings are not (they load right after this), which is fine: whether a bot
+        // acts on the entry is decided at runtime.
+        AutonomousRestock.AddToJobs();
+    }
+
+    private static AIObjective CreateRestockObjective(AIObjectiveManager objectiveManager, Order order, Character character, float priorityModifier)
+    {
+        // Autonomous entry (the bot gave itself the order) on a bot that may never restock, e.g. an outpost NPC or a
+        // pirate: abandoned right away, so vanilla doesn't add it at all. Never null, or vanilla would build its own.
+        bool neverRuns = order.OrderGiver == character && !character.IsOnPlayerTeam;
+        return new AIObjectiveRestock(character, objectiveManager, order.Option, order.TargetEntity as Item, priorityModifier, neverRuns);
+    }
+
+    private static void OnRoundStarted(GameSession gameSession)
+    {
+        // Jobs loaded after OnContentLoaded (another mod enabled meanwhile) get the entry now. Bots built their
+        // autonomous objectives before this hook runs, so idle player bots rebuild theirs.
+        if (!AutonomousRestock.AddToJobs()) { return; }
+        foreach (Character character in Character.CharacterList)
+        {
+            if (character.IsDead || !character.IsBot || !character.IsOnPlayerTeam) { continue; }
+            if (character.AIController is not HumanAIController ai || ai.ObjectiveManager.HasOrders()) { continue; }
+            ai.ObjectiveManager.CreateAutonomousObjectives();
+        }
+    }
+
+    private static void OnRoundEnded(GameSession gameSession)
+    {
+        // Removed characters can outlive the round in vanilla's statics; without our objectives they don't keep
+        // this assembly alive (plan Q11). Orders stay: the campaign saves them.
+        ObjectiveTracker.RemoveAll(RestockOrder.Identifier, removeOrders: false);
+        TargetReservations.Clear();
+        AutonomousRestock.ClearCache();
     }
 
     public void Dispose()
     {
-        RemoveOurOrdersAndObjectives();
+        ObjectiveTracker.RemoveAll(RestockOrder.Identifier, removeOrders: true);
+        AutonomousObjectives.RemoveAll();
         TargetReservations.Clear();
+        AutonomousRestock.ClearCache();
         ModSettings.ReleaseGameReferences();
         Services.DebugConsole.NewMessage("[CrewExpanded] Plugin unloaded.", Color.Red);
-    }
-
-    /// <summary>
-    /// Takes this mod's orders and objectives away from every bot. The game deregisters our factory itself, but
-    /// objectives that already exist would keep referencing this assembly and stop it from unloading.
-    /// </summary>
-    private static void RemoveOurOrdersAndObjectives()
-    {
-        var ourAssembly = typeof(Plugin).Assembly;
-        bool IsOurs(AIObjective? objective) => objective != null && objective.GetType().Assembly == ourAssembly;
-
-        foreach (Character character in Character.CharacterList)
-        {
-            character.Info?.CurrentOrders.RemoveAll(order => order.Identifier == RestockOrder.Identifier);
-
-            if (character.AIController is not HumanAIController ai) { continue; }
-
-            AIObjectiveManager manager = ai.ObjectiveManager;
-            manager.CurrentOrders.RemoveAll(order => order.Identifier == RestockOrder.Identifier || IsOurs(order.Objective));
-            manager.Objectives.RemoveAll(IsOurs);
-            manager.SortObjectives();
-        }
     }
 }

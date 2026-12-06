@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Adds the fourth option ("all") to vanilla's Load Items order in Korean.
+  The first three names are vanilla's own translation (game version 1.15.34.1); they must stay in vanilla's order.
+-->
+<infotexts language="Korean" nowhitespace="true" translatedname="한국어">
+  <Override>
+    <orderoptions.loaditems>배터리 셀 충전, 산소통 충전, 탄약 장전, 모두 보충</orderoptions.loaditems>
+  </Override>
+</infotexts>

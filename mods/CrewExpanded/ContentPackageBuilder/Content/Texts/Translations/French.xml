@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Adds the fourth option ("all") to vanilla's Load Items order in French.
+  The first three names are vanilla's own translation (game version 1.15.34.1); they must stay in vanilla's order.
+-->
+<infotexts language="French" nowhitespace="false" translatedname="Français">
+  <Override>
+    <orderoptions.loaditems>Recharger les cellules de batterie, Remplir les bouteilles d'oxygène, Recharger les munitions, Tout réapprovisionner</orderoptions.loaditems>
+  </Override>
+</infotexts>

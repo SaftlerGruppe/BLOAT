@@ -1,0 +1,62 @@
+using Barotrauma;
+using Barotrauma.Items.Components;
+
+namespace CrewExpanded.Core;
+
+/// <summary>
+/// Small item checks shared by the orders and the test commands.
+/// </summary>
+public static class ItemQueries
+{
+    /// <summary>
+    /// Tags of plain storage: cabinets and shelves ("container"), crates ("crate"), cargo shelves ("cargocontainer")
+    /// and toolboxes ("mobilecontainer"). Diving gear and devices have none of these.
+    /// </summary>
+    public static readonly IReadOnlyList<Identifier> StorageTags =
+        new[] { "container", "crate", "cargocontainer", "mobilecontainer" }.Select(static tag => tag.ToIdentifier()).ToArray();
+
+    /// <summary>Carried or worn by a character, directly or inside something they carry.</summary>
+    public static bool IsHeldByCharacter(Item item) => item.GetRootInventoryOwner() is Character;
+
+    public static bool IsPlainStorage(Item container) => StorageTags.Any(tag => container.HasTag(tag));
+
+    /// <summary>
+    /// Whether one of the item's containers has a slot that explicitly asks for <paramref name="tag"/>, such as the
+    /// battery slot of a flashlight or of an artifact case. Plain cabinets and crates don't name what they hold.
+    /// </summary>
+    public static bool HasSlotFor(Item item, Identifier tag)
+    {
+        return item.GetComponents<ItemContainer>().Any(container => ContainerAsksFor(container, tag));
+    }
+
+    public static bool ContainerAsksFor(ItemContainer container, Identifier tag)
+    {
+        return AsksFor(container.ContainableItems, tag) || AsksFor(container.AllSubContainableItems, tag);
+    }
+
+    // Both lists are null when the container has no restrictions of that kind.
+    private static bool AsksFor(List<RelatedItem>? relatedItems, Identifier tag)
+    {
+        return relatedItems != null
+            && relatedItems.Any(related => related.Identifiers.Contains(tag) && !related.ExcludedIdentifiers.Contains(tag));
+    }
+
+    /// <summary>Some container around the item tells bots not to take things out of it.</summary>
+    public static bool IsInNoTakeContainer(Item item)
+    {
+        for (Item? container = item.Container; container != null; container = container.Container)
+        {
+            if (container.HasTag(Tags.DontTakeItems) || container.HasTag(Tags.DontTakeItemsUnlessEmergency)) { return true; }
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// In a sub the bot may use items from (its own sub and subs docked to it, never outposts or wrecks).
+    /// Checked on the outermost container, because contained items don't always have a hull or submarine of their own.
+    /// </summary>
+    public static bool IsInUsableSub(Item item, Character character)
+    {
+        return AIObjectiveCleanupItems.IsItemInsideValidSubmarine(item.RootContainer ?? item, character);
+    }
+}

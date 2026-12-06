@@ -3,19 +3,26 @@ using Barotrauma;
 namespace CrewExpanded.Core;
 
 /// <summary>
-/// Keeps two bots from working on the same item at the same time (plan, behaviour rule 4).
+/// Keeps bots from getting in each other's way (plan, behaviour rule 4).
 /// </summary>
 /// <remarks>
-/// Vanilla's loop objectives have no such check: two bots with a Load Items order can walk to the same container.
-/// A reservation lasts a few seconds and is refreshed while the bot keeps working on the item, so it runs out by
-/// itself when the bot dies, gets distracted or the item disappears.
+/// <para>
+/// Two kinds of claim, both short and refreshed while the bot keeps working, so they run out by themselves when the
+/// bot dies, gets distracted or the item disappears:
+/// </para>
+/// <list type="bullet">
+/// <item><b>Reservations</b> are exclusive: one bot per target or per item being carried.</item>
+/// <item><b>Space claims</b> share a container: as many bots as it has free slots may head for it.</item>
+/// </list>
+/// <para>Vanilla's objectives have no such checks.</para>
 /// </remarks>
 public static class TargetReservations
 {
-    private const double ReservationSeconds = 3.0;
+    private const double ClaimSeconds = 3.0;
     private const double PurgeIntervalSeconds = 30.0;
 
     private static readonly Dictionary<Item, (Character Holder, double Until)> reservations = new();
+    private static readonly Dictionary<Item, Dictionary<Character, double>> spaceClaims = new();
     private static double nextPurgeTime;
 
     /// <summary>
@@ -26,7 +33,7 @@ public static class TargetReservations
     {
         PurgeExpired();
         if (IsReservedByOther(item, character)) { return false; }
-        reservations[item] = (character, Timing.TotalTime + ReservationSeconds);
+        reservations[item] = (character, Timing.TotalTime + ClaimSeconds);
         return true;
     }
 
@@ -34,7 +41,7 @@ public static class TargetReservations
     {
         if (!reservations.TryGetValue(item, out var reservation)) { return false; }
         if (reservation.Holder == character) { return false; }
-        return IsActive(reservation);
+        return IsActive(reservation.Holder, reservation.Until);
     }
 
     public static void Release(Item item, Character character)
@@ -45,11 +52,47 @@ public static class TargetReservations
         }
     }
 
-    public static void Clear() => reservations.Clear();
-
-    private static bool IsActive((Character Holder, double Until) reservation)
+    /// <summary>
+    /// Claims one of <paramref name="freeSlots"/> free slots of <paramref name="container"/>, or refreshes the claim.
+    /// Returns <c>false</c> if other bots have already claimed all of them.
+    /// </summary>
+    public static bool TryClaimSpace(Item container, Character character, int freeSlots)
     {
-        return Timing.TotalTime < reservation.Until && !reservation.Holder.Removed && !reservation.Holder.IsDead;
+        PurgeExpired();
+        if (OtherSpaceClaims(container, character) >= freeSlots) { return false; }
+        if (!spaceClaims.TryGetValue(container, out var claims))
+        {
+            claims = new Dictionary<Character, double>();
+            spaceClaims[container] = claims;
+        }
+        claims[character] = Timing.TotalTime + ClaimSeconds;
+        return true;
+    }
+
+    /// <summary>How many other bots are heading for a free slot of <paramref name="container"/>.</summary>
+    public static int OtherSpaceClaims(Item container, Character character)
+    {
+        if (!spaceClaims.TryGetValue(container, out var claims)) { return 0; }
+        return claims.Count(claim => claim.Key != character && IsActive(claim.Key, claim.Value));
+    }
+
+    public static void ReleaseSpace(Item container, Character character)
+    {
+        if (spaceClaims.TryGetValue(container, out var claims) && claims.Remove(character) && claims.Count == 0)
+        {
+            spaceClaims.Remove(container);
+        }
+    }
+
+    public static void Clear()
+    {
+        reservations.Clear();
+        spaceClaims.Clear();
+    }
+
+    private static bool IsActive(Character holder, double until)
+    {
+        return Timing.TotalTime < until && !holder.Removed && !holder.IsDead;
     }
 
     private static void PurgeExpired()
@@ -59,10 +102,17 @@ public static class TargetReservations
 
         foreach (Item item in reservations.Keys.ToList())
         {
-            if (item.Removed || !IsActive(reservations[item]))
+            var (holder, until) = reservations[item];
+            if (item.Removed || !IsActive(holder, until)) { reservations.Remove(item); }
+        }
+        foreach (Item container in spaceClaims.Keys.ToList())
+        {
+            var claims = spaceClaims[container];
+            foreach (Character holder in claims.Keys.ToList())
             {
-                reservations.Remove(item);
+                if (!IsActive(holder, claims[holder])) { claims.Remove(holder); }
             }
+            if (container.Removed || claims.Count == 0) { spaceClaims.Remove(container); }
         }
     }
 }

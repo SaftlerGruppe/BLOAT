@@ -14,4 +14,5 @@ public static class Services
     public static readonly IDebugConsole DebugConsole = PluginServiceProvider.GetService<IDebugConsole>();
     public static readonly ISettingsService Settings = PluginServiceProvider.GetService<ISettingsService>();
     public static readonly IAIObjectiveRegistrar AIObjectiveRegistrar = PluginServiceProvider.GetService<IAIObjectiveRegistrar>();
+    public static readonly ISimpleHookService Hooks = PluginServiceProvider.GetService<ISimpleHookService>();
 }

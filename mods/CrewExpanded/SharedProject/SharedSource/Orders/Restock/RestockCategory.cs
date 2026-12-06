@@ -1,43 +1,45 @@
 using System.Collections.Immutable;
 using Barotrauma;
+using Barotrauma.Items.Components;
+using CrewExpanded.Core;
+using Microsoft.Xna.Framework;
 
 namespace CrewExpanded.Orders.Restock;
 
 /// <summary>
-/// One kind of container the Restock order keeps stocked, mapped onto vanilla's Load Items behaviour.
+/// One kind of container the Load Items order keeps stocked: refillers, chargers and ammo loaders.
 /// </summary>
 /// <remarks>
-/// The container tags, item conditions and vanilla option identifiers mirror vanilla's <c>loaditems</c> order
-/// (Content/Orders.xml) and <c>AIObjectiveLoadItems</c>, so the per-container work can be done by vanilla's
-/// <see cref="AIObjectiveLoadItem"/>.
+/// <para>
+/// The container tags, item conditions and options mirror vanilla's <c>loaditems</c> order (Content/Orders.xml) and
+/// <c>AIObjectiveLoadItems</c>.
+/// </para>
+/// <para>
+/// Ammo loaders use vanilla's <see cref="AIObjectiveLoadItem"/> (it never collided with the rest of the order).
+/// Refillers and chargers use our <see cref="AIObjectiveDeliver"/> instead: vanilla's version also took tanks out
+/// of stored diving suits (fighting G1), swapped full tanks out of full shelves and dropped them when the put-away
+/// went wrong. Ours only carries used spares from loose or plain storage into free slots.
+/// </para>
 /// </remarks>
-public sealed class RestockCategory
+public sealed class RestockCategory : RestockKind
 {
-    /// <summary>Oxygen generators, tank shelves and diving suit lockers: depleted tanks go in, full ones come out.</summary>
+    /// <summary>Oxygen generators and tank shelves: used tanks go into free slots.</summary>
     public static readonly RestockCategory Oxygen = new(
-        RestockOrder.Options.Oxygen, vanillaOption: "oxygentanks",
+        RestockOrder.Options.OxygenTanks, "oxygen refiller",
         containerTags: ["oxygentankrefiller"], AIObjectiveLoadItems.ItemCondition.Full,
         supplyTag: "refillableoxygensource");
 
-    /// <summary>Battery cell chargers and charging docks: depleted cells go in, full ones come out.</summary>
+    /// <summary>Battery cell chargers and charging docks: used cells go into free slots.</summary>
     public static readonly RestockCategory Batteries = new(
-        RestockOrder.Options.Batteries, vanillaOption: "batterycells",
+        RestockOrder.Options.BatteryCells, "battery charger",
         containerTags: ["batterycellrecharger"], AIObjectiveLoadItems.ItemCondition.Full,
         supplyTag: "mobilebattery");
 
     /// <summary>Turret and depth charge loaders: empty ammo is replaced with non-empty ammo.</summary>
     public static readonly RestockCategory Ammo = new(
-        RestockOrder.Options.Ammo, vanillaOption: "turretammo",
+        RestockOrder.Options.TurretAmmo, "ammo loader",
         containerTags: ["turretammosource", "depthchargeammosource"], AIObjectiveLoadItems.ItemCondition.Empty,
         supplyTag: null);
-
-    public static readonly ImmutableArray<RestockCategory> All = [Oxygen, Batteries, Ammo];
-
-    /// <summary>Our order option this category belongs to.</summary>
-    public Identifier Option { get; }
-
-    /// <summary>The matching vanilla <c>loaditems</c> option; vanilla uses it to pick bot dialogue lines.</summary>
-    public Identifier VanillaOption { get; }
 
     public ImmutableArray<Identifier> ContainerTags { get; }
 
@@ -47,25 +49,106 @@ public sealed class RestockCategory
     /// <summary>Tag of the spare items that get carried to the containers, if they have one tag in common.</summary>
     public Identifier? SupplyTag { get; }
 
-    private RestockCategory(Identifier option, string vanillaOption, string[] containerTags,
+    /// <summary>Refillers and chargers use <see cref="AIObjectiveDeliver"/>; ammo loaders use vanilla's logic.</summary>
+    public bool UsesDelivery => SupplyTag != null;
+
+    private RestockCategory(Identifier option, string name, string[] containerTags,
         AIObjectiveLoadItems.ItemCondition condition, string? supplyTag)
+        : base(option, name)
     {
-        Option = option;
-        VanillaOption = vanillaOption.ToIdentifier();
         ContainerTags = containerTags.Select(static tag => tag.ToIdentifier()).ToImmutableArray();
         Condition = condition;
         SupplyTag = supplyTag?.ToIdentifier();
     }
 
-    public bool MatchesContainer(Item item) => OrderPrefab.TargetItemsMatchItem(ContainerTags, item);
+    public override bool Matches(Item item) => OrderPrefab.TargetItemsMatchItem(ContainerTags, item);
 
     /// <summary>
-    /// The categories an order option covers: one for oxygen, batteries and ammo, all of them for "all",
-    /// none for an unknown option.
+    /// Vanilla's own checks: own sub only, accessible, powered, not held by someone else. Ammo loaders also need
+    /// something to swap; for refillers and chargers the loop checks for a spare that fits a free slot.
     /// </summary>
-    public static ImmutableArray<RestockCategory> ForOption(Identifier option)
+    public override bool IsValidTarget(Item target, Character character)
     {
-        if (option == RestockOrder.Options.All) { return All; }
-        return All.Where(category => category.Option == option).ToImmutableArray();
+        return UsesDelivery
+            ? AIObjectiveLoadItems.IsValidTarget(target, character)
+            : AIObjectiveLoadItems.IsValidTarget(target, character, targetCondition: Condition);
+    }
+
+    public override AIObjective CreateObjective(Item target, Character character, AIObjectiveManager objectiveManager,
+        float priorityModifier, bool isOrder)
+    {
+        if (!UsesDelivery)
+        {
+            // Option decides vanilla's dialogue lines; ours are the same identifiers.
+            return new AIObjectiveLoadItem(target, ContainerTags, Condition, Option, character, objectiveManager, priorityModifier);
+        }
+
+        ItemContainer container = target.GetComponent<ItemContainer>()!;
+        Identifier refillerTag = ContainerTags[0];
+        return new AIObjectiveDeliver(character, objectiveManager, priorityModifier,
+            chooseItem: () => FindNearestSpare(character, container),
+            destination: new ContainerSlot(container, null),
+            // The loop reserves the refiller itself: one bot per refiller at a time.
+            destinationReservedByCaller: true)
+        {
+            AllowFindDivingGear = isOrder,
+            // Filled up meanwhile: another refiller with room, else storage.
+            FindNewDestination = (item, failed) => Destinations.FindRefillerOrStorage(item, character, refillerTag, exclude: failed),
+        };
+    }
+
+    /// <summary>
+    /// A used tank or cell a bot may carry to a refiller or charger: not full and not being refilled, lying loose or
+    /// in plain storage (never in a refiller, in diving gear or a device, or powering a container), in a usable sub,
+    /// not held or reserved by anyone else.
+    /// </summary>
+    public bool IsUsableSpare(Item item, Character character)
+    {
+        if (SupplyTag is not Identifier supplyTag) { return false; }
+        if (item.Removed || !item.HasTag(supplyTag)) { return false; }
+        if (item.IsFullCondition || item.ConditionIncreasedRecently) { return false; }
+        if (ItemQueries.IsHeldByCharacter(item)) { return false; }
+        if (item.Container is Item container)
+        {
+            if (Matches(container) || !ItemQueries.IsPlainStorage(container)) { return false; }
+            if (ItemQueries.HasSlotFor(container, supplyTag)) { return false; }
+        }
+        if (character.IsOnPlayerTeam && item.Illegitimate) { return false; }
+        if (ItemQueries.IsInNoTakeContainer(item)) { return false; }
+        if (TargetReservations.IsReservedByOther(item, character)) { return false; }
+        if (!item.HasAccess(character)) { return false; }
+        return ItemQueries.IsInUsableSub(item, character);
+    }
+
+    /// <summary>All usable spares for one bot. Called once per target search, not per target.</summary>
+    public List<Item> FindSpares(Character character)
+    {
+        return Item.ItemList.Where(item => IsUsableSpare(item, character)).ToList();
+    }
+
+    /// <summary>Whether a spare fits a free slot of the refiller or charger.</summary>
+    public static bool HasSpareFor(Item target, IReadOnlyList<Item> spares)
+    {
+        if (target.GetComponent<ItemContainer>() is not { } container) { return false; }
+        return spares.Any(spare => container.Inventory.CanBePut(spare));
+    }
+
+    /// <summary>The nearest usable spare that fits a free slot of the container.</summary>
+    private Item? FindNearestSpare(Character character, ItemContainer container)
+    {
+        Item? best = null;
+        float bestDistance = float.MaxValue;
+        foreach (Item item in Item.ItemList)
+        {
+            if (!IsUsableSpare(item, character) || !container.Inventory.CanBePut(item)) { continue; }
+            Vector2 position = (item.RootContainer ?? item).WorldPosition;
+            float distance = Vector2.DistanceSquared(position, character.WorldPosition);
+            if (distance < bestDistance)
+            {
+                best = item;
+                bestDistance = distance;
+            }
+        }
+        return best;
     }
 }

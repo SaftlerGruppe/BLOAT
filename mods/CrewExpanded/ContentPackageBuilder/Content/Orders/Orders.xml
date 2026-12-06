@@ -1,27 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  CrewExpanded orders.
-  Display names come from Texts/English.xml (OrderName.<id>, OrderOptions.<id>), not from attributes here.
-  Bot behaviour is provided by the plugin's objective factory (Core/OrderObjectiveFactory.cs).
+  CrewExpanded takes over vanilla's "Load Items" order (plan, decision D3).
+  The plugin's objective factory (Core/OrderObjectiveFactory.cs) answers this order before vanilla does, so the vanilla
+  button runs the mod's Restock Equipment behaviour. This override only adds the "all" option.
 -->
 <Orders>
-  <!--
-    Restock Equipment. Must not be hidden: the server rejects hidden orders issued by clients.
-    Option sprites are matched to options by position (all, oxygen, batteries, ammo).
-    Icons reuse vanilla's Load Items sprites for now.
-  -->
-  <Order identifier="bloat_crewexpanded_restock"
-         category="maintenance"
-         options="all,oxygen,batteries,ammo"
-         appropriatejobs="assistant"
-         assignmentpriority="85"
-         ignoreatoutpost="true">
-    <Sprite name="Command_LoadItems" texture="Content/UI/CommandUIBackground.png" sheetindex="4,7" sheetelementsize="128,128" />
-    <OptionSprites>
+  <Override>
+    <!--
+      Same as vanilla's loaditems (Content/Orders.xml, game version 1.15.34.1) plus the "all" option.
+      - "all" is last, so the first three option indices stay the same as in vanilla (orders are networked by index).
+      - targetitems is per option, separated by ";" in option order; "all" lists every container tag.
+      - Option sprites are matched to options by position; "all" uses the main Load Items sprite.
+      - Option names come from the text OrderOptions.loaditems, which Content/Texts overrides for every language.
+    -->
+    <Order name="Load Items" identifier="loaditems"
+           assignmentpriority="90"
+           options="batterycells,oxygentanks,turretammo,all"
+           targetitems="batterycellrecharger;oxygentankrefiller;turretammosource,depthchargeammosource;batterycellrecharger,oxygentankrefiller,turretammosource,depthchargeammosource"
+           category="maintenance"
+           appropriatejobs="assistant"
+           ignoreatoutpost="true">
       <Sprite name="Command_LoadItems" texture="Content/UI/CommandUIBackground.png" sheetindex="4,7" sheetelementsize="128,128" />
-      <Sprite name="Command_LoadItems_OxygenTanks" texture="Content/UI/CommandUIBackground.png" sheetindex="7,7" sheetelementsize="128,128" />
-      <Sprite name="Command_LoadItems_BatteryCells" texture="Content/UI/CommandUIBackground.png" sheetindex="6,7" sheetelementsize="128,128" />
-      <Sprite name="Command_LoadItems_TurretAmmo" texture="Content/UI/CommandUIBackground.png" sheetindex="5,7" sheetelementsize="128,128" />
-    </OptionSprites>
-  </Order>
+      <OptionSprites>
+        <Sprite name="Command_LoadItems_BatteryCells" texture="Content/UI/CommandUIBackground.png" sheetindex="6,7" sheetelementsize="128,128" />
+        <Sprite name="Command_LoadItems_OxygenTanks" texture="Content/UI/CommandUIBackground.png" sheetindex="7,7" sheetelementsize="128,128" />
+        <Sprite name="Command_LoadItems_TurretAmmo" texture="Content/UI/CommandUIBackground.png" sheetindex="5,7" sheetelementsize="128,128" />
+        <Sprite name="Command_LoadItems" texture="Content/UI/CommandUIBackground.png" sheetindex="4,7" sheetelementsize="128,128" />
+      </OptionSprites>
+    </Order>
+  </Override>
 </Orders>

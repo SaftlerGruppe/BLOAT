@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Adds the fourth option ("all") to vanilla's Load Items order in Japanese.
+  The first three names are vanilla's own translation (game version 1.15.34.1); they must stay in vanilla's order.
+-->
+<infotexts language="Japanese" nowhitespace="true" translatedname="日本語">
+  <Override>
+    <orderoptions.loaditems>バッテリーセル充電, 酸素ボンベ補充, 装弾, すべて補充</orderoptions.loaditems>
+  </Override>
+</infotexts>

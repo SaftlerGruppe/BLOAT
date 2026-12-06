@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Adds the fourth option ("all") to vanilla's Load Items order in Turkish.
+  The first three names are vanilla's own translation (game version 1.15.34.1); they must stay in vanilla's order.
+-->
+<infotexts language="Turkish" nowhitespace="false" translatedname="Türkçe">
+  <Override>
+    <orderoptions.loaditems>Bataryaları yeniden şarj et, Oksijen tanklarını doldur, Mermileri doldur, Hepsini yenile</orderoptions.loaditems>
+  </Override>
+</infotexts>

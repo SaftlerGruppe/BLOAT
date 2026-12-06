@@ -1,6 +1,18 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<ContentPackage name="%ModName%" modversion="0.1.0" gameversion="1.15.34.1" corepackage="false">
+<ContentPackage name="%ModName%" modversion="0.2.0" gameversion="1.15.34.1" corepackage="false">
   <PluginInfo file="%ModDir%/PluginInfo.xml" />
   <Text file="%ModDir%/Content/Texts/English.xml" />
+  <Text file="%ModDir%/Content/Texts/Translations/BrazilianPortuguese.xml" />
+  <Text file="%ModDir%/Content/Texts/Translations/CastilianSpanish.xml" />
+  <Text file="%ModDir%/Content/Texts/Translations/French.xml" />
+  <Text file="%ModDir%/Content/Texts/Translations/German.xml" />
+  <Text file="%ModDir%/Content/Texts/Translations/Japanese.xml" />
+  <Text file="%ModDir%/Content/Texts/Translations/Korean.xml" />
+  <Text file="%ModDir%/Content/Texts/Translations/LatinamericanSpanish.xml" />
+  <Text file="%ModDir%/Content/Texts/Translations/Polish.xml" />
+  <Text file="%ModDir%/Content/Texts/Translations/Russian.xml" />
+  <Text file="%ModDir%/Content/Texts/Translations/SimplifiedChinese.xml" />
+  <Text file="%ModDir%/Content/Texts/Translations/TraditionalChinese.xml" />
+  <Text file="%ModDir%/Content/Texts/Translations/Turkish.xml" />
   <Orders file="%ModDir%/Content/Orders/Orders.xml" />
 </ContentPackage>

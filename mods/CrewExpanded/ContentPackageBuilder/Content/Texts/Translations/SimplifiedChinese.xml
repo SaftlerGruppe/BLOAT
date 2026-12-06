@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Adds the fourth option ("all") to vanilla's Load Items order in Simplified Chinese.
+  The first three names are vanilla's own translation (game version 1.15.34.1); they must stay in vanilla's order.
+-->
+<infotexts language="Simplified Chinese" nowhitespace="true" translatedname="中文(简体)">
+  <Override>
+    <orderoptions.loaditems>为电池充电，为氧气罐充氧，装填弹药，全部补充</orderoptions.loaditems>
+  </Override>
+</infotexts>
