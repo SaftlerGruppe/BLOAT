@@ -4,7 +4,7 @@ Status: **Reworked 2026-12-06 (D3): Restock takes over vanilla Load Items.** M0 
 
 This plan covers the first feature, **Restock Equipment** (vanilla's *Load Items* order, taken over and extended), and the
 minimal Core it needs.
-**Mine Nearby** is only sketched (section 10) and gets its own plan later.
+**Mine Nearby** has its own plan: [MINE_NEARBY.md](MINE_NEARBY.md).
 
 Sources used: the game source (`FakeFishGames/Barotrauma`, `master` at d0f6921, 2026-12-04, which matches
 1.15.34.1), the installed game's `Content/` XML, and the official docs (`Regalis11/BaroModDoc`, `docs/Plugins/`).
@@ -362,15 +362,6 @@ joining. The server DLL has not been exercised yet, so M0 must prove it.
 
 ---
 
-## 10. Later: Mine Nearby (known blockers only)
+## 10. Later: Mine Nearby
 
-Not part of this milestone. What the research found so far:
-- **No vanilla bot mines anything.** Minerals are `LevelResource` items attached to level walls and need cutting equipment
-  (plasma cutter) aimed at them for about 4 s (`RepairTool.cs` ~line 791). Aiming and firing at the wall is new code.
-- **Staying outside:** `AIObjectiveFindSafety` pulls bots outside back in unless an allowed objective is active.
-  Options: subclass the public `AIObjectiveExploreOutside` (the check uses `is T`), or a Harmony postfix on `AIObjectiveFindSafety.GetPriority`.
-- **Reusable parts:** `AIObjectiveGoTo { AllowGoingOutside = true }` fetches diving gear automatically and handles airlocks;
-  `AIObjectiveReturn` brings bots home; `AIObjectiveExploreOutside` already has health checks and a 150 s time limit.
-- **Not reusable outside:** `AIObjectiveGetItem` abandons when the bot is not in a sub, so picking up loose minerals outside needs new code.
-- Plants (`fiberplant`, `elastinplant`, `aquaticpoppy`, `yeastshroom`, `slimebacteria`) need no tool.
-- Open: how `GoTo` reaches a wall point off the waypoint graph.
+Planned separately in [MINE_NEARBY.md](MINE_NEARBY.md) (draft 2026-12-06): facts, decisions, design, milestones M5–M9.
