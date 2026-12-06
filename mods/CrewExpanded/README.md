@@ -6,7 +6,7 @@
 
 ## Planned Architecture
 
-> Milestone M0 is done: the Restock Equipment order, its settings, and a placeholder bot behaviour (bots accept the order but do nothing yet). The rest is not implemented yet.
+> Milestones M0 and M1 are implemented: the Restock Equipment order and its settings; bots restock oxygen, battery cells and turret ammo the way vanilla's *Load Items* does, with "all" covering every category. The gap features and autonomous restocking are not implemented yet.
 
 - **`SharedProject/SharedSource/Core/`**: Reusable order registration (`IAIObjectiveRegistrar` / `IOrderObjectiveFactory`), settings (`ISettingsService`), multiplayer notices (`IGameNetwork`), inventory/logistics helpers, and EVA navigation/safety infrastructure.
 - **`SharedProject/SharedSource/Orders/`**: Individual, self-contained order modules built on top of the Core library (each toggleable via in-game settings).

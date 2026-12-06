@@ -1,6 +1,6 @@
 # CrewExpanded — Development Plan
 
-Status: **M0 done, M1 next** · Written 2026-12-06 · Target game version **1.15.34.1**
+Status: **M0 and M1 done** (M1 tested in singleplayer; the two-bot and multiplayer checks are repeated in M4) · Written 2026-12-06 · Target game version **1.15.34.1**
 
 This plan covers the first milestone order, **Restock Equipment**, and the minimal Core it needs.
 **Mine Nearby** is only sketched (section 10) and gets its own plan later.
@@ -216,6 +216,8 @@ no autonomous restocking at all, which undercuts "on by default".
    that counts as theft in vanilla.
 3. **Hands off characters:** never take items from, or put items into, a character's inventory. That includes worn gear and other bots.
 4. **No double work:** two bots never target the same item or container at once (`TargetReservations`, short expiry).
+   *M1 covers containers only:* two bots can still pick the same spare item to carry; vanilla's item search then makes
+   one of them look again. Revisit if it shows up in testing.
 5. **No supply, no busywork:** if there is no usable supply, the target is skipped and retried later. No loops of picking up
    and dropping items.
 6. **Don't make things worse:** never swap an item for one in worse condition.
@@ -276,8 +278,9 @@ joining. The server DLL has not been exercised yet, so M0 must prove it.
   source link; no LuaCs).
 
 **Test helpers (cheat-only console commands, added in M1):**
-`bloat_crewexpanded_drain <oxygen|batteries|ammo>` empties matching items in the sub, and
-`bloat_crewexpanded_targets` lists what a selected bot would restock. They make the scenarios above repeatable.
+`bloat_crewexpanded_drain [all|oxygen|batteries|ammo]` empties spare tanks and cells (loose or in storage, not in
+refillers, chargers, diving gear or devices) and the ammo in loaders, and `bloat_crewexpanded_targets` lists what every
+bot with the order is restocking. They make the scenarios above repeatable.
 
 ---
 
@@ -297,12 +300,13 @@ joining. The server DLL has not been exercised yet, so M0 must prove it.
 | Q1 | Do job prefabs get reloaded after our `OnContentLoaded` (losing our autonomous entries)? Is re-applying at round start enough? | M3 prototype; else use Plan B (Harmony postfix) |
 | Q2 | When the package unloads, how do bots that hold our order (whose prefab is gone) behave? | M0 unload test |
 | Q3 | Exact tags for diving suits, masks, oxygen tanks and devices with battery slots | Read `Content/Items` XML |
-| Q4 | How exactly vanilla `AIObjectiveLoadItem` picks supply items (distance, condition, which containers it may take from) | Read `AIObjectiveLoadItem.cs` before M1 |
+| Q4 | ~~How vanilla `AIObjectiveLoadItem` picks supply~~ **Answered in M1:** it searches the bot's reachable items for ones the container accepts (`AllowBotRefills`), skipping items held by others, in `DontTakeItems` containers, already in a valid target container, or recently refilled; it prefers items in the right condition and of the same kind as those already inside. | — |
 | Q5 | Does `PluginRoundEndedDelegate` fire on MP clients? (Only matters if we use it client-side) | M0 test |
 | Q6 | Is `RestockThreshold` = 0.25 a good default, and what about dangerous items (e.g. fulgurium cells)? | M2 playtesting |
 | Q7 | Since 1.15.34.1, lockers and tank shelves only refill when linked to an oxygen generator or vent. Does vanilla's target search already skip unlinked ones, or must G1 check that itself? | Read `AIObjectiveLoadItems.IsValidTarget` before M2 |
 | Q8 | ~~Who may change the mod settings in multiplayer?~~ **Decided in M0:** the game's default lets no client change `ServerAuthority` settings, so `ModSettings` allows the server itself and clients with the *Manage round* permission (as in the official example). | Confirm in the M0 MP test |
 | Q9 | Bots on our order don't fetch diving gear for flooded paths (vanilla only allows it under its own Load Items order). Acceptable, or do we add the diving-gear step ourselves? | M1 test with a flooded room |
+| Q10 | Bots standing inside a friendly outpost answer "Negative" and wait (the order has `ignoreatoutpost`, like vanilla's Load Items); bots aboard the docked sub may work. Should restocking before departure work for bots in the outpost too? | M2/M3 playtesting |
 
 ---
 

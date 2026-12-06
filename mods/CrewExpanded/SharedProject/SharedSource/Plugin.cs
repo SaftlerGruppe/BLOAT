@@ -18,6 +18,8 @@ public partial class Plugin : IBarotraumaPlugin
                 new AIObjectiveRestock(character, objectiveManager, order.Option, priorityModifier));
         Services.AIObjectiveRegistrar.RegisterObjectiveFactory(factory);
 
+        RestockDebugCommands.Register();
+
         InitProjectSpecific();
 
         Services.DebugConsole.NewMessage("[CrewExpanded] Plugin loaded.", Color.Lime);
@@ -34,6 +36,7 @@ public partial class Plugin : IBarotraumaPlugin
     public void Dispose()
     {
         RemoveOurOrdersAndObjectives();
+        TargetReservations.Clear();
         ModSettings.ReleaseGameReferences();
         Services.DebugConsole.NewMessage("[CrewExpanded] Plugin unloaded.", Color.Red);
     }
