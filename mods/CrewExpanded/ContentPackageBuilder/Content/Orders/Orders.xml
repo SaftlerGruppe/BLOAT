@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  CrewExpanded orders.
+  Display names come from Texts/English.xml (OrderName.<id>, OrderOptions.<id>), not from attributes here.
+  Bot behaviour is provided by the plugin's objective factory (Core/OrderObjectiveFactory.cs).
+-->
+<Orders>
+  <!--
+    Restock Equipment. Must not be hidden: the server rejects hidden orders issued by clients.
+    Option sprites are matched to options by position (all, oxygen, batteries, ammo).
+    Icons reuse vanilla's Load Items sprites for now.
+  -->
+  <Order identifier="bloat_crewexpanded_restock"
+         category="maintenance"
+         options="all,oxygen,batteries,ammo"
+         appropriatejobs="assistant"
+         assignmentpriority="85"
+         ignoreatoutpost="true">
+    <Sprite name="Command_LoadItems" texture="Content/UI/CommandUIBackground.png" sheetindex="4,7" sheetelementsize="128,128" />
+    <OptionSprites>
+      <Sprite name="Command_LoadItems" texture="Content/UI/CommandUIBackground.png" sheetindex="4,7" sheetelementsize="128,128" />
+      <Sprite name="Command_LoadItems_OxygenTanks" texture="Content/UI/CommandUIBackground.png" sheetindex="7,7" sheetelementsize="128,128" />
+      <Sprite name="Command_LoadItems_BatteryCells" texture="Content/UI/CommandUIBackground.png" sheetindex="6,7" sheetelementsize="128,128" />
+      <Sprite name="Command_LoadItems_TurretAmmo" texture="Content/UI/CommandUIBackground.png" sheetindex="5,7" sheetelementsize="128,128" />
+    </OptionSprites>
+  </Order>
+</Orders>

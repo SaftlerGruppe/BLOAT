@@ -1,6 +1,6 @@
 # CrewExpanded — Development Plan
 
-Status: **planning** · Written 2026-12-06 · Target game version **1.15.34.1**
+Status: **M0 done, M1 next** · Written 2026-12-06 · Target game version **1.15.34.1**
 
 This plan covers the first milestone order, **Restock Equipment**, and the minimal Core it needs.
 **Mine Nearby** is only sketched (section 10) and gets its own plan later.
@@ -241,7 +241,7 @@ no autonomous restocking at all, which undercuts "on by default".
 Every milestone is tested in singleplayer **and** on a dedicated server (`DedicatedServer` from the game folder) with a client
 joining. The server DLL has not been exercised yet, so M0 must prove it.
 
-**M0 — Foundation**
+**M0 — Foundation** (done 2026-12-06: tested in singleplayer, hosted multiplayer and unload)
 - Core skeleton, settings, factory, Orders XML and English texts; `AIObjectiveRestock` as a stub that does nothing.
 - ✅ The order shows in the command wheel with proper names and options, in SP and as an MP client.
 - ✅ Ordering a bot produces no errors on client or server (watch for "Failed to create an objective").
@@ -301,7 +301,7 @@ joining. The server DLL has not been exercised yet, so M0 must prove it.
 | Q5 | Does `PluginRoundEndedDelegate` fire on MP clients? (Only matters if we use it client-side) | M0 test |
 | Q6 | Is `RestockThreshold` = 0.25 a good default, and what about dangerous items (e.g. fulgurium cells)? | M2 playtesting |
 | Q7 | Since 1.15.34.1, lockers and tank shelves only refill when linked to an oxygen generator or vent. Does vanilla's target search already skip unlinked ones, or must G1 check that itself? | Read `AIObjectiveLoadItems.IsValidTarget` before M2 |
-| Q8 | Who may change the mod settings in multiplayer (default `IsAllowedToSet`), and should it be limited to the host/admins? | Read `BaseSetting.IsAllowedToSet` default; M0 MP test |
+| Q8 | ~~Who may change the mod settings in multiplayer?~~ **Decided in M0:** the game's default lets no client change `ServerAuthority` settings, so `ModSettings` allows the server itself and clients with the *Manage round* permission (as in the official example). | Confirm in the M0 MP test |
 | Q9 | Bots on our order don't fetch diving gear for flooded paths (vanilla only allows it under its own Load Items order). Acceptable, or do we add the diving-gear step ourselves? | M1 test with a flooded room |
 
 ---

@@ -6,7 +6,7 @@
 
 ## Planned Architecture
 
-> Not implemented yet: the plugin is currently the template skeleton that only logs when it loads.
+> Milestone M0 is done: the Restock Equipment order, its settings, and a placeholder bot behaviour (bots accept the order but do nothing yet). The rest is not implemented yet.
 
 - **`SharedProject/SharedSource/Core/`**: Reusable order registration (`IAIObjectiveRegistrar` / `IOrderObjectiveFactory`), settings (`ISettingsService`), multiplayer notices (`IGameNetwork`), inventory/logistics helpers, and EVA navigation/safety infrastructure.
 - **`SharedProject/SharedSource/Orders/`**: Individual, self-contained order modules built on top of the Core library (each toggleable via in-game settings).

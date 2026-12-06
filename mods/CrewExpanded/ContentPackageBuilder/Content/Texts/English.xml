@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<infotexts language="English" nowhitespace="false" translatedname="English">
+  <!-- Orders -->
+  <ordername.bloat_crewexpanded_restock>Restock Equipment</ordername.bloat_crewexpanded_restock>
+  <orderoptions.bloat_crewexpanded_restock>Restock everything, Restock oxygen, Restock batteries, Restock ammo</orderoptions.bloat_crewexpanded_restock>
+
+  <!-- Settings -->
+  <bloat_crewexpanded_setting_autonomousenabled>Autonomous restocking</bloat_crewexpanded_setting_autonomousenabled>
+  <bloat_crewexpanded_setting_autonomousenabled_tooltip>Idle bots restock equipment on their own, without being ordered to.</bloat_crewexpanded_setting_autonomousenabled_tooltip>
+  <bloat_crewexpanded_setting_autonomousjobs>Preferred restocking jobs</bloat_crewexpanded_setting_autonomousjobs>
+  <bloat_crewexpanded_setting_autonomousjobs_tooltip>Comma-separated job identifiers (e.g. assistant) whose bots restock when idle.</bloat_crewexpanded_setting_autonomousjobs_tooltip>
+  <bloat_crewexpanded_setting_autonomousfallback>Any bot restocks if no preferred job is available</bloat_crewexpanded_setting_autonomousfallback>
+  <bloat_crewexpanded_setting_autonomousfallback_tooltip>When no bot with a preferred job is alive, conscious and aboard, any idle bot restocks instead.</bloat_crewexpanded_setting_autonomousfallback_tooltip>
+  <bloat_crewexpanded_setting_restockthreshold>Restock threshold</bloat_crewexpanded_setting_restockthreshold>
+  <bloat_crewexpanded_setting_restockthreshold_tooltip>Stored diving gear and devices get a fresh oxygen tank or battery cell when theirs drops below this level.</bloat_crewexpanded_setting_restockthreshold_tooltip>
+  <bloat_crewexpanded_setting_restockstoreddivinggear>Restock stored diving gear</bloat_crewexpanded_setting_restockstoreddivinggear>
+  <bloat_crewexpanded_setting_restockstoreddivinggear_tooltip>Put full oxygen tanks into diving suits and masks stored in lockers and cabinets.</bloat_crewexpanded_setting_restockstoreddivinggear_tooltip>
+  <bloat_crewexpanded_setting_restockdevices>Restock devices</bloat_crewexpanded_setting_restockdevices>
+  <bloat_crewexpanded_setting_restockdevices_tooltip>Swap low battery cells in stored devices and tools for charged ones.</bloat_crewexpanded_setting_restockdevices_tooltip>
+</infotexts>
