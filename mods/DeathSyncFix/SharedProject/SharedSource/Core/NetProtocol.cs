@@ -10,7 +10,10 @@ public enum NetHeader
     /// <summary>Client -> Server: "I have the mod", sent once when a round starts for the client.</summary>
     Hello,
 
-    /// <summary>Server -> Client: "so do I, health pushes will follow".</summary>
+    /// <summary>
+    /// Server -> Client: "so do I", with the server's protocol version. Health pushes follow
+    /// when the versions match.
+    /// </summary>
     HelloAck,
 
     /// <summary>Server -> Client: the exact health of a character that was just damaged.</summary>

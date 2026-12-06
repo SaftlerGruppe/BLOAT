@@ -62,6 +62,18 @@ For the full effect, the host and the players enable it. They need the **same ve
 
 A client with the mod asks the server once per round whether it has the mod too. A server without it writes one "plugin ... is not loaded" line to its console for that question and otherwise ignores it.
 
+### Checking that it works
+
+Open the debug console (F3) after a round has started, or after joining one in progress.
+
+| Console line on the client | Meaning |
+| :--- | :--- |
+| `Round started: asking the server whether it has the mod.` followed by `The server has the mod: showing the server's result of every hit.` | Full effect: the server reports every hit to this player. |
+| Only `Round started: asking the server ...` | The server does not have the mod, or has a different version of it. The client-only fixes are active. |
+| Neither line | The mod is not enabled on this client. |
+
+The server writes `<player> has the mod: sending them the result of every hit.` to its own console for each player it accepted.
+
 ## Compatibility
 
 - Built against Barotrauma **1.15.34.1**.

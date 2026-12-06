@@ -3,6 +3,7 @@ using Barotrauma;
 using Barotrauma.Networking;
 using DeathSyncFix.Core;
 using HarmonyLib;
+using Microsoft.Xna.Framework;
 
 namespace DeathSyncFix.Client;
 
@@ -54,6 +55,10 @@ internal static class HealthPushClient
     {
         Clear();
         Services.GameNetwork.Send(NetHeader.Hello, new HelloPacket { ProtocolVersion = NetProtocol.Version });
+
+        // Without this line and the answer below, a failed handshake would look exactly like
+        // a working one: the client just keeps the fixes it applies by itself.
+        Services.DebugConsole.NewMessage("[DeathSyncFix] Round started: asking the server whether it has the mod.");
     }
 
     public static void OnRoundEnded(GameSession gameSession) => Clear();
@@ -61,6 +66,18 @@ internal static class HealthPushClient
     public static void HandleHelloAck(HelloAckPacket packet)
     {
         ServerPushesHealth = packet.ProtocolVersion == NetProtocol.Version;
+
+        if (ServerPushesHealth)
+        {
+            Services.DebugConsole.NewMessage(
+                "[DeathSyncFix] The server has the mod: showing the server's result of every hit.", Color.Lime);
+        }
+        else
+        {
+            Services.DebugConsole.NewMessage(
+                $"[DeathSyncFix] The server has another version of the mod (protocol {packet.ProtocolVersion}, " +
+                $"this client {NetProtocol.Version}): using the client-only fixes.", Color.Orange);
+        }
     }
 
     public static void HandleHealthPush(HealthPushPacket packet)

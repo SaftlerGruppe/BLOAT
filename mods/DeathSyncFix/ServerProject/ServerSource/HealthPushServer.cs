@@ -43,11 +43,24 @@ internal static class HealthPushServer
 
     public static void HandleHello(HelloPacket packet, Client client)
     {
-        // A client built for another protocol version is treated like one without the mod.
-        if (packet.ProtocolVersion != NetProtocol.Version) { return; }
-
-        moddedClients.Add(client);
+        // The answer always goes out, so the client can tell "other version" from "no mod".
         Services.GameNetwork.SendToClient(client, NetHeader.HelloAck, new HelloAckPacket { ProtocolVersion = NetProtocol.Version });
+
+        // A client built for another protocol version is treated like one without the mod.
+        if (packet.ProtocolVersion != NetProtocol.Version)
+        {
+            Services.DebugConsole.NewMessage(
+                $"[DeathSyncFix] {client.Name} has another version of the mod (protocol {packet.ProtocolVersion}, " +
+                $"this server {NetProtocol.Version}): treating them like a player without it.", Color.Orange);
+            return;
+        }
+
+        // Once per player and round: clients announce themselves again when a round starts.
+        if (moddedClients.Add(client))
+        {
+            Services.DebugConsole.NewMessage(
+                $"[DeathSyncFix] {client.Name} has the mod: sending them the result of every hit.", Color.Lime);
+        }
     }
 
     public static void OnClientDisconnected(Client client) => moddedClients.Remove(client);
