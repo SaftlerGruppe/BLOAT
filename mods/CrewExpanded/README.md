@@ -24,11 +24,22 @@
 
 1. Copy `UserBuildData.props.example` to `UserBuildData.props` (ignored by Git).
 2. Set `<ModDeployDir>` inside `UserBuildData.props` to your Barotrauma `LocalMods` directory (or keep `LocalMods` to build into a local folder).
-3. Build for your platform:
+3. Build and deploy for local testing on your platform (example for Linux):
    ```bash
-   dotnet build LinuxSolution.sln -c Release
+   dotnet build ClientProject/LinuxClient.csproj -c Release
+   dotnet build ServerProject/LinuxServer.csproj -c Release
    ```
-   *(Or `WindowsSolution.sln` / `MacSolution.sln`, or use `PluginToolbox` for multi-platform Steam Workshop release builds covering Windows, Linux, and macOS.)*
+   This copies the mod into `<ModDeployDir>/CrewExpanded`. Use `WindowsClient`/`WindowsServer` or `MacClient`/`MacServer` on other platforms. Building `LinuxSolution.sln` / `WindowsSolution.sln` / `MacSolution.sln` also works, but it builds the other platforms' projects in Debug.
+
+### Release Build (Steam Workshop)
+
+Workshop releases must contain **Release** builds for Windows, Linux, and macOS (Client and Server). Build all six with `PluginToolbox`:
+
+```bash
+dotnet run --project PluginToolbox -c Release -- --build
+```
+
+The output goes to `<ModDeployDir>/CrewExpanded`.
 
 ## License
 
