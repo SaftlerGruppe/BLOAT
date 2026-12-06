@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<infotexts language="English" nowhitespace="false" translatedname="English">
+  <!-- Settings -->
+  <bloat_botswitcher_setting_enabled>Enable multiplayer bot switching</bloat_botswitcher_setting_enabled>
+  <bloat_botswitcher_setting_enabled_tooltip>Allow players in multiplayer to click crew bots in the crew list to take temporary control of them.</bloat_botswitcher_setting_enabled_tooltip>
+  <bloat_botswitcher_setting_allowwhenincapacitated>Allow switching while dead or incapacitated</bloat_botswitcher_setting_allowwhenincapacitated>
+  <bloat_botswitcher_setting_allowwhenincapacitated_tooltip>When disabled, players can only switch to bots while their own character is alive and conscious.</bloat_botswitcher_setting_allowwhenincapacitated_tooltip>
+  <bloat_botswitcher_setting_autoreturnonbotincapacitated>Auto-return when controlled bot is incapacitated</bloat_botswitcher_setting_autoreturnonbotincapacitated>
+  <bloat_botswitcher_setting_autoreturnonbotincapacitated_tooltip>Automatically switch back to your original character if the bot you are controlling dies or falls unconscious.</bloat_botswitcher_setting_autoreturnonbotincapacitated_tooltip>
+  <bloat_botswitcher_setting_admins_only>Admins only</bloat_botswitcher_setting_admins_only>
+  <bloat_botswitcher_setting_admins_only_tooltip>Restrict bot switching to players with Manage Round or Console Commands permissions.</bloat_botswitcher_setting_admins_only_tooltip>
+
+  <!-- Crew List Badges -->
+  <bloat_botswitcher_badge_you>YOU</bloat_botswitcher_badge_you>
+  <bloat_botswitcher_badge_controlling>BOT</bloat_botswitcher_badge_controlling>
+  <bloat_botswitcher_badge_parked>AFK</bloat_botswitcher_badge_parked>
+
+  <!-- Crew List Tooltips -->
+  <bloat_botswitcher_tooltip_click_to_control>Click to take control of this bot</bloat_botswitcher_tooltip_click_to_control>
+  <bloat_botswitcher_tooltip_return>Your character (click to return)</bloat_botswitcher_tooltip_return>
+  <bloat_botswitcher_tooltip_controlling>Currently controlled by you</bloat_botswitcher_tooltip_controlling>
+  <bloat_botswitcher_tooltip_controlled_by>Currently controlled by [player]</bloat_botswitcher_tooltip_controlled_by>
+  <bloat_botswitcher_tooltip_parked_owner>Original character of [player] (controlling a bot)</bloat_botswitcher_tooltip_parked_owner>
+
+  <!-- Chat Notices -->
+  <bloat_botswitcher_notice_disabled>Bot switching is currently disabled by the server.</bloat_botswitcher_notice_disabled>
+  <bloat_botswitcher_notice_no_permission>Only admins are allowed to switch into bots on this server.</bloat_botswitcher_notice_no_permission>
+  <bloat_botswitcher_notice_own_incapacitated>Cannot switch to a bot while your own character is dead or incapacitated.</bloat_botswitcher_notice_own_incapacitated>
+  <bloat_botswitcher_notice_target_not_switchable>That character cannot be controlled.</bloat_botswitcher_notice_target_not_switchable>
+  <bloat_botswitcher_notice_target_incapacitated>Cannot switch to a bot that is dead or incapacitated.</bloat_botswitcher_notice_target_incapacitated>
+  <bloat_botswitcher_notice_target_locked>This bot is already controlled by [player].</bloat_botswitcher_notice_target_locked>
+  <bloat_botswitcher_notice_returned_bot_incapacitated>Returned to your character because [bot] was incapacitated.</bloat_botswitcher_notice_returned_bot_incapacitated>
+  <bloat_botswitcher_notice_returned_own_died>Returned to your character because it died.</bloat_botswitcher_notice_returned_own_died>
+  <bloat_botswitcher_notice_returned_transition>Returned to your original character for the round transition.</bloat_botswitcher_notice_returned_transition>
+</infotexts>

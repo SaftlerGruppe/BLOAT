@@ -23,6 +23,7 @@ BLOAT/
 | Mod | Type | Status | Description |
 | :--- | :--- | :--- | :--- |
 | [CrewExpanded](mods/CrewExpanded/README.md) | C# Plugin (.NET 8) + XML | In Development | Extends AI crewmate capabilities with a modular order framework and new crew commands (logistics & EVA). |
+| [BotSwitcher](mods/BotSwitcher/README.md) | C# Plugin (.NET 8) + XML | Beta | Enables campaign-safe multiplayer switching to crew bots directly from the crew list, with idle-parked player characters and host fairness rules. |
 
 ## Official Barotrauma Resources
 
