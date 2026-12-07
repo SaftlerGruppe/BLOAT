@@ -18,7 +18,7 @@ Sources: the game source (`FakeFishGames/Barotrauma`, `master` at d0f6921, match
 | # | Decision | Choice |
 |---|---|---|
 | T1 | What "belongs" means | **Strict upgrades** (decided 2026-12-07): an item moves only to a container that ranks strictly higher for it (4.2) and has room. Every move improves the ranking, so items never move back and forth and the order always finishes |
-| T2 | Crates | **Included** (decided 2026-12-07): cargo crates are unpacked like any other container |
+| T2 | Crates | **Included** (decided 2026-12-07): cargo crates are unpacked like any other container. **Only crates in a rack** (2026-12-07): loose crates on the floor are already unpacked by vanilla's *Cleanup Items* (2.2), whose bots don't respect our claims; leaving them to it avoids two bots reaching for the same item and keeps Cleanup Items' role |
 | T3 | Who starts it | **Order only** (decided 2026-12-07). No idle entry |
 | T4 | Personal lockers | **Skipped** (decided 2026-12-07): nothing is taken out of or put into a container tagged `crewcab` |
 | T5 | Floor items | **Left alone**: that's vanilla's *Cleanup Items* |
@@ -92,7 +92,7 @@ bot has claimed.
 ### 3.3 Which items and containers
 
 - **Sources:** items directly inside plain storage or crates in the sub (`ItemQueries.IsPlainStorage`, `IsInUsableSub`),
-  including crates standing in racks or on the floor.
+  including crates standing in a crate rack (`cargocontainer`). Not loose crates on the floor (T2).
 - **Never:** items on the floor (T5); items on a character; items inside other items (tanks in suits, ammo in guns, cells
   in devices: Restock's job); machines (loaders, chargers, refillers, fabricators, deconstructors) and their contents;
   `crewcab` containers, either way (T4); the respawn container; `donttakeitems` and secure/sealed crates; items vanilla's
@@ -121,13 +121,21 @@ What the bot carries at dismissal goes to the shared put-away (Clean Stains 4.4)
 1. **Strict upgrades only**: never a move to an equal or lower rank.
 2. **Never `crewcab`**, never machines, never items inside items, never the floor.
 3. **Respect player restrictions** on containers.
-4. **One bot per item and per slot** (claims).
+4. **One bot per item and per slot** (claims). Vanilla objectives don't check our claims; the worst case is a bot
+   finding the item gone, which `AIObjectiveDeliver` already recovers from.
+5. **Loose crates are Cleanup Items' job** (T2).
 
 ---
 
 ## 5. Milestones and acceptance tests
 
 Tested in singleplayer and on a dedicated server. Version: the next minor release after the features before it.
+
+**T0 — Shared ranking first** (before any sorting code)
+- `Destinations.StorageRank` and `FindStorage` ranking by it (T7), as a change of its own.
+- ☐ Restock's tests rerun: tanks and cells still go to refillers, chargers and storage as before, now preferring
+  primary containers.
+- ☐ Mine Nearby's haul and the shared put-away store items in their primary containers.
 
 **T1 — Sorting**
 - ☐ A welding fuel tank in a medical cabinet moves to the engineering cabinet; a medkit in the engineering cabinet moves
@@ -138,7 +146,7 @@ Tested in singleplayer and on a dedicated server. Version: the next minor releas
 - ☐ A container a player restricted keeps what fits its restriction.
 
 **T2 — Crates and several bots**
-- ☐ Bought items in crates (racked and loose) end up in their cabinets; empty crates stay.
+- ☐ Bought items in racked crates end up in their cabinets; empty crates stay. Loose crates are left to Cleanup Items.
 - ☐ Restock, Mine Nearby, Deconstruct and Recycle store items where Sort Storage leaves them (no moves after them).
 - ☐ Two bots: no item or slot handled twice.
 - ☐ Dismissal mid-carry, dedicated server with two clients, unload.
@@ -152,7 +160,7 @@ container and rank, and a trace like the mining one.
 
 | # | Question | How we find out |
 |---|---|---|
-| TQ1 | Loose crates are also unloaded by vanilla Cleanup Items (with its own put-away); do the two clash when both run? | T2 test with both orders given |
+| TQ1 | ~~Do Sort Storage and Cleanup Items clash over loose crates?~~ | **Answered (2026-12-07):** Sort Storage leaves loose crates to Cleanup Items (T2) |
 | TQ2 | Does T7 (ranking in `FindStorage`) change where Restock puts tanks and cells in a way players notice? | Rerun the Restock tests after T1 |
 | TQ3 | Should a stack-merge pass join partial stacks in the same container? | After T1 |
 | TQ4 | Are there modded containers that look like plain storage but hold equipment on purpose (e.g. weapon racks)? | Playtesting with popular container mods |
