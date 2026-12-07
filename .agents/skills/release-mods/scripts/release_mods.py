@@ -182,10 +182,10 @@ def extract_steam_workshop_id(filelist_path: Path) -> str | None:
 
 def inject_steam_workshop_id(filelist_path: Path, workshop_id: str) -> None:
     text = filelist_path.read_text(encoding="utf-8")
-    if 'steamworkshopid="' in text:
-        text = re.sub(r'steamworkshopid="[^"]*"', f'steamworkshopid="{workshop_id}"', text, count=1)
+    if re.search(r'steamworkshopid="[^"]*"', text, flags=re.IGNORECASE):
+        text = re.sub(r'steamworkshopid="[^"]*"', f'steamworkshopid="{workshop_id}"', text, count=1, flags=re.IGNORECASE)
     else:
-        text = re.sub(r"<ContentPackage\b", f'<ContentPackage steamworkshopid="{workshop_id}"', text, count=1)
+        text = re.sub(r"(<contentpackage\b)", rf'\1 steamworkshopid="{workshop_id}"', text, count=1, flags=re.IGNORECASE)
     filelist_path.write_text(text, encoding="utf-8")
 
 
@@ -476,7 +476,13 @@ def extract_bbcode_description(workshop_md: Path) -> str | None:
 
 
 def vdf_escape(value: str) -> str:
-    return value.replace("\\", "\\\\").replace('"', '\\"').replace("\r\n", "\n")
+    # Valve's text KeyValues parser does not support \" inside quoted strings and
+    # treats any literal " as closing the value. Replace paired quotes with
+    # typographic quotes (which render cleanly on Steam) and any stray " with '.
+    value = value.replace("\r\n", "\n")
+    value = re.sub(r'"([^"\n]*)"', r"“\1”", value)
+    value = value.replace('"', "'")
+    return value
 
 
 def write_workshop_vdf(

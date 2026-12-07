@@ -1,22 +1,22 @@
 {
   "BaroRemote": {
-    "commit": "44a066c07fd5c33ce6979359da226e2fe791adef",
-    "version": "0.3.0"
+    "commit": "7bccffc0e7341f462e19a2501e3c8bedb0769b06",
+    "version": "0.4.0"
   },
   "BotSwitcher": {
     "commit": "7dd6482e49fed0bd519ba7b54a4ccabc131f10b0",
     "version": "0.1.0"
   },
   "CrewExpanded": {
-    "commit": "b4108da3eec541bfdd9d1036df1d80235645eb6a",
-    "version": "1.2.1"
+    "commit": "5e781859b62d48ad1bbbf399c9bd39d9d53207b1",
+    "version": "1.2.2"
   },
   "DeathSyncFix": {
     "commit": "7dd6482e49fed0bd519ba7b54a4ccabc131f10b0",
     "version": "0.1.1"
   },
   "SonarExpanded": {
-    "commit": "37c234312f2e74562e1d5c0f735aa52c4a561a1a",
+    "commit": "7bccffc0e7341f462e19a2501e3c8bedb0769b06",
     "version": "0.1.0"
   }
 }
