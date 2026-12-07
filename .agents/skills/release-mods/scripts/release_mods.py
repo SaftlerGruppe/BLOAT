@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""Build, verify, diff-check, deploy, and record release state for BLOAT Barotrauma mods."""
+"""Build, verify, diff-check, publish via local steamcmd, deploy, and record release state for BLOAT Barotrauma mods."""
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import xml.etree.ElementTree as ET
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -17,6 +19,9 @@ from typing import Any
 PLATFORMS = ("Windows", "Linux", "Mac")
 SIDES = ("Client", "Server")
 STATE_REL_PATH = Path(".agents/skills/release-mods/release-state.json")
+WORKSHOP_REL_PATH = Path(".agents/skills/release-mods/workshop.json")
+STEAM_USER_REL_PATH = Path(".agents/skills/release-mods/steam-user.local")
+DEFAULT_APP_ID = 602960
 
 
 @dataclass
@@ -30,6 +35,8 @@ class ModInfo:
     has_workshop_doc: bool = False
     has_preview_jpg: bool = False
     has_user_build_props: bool = False
+    workshop_id: str | None = None
+    is_published: bool = False
     is_initial: bool = False
     has_changes: bool = False
     version_bumped: bool = False
@@ -75,6 +82,35 @@ def save_state(repo_root: Path, state: dict[str, dict[str, Any]]) -> None:
     state_path.write_text(json.dumps(state, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
+def load_workshop_config(repo_root: Path) -> dict[str, Any]:
+    path = repo_root / WORKSHOP_REL_PATH
+    if not path.exists():
+        return {"app_id": DEFAULT_APP_ID, "mods": {}}
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def save_workshop_config(repo_root: Path, cfg: dict[str, Any]) -> None:
+    path = repo_root / WORKSHOP_REL_PATH
+    path.parent.mkdir(parents=True, exist_ok=True)
+    # Keep mods sorted alphabetically
+    cfg["mods"] = dict(sorted(cfg.get("mods", {}).items(), key=lambda kv: kv[0].lower()))
+    path.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
+
+
+def resolve_steam_user(repo_root: Path, cli_user: str | None) -> str | None:
+    if cli_user and cli_user.strip():
+        return cli_user.strip()
+    env_user = os.environ.get("STEAM_USER", "").strip()
+    if env_user:
+        return env_user
+    local_file = repo_root / STEAM_USER_REL_PATH
+    if local_file.is_file():
+        val = local_file.read_text(encoding="utf-8").strip()
+        if val:
+            return val
+    return None
+
+
 def parse_build_data_mod_name(mod_dir: Path, fallback: str) -> str:
     props = mod_dir / "BuildData.props"
     if not props.exists():
@@ -89,14 +125,15 @@ def parse_build_data_mod_name(mod_dir: Path, fallback: str) -> str:
     return fallback
 
 
-def parse_filelist(filelist_path: Path) -> tuple[str | None, str | None, bool]:
+def parse_filelist(filelist_path: Path) -> tuple[str | None, str | None, str | None, bool]:
     tree = ET.parse(filelist_path)
     root = tree.getroot()
+    display_name = root.attrib.get("name")
     modversion = root.attrib.get("modversion")
     gameversion = root.attrib.get("gameversion")
     raw = filelist_path.read_text(encoding="utf-8")
     uses_content = "%ModDir%/Content/" in raw or "%ModDir%\\Content\\" in raw
-    return modversion, gameversion, uses_content
+    return display_name, modversion, gameversion, uses_content
 
 
 def commit_exists(repo_root: Path, sha: str) -> bool:
@@ -116,9 +153,60 @@ def get_latest_mod_commit(repo_root: Path, folder: str) -> str | None:
     return sha or None
 
 
+def read_mod_deploy_dir(mod_dir: Path) -> Path | None:
+    props = mod_dir / "UserBuildData.props"
+    if not props.is_file():
+        return None
+    try:
+        tree = ET.parse(props)
+        elem = tree.find(".//ModDeployDir")
+        if elem is None or not elem.text or not elem.text.strip():
+            return None
+        raw = elem.text.strip()
+        raw = raw.replace("$(MSBuildThisFileDirectory)", str(mod_dir) + "/")
+        return Path(raw).expanduser().resolve()
+    except ET.ParseError:
+        return None
+
+
+def extract_steam_workshop_id(filelist_path: Path) -> str | None:
+    if not filelist_path.is_file():
+        return None
+    try:
+        text = filelist_path.read_text(encoding="utf-8")
+    except OSError:
+        return None
+    m = re.search(r'steamworkshopid="([^"]+)"', text)
+    return m.group(1).strip() if m and m.group(1).strip() else None
+
+
+def inject_steam_workshop_id(filelist_path: Path, workshop_id: str) -> None:
+    text = filelist_path.read_text(encoding="utf-8")
+    if 'steamworkshopid="' in text:
+        text = re.sub(r'steamworkshopid="[^"]*"', f'steamworkshopid="{workshop_id}"', text, count=1)
+    else:
+        text = re.sub(r"<ContentPackage\b", f'<ContentPackage steamworkshopid="{workshop_id}"', text, count=1)
+    filelist_path.write_text(text, encoding="utf-8")
+
+
+def resolve_workshop_id(mod_dir: Path, folder: str, mod_name: str, workshop_cfg: dict[str, Any]) -> str | None:
+    entry = workshop_cfg.get("mods", {}).get(folder) or {}
+    wid = (entry.get("workshop_id") or "").strip()
+    if wid:
+        return wid
+    # Fallback: check LocalMods/<mod_name>/filelist.xml if accessible
+    deploy_root = read_mod_deploy_dir(mod_dir)
+    if deploy_root is not None:
+        detected = extract_steam_workshop_id(deploy_root / mod_name / "filelist.xml")
+        if detected:
+            return detected
+    return None
+
+
 def discover_mods(repo_root: Path, filter_mods: set[str] | None = None) -> list[ModInfo]:
     mods_dir = repo_root / "mods"
     state = load_state(repo_root)
+    workshop_cfg = load_workshop_config(repo_root)
     results: list[ModInfo] = []
 
     if not mods_dir.exists():
@@ -150,7 +238,9 @@ def discover_mods(repo_root: Path, filter_mods: set[str] | None = None) -> list[
         gameversion = None
         uses_content = False
         if filelist_path is not None:
-            modversion, gameversion, uses_content = parse_filelist(filelist_path)
+            _, modversion, gameversion, uses_content = parse_filelist(filelist_path)
+
+        workshop_id = resolve_workshop_id(entry, folder, mod_name, workshop_cfg) if kind != "planning_only" else None
 
         info = ModInfo(
             folder=folder,
@@ -162,6 +252,8 @@ def discover_mods(repo_root: Path, filter_mods: set[str] | None = None) -> list[
             has_workshop_doc=(entry / "docs" / "WORKSHOP.md").is_file(),
             has_preview_jpg=(entry / "preview.jpg").is_file(),
             has_user_build_props=(entry / "UserBuildData.props").is_file(),
+            workshop_id=workshop_id,
+            is_published=bool(workshop_id),
         )
 
         if kind != "planning_only":
@@ -287,6 +379,9 @@ def cmd_status(repo_root: Path, filter_mods: set[str] | None) -> int:
     payload = {
         "repo_root": str(repo_root),
         "state_file": str(STATE_REL_PATH),
+        "workshop_file": str(WORKSHOP_REL_PATH),
+        "steamcmd_available": bool(shutil.which("steamcmd")),
+        "steam_user_configured": bool(resolve_steam_user(repo_root, None)),
         "mods": [asdict(m) for m in mods],
     }
     print(json.dumps(payload, indent=2))
@@ -372,37 +467,184 @@ def cmd_build(repo_root: Path, filter_mods: set[str] | None) -> int:
     return 1 if any_failed else 0
 
 
-def read_mod_deploy_dir(mod_dir: Path) -> Path | None:
-    props = mod_dir / "UserBuildData.props"
-    if not props.is_file():
+def extract_bbcode_description(workshop_md: Path) -> str | None:
+    if not workshop_md.is_file():
         return None
-    try:
-        tree = ET.parse(props)
-        elem = tree.find(".//ModDeployDir")
-        if elem is None or not elem.text or not elem.text.strip():
-            return None
-        raw = elem.text.strip()
-        raw = raw.replace("$(MSBuildThisFileDirectory)", str(mod_dir) + "/")
-        return Path(raw).expanduser().resolve()
-    except ET.ParseError:
-        return None
+    text = workshop_md.read_text(encoding="utf-8")
+    match = re.search(r"```text\s*\n(.*?)\n```", text, re.DOTALL)
+    return match.group(1).strip() if match else None
 
 
-def extract_steam_workshop_id(filelist_path: Path) -> str | None:
-    if not filelist_path.is_file():
-        return None
-    text = filelist_path.read_text(encoding="utf-8")
-    m = re.search(r'steamworkshopid="([^"]+)"', text)
-    return m.group(1) if m else None
+def vdf_escape(value: str) -> str:
+    return value.replace("\\", "\\\\").replace('"', '\\"').replace("\r\n", "\n")
 
 
-def inject_steam_workshop_id(filelist_path: Path, workshop_id: str) -> None:
-    text = filelist_path.read_text(encoding="utf-8")
-    if 'steamworkshopid="' in text:
-        text = re.sub(r'steamworkshopid="[^"]+"', f'steamworkshopid="{workshop_id}"', text, count=1)
+def write_workshop_vdf(
+    vdf_path: Path,
+    app_id: int,
+    workshop_id: str,
+    content_folder: Path,
+    preview_file: Path,
+    changenote: str,
+    title: str | None = None,
+    description: str | None = None,
+    visibility: int | None = None,
+) -> None:
+    lines = [
+        '"workshopitem"',
+        "{",
+        f'    "appid" "{app_id}"',
+        f'    "publishedfileid" "{workshop_id}"',
+        f'    "contentfolder" "{vdf_escape(str(content_folder))}"',
+        f'    "previewfile" "{vdf_escape(str(preview_file))}"',
+        f'    "changenote" "{vdf_escape(changenote)}"',
+    ]
+    if title is not None:
+        lines.append(f'    "title" "{vdf_escape(title)}"')
+    if description is not None:
+        lines.append(f'    "description" "{vdf_escape(description)}"')
+    if visibility is not None:
+        lines.append(f'    "visibility" "{visibility}"')
+    lines.append("}")
+    vdf_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def cmd_publish(repo_root: Path, args: argparse.Namespace) -> int:
+    mods = discover_mods(repo_root, {args.mod})
+    if not mods or mods[0].kind == "planning_only":
+        print(f"[FAIL] Unknown buildable mod: {args.mod}", file=sys.stderr)
+        return 1
+    mod = mods[0]
+    mod_dir = repo_root / "mods" / mod.folder
+
+    workshop_cfg = load_workshop_config(repo_root)
+    app_id = int(workshop_cfg.get("app_id", DEFAULT_APP_ID))
+    workshop_id = mod.workshop_id or ""
+
+    is_new_publish = not bool(workshop_id)
+    if is_new_publish and not args.allow_create:
+        print(
+            f"[BLOCKED] {mod.folder} is not published on Steam Workshop yet (no workshop_id in {WORKSHOP_REL_PATH}).\n"
+            f"          Ask the user first and pass --allow-create if they approve publishing it.",
+            file=sys.stderr,
+        )
+        return 2
+
+    pub_dir = mod_dir / "Publish" / mod.mod_name if mod.kind == "csharp_plugin" else mod_dir
+    if not pub_dir.is_dir():
+        print(f"[FAIL] {mod.folder}: {pub_dir} does not exist. Run 'build' first.", file=sys.stderr)
+        return 1
+
+    preview_file = pub_dir / "preview.jpg"
+    if not preview_file.is_file():
+        print(f"[FAIL] {mod.folder}: missing preview.jpg in {pub_dir} (required for Steam Workshop)", file=sys.stderr)
+        return 1
+
+    changenote = ""
+    if args.changenote_file:
+        changenote = Path(args.changenote_file).read_text(encoding="utf-8").strip()
+    elif args.changenote:
+        changenote = args.changenote.strip()
     else:
-        text = re.sub(r"<ContentPackage\b", f'<ContentPackage steamworkshopid="{workshop_id}"', text, count=1)
-    filelist_path.write_text(text, encoding="utf-8")
+        changenote = f"Initial release (v{mod.modversion})" if is_new_publish else f"Update to v{mod.modversion}"
+
+    description: str | None = None
+    if is_new_publish or args.update_description:
+        workshop_md = mod_dir / "docs" / "WORKSHOP.md"
+        description = extract_bbcode_description(workshop_md)
+        if not description:
+            print(f"[FAIL] {mod.folder}: could not extract BBCode description from {workshop_md}", file=sys.stderr)
+            return 1
+
+    title: str | None = None
+    visibility: int | None = None
+    if is_new_publish:
+        filelist_src = pub_dir / "filelist.xml"
+        display_name, _, _, _ = parse_filelist(filelist_src)
+        title = (args.title or display_name or mod.mod_name).strip()
+        visibility = args.visibility if args.visibility is not None else 0
+
+    with tempfile.TemporaryDirectory(prefix=f"bloat-workshop-{mod.folder}-") as tmp:
+        tmp_path = Path(tmp)
+        staged_dir = tmp_path / mod.mod_name
+        shutil.copytree(pub_dir, staged_dir)
+
+        if workshop_id:
+            inject_steam_workshop_id(staged_dir / "filelist.xml", workshop_id)
+            ET.parse(staged_dir / "filelist.xml")
+
+        vdf_path = tmp_path / f"{mod.folder}.vdf"
+        write_workshop_vdf(
+            vdf_path=vdf_path,
+            app_id=app_id,
+            workshop_id=workshop_id or "0",
+            content_folder=staged_dir,
+            preview_file=staged_dir / "preview.jpg",
+            changenote=changenote,
+            title=title,
+            description=description,
+            visibility=visibility,
+        )
+
+        if args.dry_run:
+            mode = "CREATE NEW" if is_new_publish else f"UPDATE ({workshop_id})"
+            print(f"=== DRY RUN [{mode}] {mod.folder} (v{mod.modversion}) ===")
+            print(vdf_path.read_text(encoding="utf-8"))
+            return 0
+
+        steam_user = resolve_steam_user(repo_root, args.steam_user)
+        if not steam_user:
+            print(
+                f"[FAIL] No Steam username configured. Pass --steam-user <user>, set STEAM_USER, "
+                f"or save your Steam login name in {STEAM_USER_REL_PATH} (gitignored).",
+                file=sys.stderr,
+            )
+            return 1
+
+        steamcmd = shutil.which("steamcmd")
+        if not steamcmd:
+            print("[FAIL] 'steamcmd' not found in PATH. Install steamcmd first.", file=sys.stderr)
+            return 1
+
+        cmd = [
+            steamcmd,
+            "+login",
+            steam_user,
+            "+workshop_build_item",
+            str(vdf_path),
+            "+quit",
+        ]
+        action_label = "Publishing NEW Workshop item" if is_new_publish else f"Updating Workshop item {workshop_id}"
+        print(f"[STEAMCMD] {mod.folder} (v{mod.modversion}): {action_label}...")
+        proc = subprocess.run(cmd, capture_output=True, text=True)
+        combined = (proc.stdout or "") + "\n" + (proc.stderr or "")
+        print(combined.strip())
+
+        if proc.returncode != 0 or "ERROR!" in combined or "FAILED" in combined:
+            print(f"[FAIL] steamcmd upload failed for {mod.folder} (exit={proc.returncode})", file=sys.stderr)
+            return 1
+
+        if is_new_publish:
+            # Extract newly assigned PublishedFileId from steamcmd output or modified VDF
+            new_id = None
+            m = re.search(r"PublishedFileId\s*[=:]\s*(\d+)", combined, re.IGNORECASE)
+            if not m:
+                vdf_after = vdf_path.read_text(encoding="utf-8")
+                m = re.search(r'"publishedfileid"\s+"(\d+)"', vdf_after)
+            if m and m.group(1) != "0":
+                new_id = m.group(1)
+            if new_id:
+                workshop_cfg.setdefault("mods", {})[mod.folder] = {"workshop_id": new_id}
+                save_workshop_config(repo_root, workshop_cfg)
+                print(f"[OK] {mod.folder}: published as Steam Workshop ID {new_id} (saved to {WORKSHOP_REL_PATH})")
+                print(f"     https://steamcommunity.com/sharedfiles/filedetails/?id={new_id}")
+            else:
+                print(f"[WARN] {mod.folder}: upload succeeded, but could not parse new PublishedFileId automatically.")
+        else:
+            print(f"[OK] {mod.folder}: updated Steam Workshop ID {workshop_id}")
+            print(f"     https://steamcommunity.com/sharedfiles/filedetails/?id={workshop_id}")
+
+        return 0
 
 
 def cmd_deploy(repo_root: Path, filter_mods: set[str] | None, force_local: bool) -> int:
@@ -431,7 +673,7 @@ def cmd_deploy(repo_root: Path, filter_mods: set[str] | None, force_local: bool)
 
         target_dir = deploy_root / mod.mod_name
         existing_filelist = target_dir / "filelist.xml"
-        preserved_id = extract_steam_workshop_id(existing_filelist)
+        preserved_id = extract_steam_workshop_id(existing_filelist) or mod.workshop_id
 
         target_dir.mkdir(parents=True, exist_ok=True)
         for sub in ("Windows", "Linux", "Mac", "Content"):
@@ -477,7 +719,7 @@ def cmd_record(repo_root: Path, filter_mods: set[str] | None) -> int:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="BLOAT multi-platform mod release helper")
+    parser = argparse.ArgumentParser(description="BLOAT multi-platform mod release & Steam Workshop helper")
     sub = parser.add_subparsers(dest="command", required=True)
 
     for name in ("status", "build", "record"):
@@ -488,9 +730,20 @@ def main() -> int:
     p_dep.add_argument("--mod", action="append", dest="mods", help="Limit to specific mod folder(s)")
     p_dep.add_argument("--force-local", action="store_true", help="Allow deploying to mod-internal LocalMods/")
 
+    p_pub = sub.add_parser("publish", help="Upload/update a verified mod on Steam Workshop via local steamcmd")
+    p_pub.add_argument("--mod", required=True, help="Mod folder name under mods/")
+    p_pub.add_argument("--steam-user", help="Steam login username (or set STEAM_USER / steam-user.local)")
+    p_pub.add_argument("--changenote", help="Steam Workshop change notes")
+    p_pub.add_argument("--changenote-file", help="Path to a text file containing the change notes")
+    p_pub.add_argument("--update-description", action="store_true", help="Also push BBCode description from docs/WORKSHOP.md")
+    p_pub.add_argument("--allow-create", action="store_true", help="Allow creating a brand-new Workshop item (publishedfileid=0)")
+    p_pub.add_argument("--title", help="Workshop title (only used with --allow-create)")
+    p_pub.add_argument("--visibility", type=int, choices=(0, 1, 2), help="0=Public, 1=FriendsOnly, 2=Hidden (only with --allow-create)")
+    p_pub.add_argument("--dry-run", action="store_true", help="Generate and print the VDF without calling steamcmd")
+
     args = parser.parse_args()
     repo_root = get_repo_root()
-    filter_mods = set(args.mods) if args.mods else None
+    filter_mods = set(args.mods) if getattr(args, "mods", None) else None
 
     if args.command == "status":
         return cmd_status(repo_root, filter_mods)
@@ -498,6 +751,8 @@ def main() -> int:
         return cmd_build(repo_root, filter_mods)
     if args.command == "deploy":
         return cmd_deploy(repo_root, filter_mods, args.force_local)
+    if args.command == "publish":
+        return cmd_publish(repo_root, args)
     if args.command == "record":
         return cmd_record(repo_root, filter_mods)
     return 1

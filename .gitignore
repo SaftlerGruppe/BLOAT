@@ -1,5 +1,6 @@
 # Barotrauma Plugin local user configuration (contains local game/LocalMods paths)
 UserBuildData.props
+steam-user.local
 
 # .NET / C# build outputs
 bin/
