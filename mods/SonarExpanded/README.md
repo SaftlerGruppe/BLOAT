@@ -6,7 +6,7 @@
 
 ## What It Does
 
-> **Status:** version 0.1.0, in development. The display, wall memory, hearing, waterfall and the look and sound of pings are tested in singleplayer. The ping range fix, the noise band, creature recognition and the upgrade are not tested in game yet. Nothing is tested in multiplayer yet. See [docs/PLAN.md](docs/PLAN.md) for the milestones.
+> **Status:** version 0.1.0, in development. Everything except the upgrade is tested in singleplayer. The upgrade is not tested in game yet. Nothing is tested in multiplayer yet. See [docs/PLAN.md](docs/PLAN.md) for the milestones.
 
 ### Listening
 

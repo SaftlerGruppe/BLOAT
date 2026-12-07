@@ -55,7 +55,7 @@ public static class ToolRegistry
     /// Mutating tools are for test instances. With real players around they stay off
     /// unless the host has switched them on in the settings file.
     /// </summary>
-    private static string? MutationBlockReason()
+    public static string? MutationBlockReason()
     {
         if (RemoteSettings.AllowMutationsWithPlayers) { return null; }
 #if CLIENT

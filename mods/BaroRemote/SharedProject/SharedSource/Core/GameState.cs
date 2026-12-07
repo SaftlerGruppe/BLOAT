@@ -81,6 +81,8 @@ public static class GameState
             ["multiplayer"] = IsMultiplayer,
             ["connected_players"] = ConnectedPlayers,
             ["sim_time"] = JsonUtil.R(MainThread.SimTime),
+            ["time_scale"] = TimeScale.Current,
+            ["sim_speed"] = JsonUtil.R(MainThread.SimSpeed, 1),
         };
         if (pauseReason != null) { state["pause_reason"] = pauseReason; }
 

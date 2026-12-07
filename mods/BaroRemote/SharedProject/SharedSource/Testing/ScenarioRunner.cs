@@ -30,7 +30,8 @@ public static class ScenarioRunner
             "outcome, every assertion with expected and actual value, and the errors the game logged during the run " +
             "(a logged error fails the scenario unless the scenario allows it). A scenario is a JSON file with setup " +
             "(mods that must be enabled, round to start, entities to spawn, properties to set), steps (tool calls, " +
-            "tick, wait_until) and assert (conditions). Pass the content of a scenario .json file as \"scenario\". " +
+            "tick, wait_until) and assert (conditions), and optionally time_scale (1 to 16) to run it faster than " +
+            "real time. Pass the content of a scenario .json file as \"scenario\". " +
             "It starts its own round and ends it afterwards. Format: docs/SCENARIOS.md in the " +
             "BaroRemote mod folder. The call returns when the scenario is over, which may take minutes: an MCP client " +
             "that gives up after about a minute (Claude Code does) must use scenario_start and scenario_status instead, " +
@@ -158,6 +159,7 @@ public static class ScenarioRunner
         liveName = Args.Str(scenario, "name") ?? "scenario";
         liveStarted = Stopwatch.GetTimestamp();
         int settingsMark = ModSettingsTools.Mark();
+        int timeScaleBefore = TimeScale.Current;
         try
         {
             IEnumerator<ToolResult?> steps = RunScenario(scenario, liveName, state, settingsMark);
@@ -168,6 +170,7 @@ public static class ScenarioRunner
             // Also reached when the caller gave up and the job was dropped, or when a step threw:
             // the settings of the mod under test must not stay changed for the next scenario.
             live = null;
+            TimeScale.Set(timeScaleBefore);
             foreach (string problem in ModSettingsTools.Restore(settingsMark)) { Log.Warning(problem); }
         }
     }
@@ -290,6 +293,19 @@ public static class ScenarioRunner
         JsonObject setup = Args.Obj(scenario, "setup") ?? [];
         Log.Info($"Scenario \"{name}\" starts.");
 
+        // --- time scale: for the whole scenario, put back by Run when the scenario is over ---
+        if (Args.Has(scenario, "time_scale"))
+        {
+            try
+            {
+                TimeScale.Set(TimeTools.ParseScale(Args.Num(scenario, "time_scale") ?? 1));
+            }
+            catch (ToolException e)
+            {
+                state.Record("setup", "time_scale", false, e.Message);
+            }
+        }
+
         // --- setup: mods ---
         foreach (JsonNode? mod in Args.Arr(setup, "mods") ?? [])
         {
@@ -399,6 +415,8 @@ public static class ScenarioRunner
         }
 
         // --- steps ---
+        long stepsStarted = Stopwatch.GetTimestamp();
+        double stepsSimStart = MainThread.SimTime;
         int index = 0;
         foreach (JsonNode? node in state.Failure == null ? Args.Arr(scenario, "steps") ?? [] : [])
         {
@@ -490,6 +508,9 @@ public static class ScenarioRunner
             }
         }
 
+        double stepsSeconds = Stopwatch.GetElapsedTime(stepsStarted).TotalSeconds;
+        double stepsSimSeconds = MainThread.SimTime - stepsSimStart;
+
         // --- assertions: all of them are checked, so one report shows everything that is wrong ---
         bool reachedAssertions = state.Failure == null;
         if (reachedAssertions)
@@ -564,6 +585,7 @@ public static class ScenarioRunner
             ["passed"] = passed,
             ["seconds"] = JsonUtil.R(Stopwatch.GetElapsedTime(started).TotalSeconds, 1),
             ["sim_seconds"] = JsonUtil.R(MainThread.SimTime - simStart, 1),
+            ["time_scale"] = TimeScale.Current,
             ["steps"] = state.Steps,
             ["assertions"] = assertions,
             ["assertions_checked"] = reachedAssertions,
@@ -573,6 +595,8 @@ public static class ScenarioRunner
             ["logs_cursor"] = reportLogCursor,
             ["events_cursor"] = reportEventCursor,
         };
+        // The speed the steps really ran at. Loading a round is real time and would hide it in "seconds".
+        if (stepsSeconds >= 1) { report["sim_speed"] = JsonUtil.R(stepsSimSeconds / stepsSeconds, 1); }
         if (previousRoundErrors is { Count: > 0 })
         {
             report["previous_round_log_errors"] = previousRoundErrors;
