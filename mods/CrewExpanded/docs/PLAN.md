@@ -326,6 +326,34 @@ joining. The server DLL has not been exercised yet, so M0 must prove it.
 - Bump `modversion`, build with `PluginToolbox` into `Publish/`, write the Workshop description (needs all players to subscribe;
   source link; no LuaCs).
 
+**Automated scenarios** ([tests/](../tests/README.md), BaroRemote on a headless dedicated server). The ✅ items above
+were tested by hand; these scenarios repeat the ones a server without clients can check:
+
+| Item | Scenario |
+| --- | --- |
+| M1 oxygen / batteries / ammo / all | `loaditems_refills_oxygen_tank`, `loaditems_batteries_charges_cell`, `loaditems_ammo_replaces_empty_box`, `loaditems_all_option` |
+| Takeover: Load Items runs our objective | the `loaditems_*` scenarios assert `AIObjectiveRestock` |
+| M1 two bots never on the same container | `loaditems_two_bots_one_refiller` |
+| M2 stored suit gets a fuller tank | `restock_gear_suit_tank` |
+| M2 stored device, threshold 25 %, carried device untouched | `restock_gear_device_threshold` |
+| M2 no supply: the bot leaves the gear alone | `restock_gear_no_supply_idles` |
+| M2 suit in a working locker left alone | `restock_gear_locker_left_alone` |
+| M3 idle assistant restocks | `restock_idle_refills_oxygen_tank` |
+| M3 `AutonomousEnabled` off and on | `restock_setting_autonomous_toggle` |
+| M3 assistant first, others while none is available | `restock_setting_preferred_jobs` |
+| M3 `AutonomousFallback` off | `restock_setting_no_fallback` |
+| M3 only the players' crew restocks on its own | `restock_idle_skips_npc_team` |
+| M0/M4 unload and reload | `core_reload_restores_idle_entry`, `core_unload_after_removed_bot` |
+
+Manual only:
+- **UI and texts**: the command wheel, the fourth option in other languages, the settings menu.
+- **Real clients** (M0, M4): the server's values on a client, a client giving orders, leaving a server.
+- **Old saves**: loading a save from before the takeover.
+- **Outposts** (M1, Q10): BaroRemote can't start a round docked at an outpost.
+- **Worn suits**: a suit spawned into a bot is worn, and vanilla's AI takes it off again indoors, so a scenario can't
+  tell our code from vanilla's.
+- **Emergencies and orders** interrupting idle restocking (vanilla's priorities), an unpowered locker, performance.
+
 **Test helpers (cheat-only console commands, added in M1):**
 - `bloat_crewexpanded_drain [all|oxygen|batteries|ammo] [percent]` sets spare tanks and cells (loose or in storage, not
   in refillers, chargers, diving gear or devices) and the ammo in loaders to a percentage (default 0).

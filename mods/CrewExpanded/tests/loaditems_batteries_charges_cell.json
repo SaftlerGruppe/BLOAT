@@ -1,0 +1,27 @@
+{
+  "name": "CrewExpanded: Load Items (battery cells) carries an empty cell from a cabinet to a sub battery",
+  "description": "Plan M1, option batterycells. The Dugong's two sub batteries have three cell slots each and the charger tag (batterycellrecharger). An empty cell goes into a cabinet; the bot is ordered to load battery cells and must carry it into a battery. Vanilla Load Items does the same, so while the bot carries the cell the scenario asks bloat_crewexpanded_targets: only our objective answers it with the order's option (without the mod the command doesn't exist), and the order's objective must be our AIObjectiveRestock, not vanilla's AIObjectiveLoadItems.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 1, "difficulty": 0 },
+    "refs": {
+      "cabinet": { "kind": "item", "prefab": "mediumsteelcabinet" }
+    }
+  },
+  "steps": [
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "batterycell", "inventory": "$cabinet", "condition": 0 }, "ref": "cell" },
+    { "call": "console_exec", "args": { "command": "enablecheats" } },
+    { "call": "world_list", "args": { "kind": "item", "prefab": "battery" }, "ref": "battery1" },
+    { "call": "world_list", "args": { "kind": "item", "prefab": "battery", "offset": 1 }, "ref": "battery2" },
+    { "call": "character_order", "args": { "character": "$crew1", "action": "order", "order": "loaditems", "option": "batterycells" } },
+    { "wait_until": { "property": "Container", "of": { "id": "$cell" }, "value": "$crew1" }, "timeout": 120 },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_targets" } },
+    { "wait_until": { "log": "[batterycells, order]" }, "timeout": 5 },
+    { "wait_until": { "any": [{ "property": "Container", "of": { "id": "$cell" }, "value": "$battery1" }, { "property": "Container", "of": { "id": "$cell" }, "value": "$battery2" }] }, "timeout": 180 }
+  ],
+  "assert": [
+    { "property": "Order", "of": { "id": "$crew1" }, "value": "loaditems" },
+    { "property": "OrderOption", "of": { "id": "$crew1" }, "value": "batterycells" },
+    { "comment": "Our loop, not vanilla's AIObjectiveLoadItems.", "property": "ObjectiveType", "of": { "id": "$crew1" }, "value": "AIObjectiveRestock" }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "name": "CrewExpanded: an idle bot on a non-player team never restocks; a player-team bot spawned the same way does",
+  "description": "Plan M3, 'only the players' crew restocks on its own'. An assistant is spawned mid-round on the FriendlyNPC team, with an empty tank in a cabinet and a free shelf slot. world_spawn (like vanilla's spawn command) sets the team after the bot is created, so the restock entry exists but AutonomousRestock.MayRestock must stop it: for 40 s its objective is never loaditems and the tank stays put. Control: an assistant spawned the same way on Team1 then restocks the tank, which also covers the fix in Plugin.CreateRestockObjective (before it, a bot whose team was set after creation never got the entry). Outpost NPCs and pirates get their team before creation and never get the entry at all; BaroRemote can't start such a round.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 0, "difficulty": 0 },
+    "refs": {
+      "cabinet": { "kind": "item", "prefab": "mediumsteelcabinet" },
+      "shelf": { "kind": "item", "prefab": "oxygentankshelf2" }
+    },
+    "spawns": [
+      { "ref": "npc", "kind": "character", "prefab": "human", "job": "assistant", "name": "Gasto", "team": "FriendlyNPC", "add_to_crew": false }
+    ]
+  },
+  "steps": [
+    { "call": "world_list", "args": { "kind": "item", "prefab": "oxygentank", "container": "$shelf" }, "ref": "full" },
+    { "call": "world_remove", "args": { "id": "$full" } },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "oxygentank", "inventory": "$cabinet", "condition": 0 }, "ref": "tank" },
+    { "wait_until": { "property": "TeamID", "of": { "id": "$npc" }, "value": "FriendlyNPC" }, "timeout": 2 },
+    { "tick": 40 },
+    { "wait_until": { "all": [
+      { "property": "Container", "of": { "id": "$tank" }, "value": "$cabinet" },
+      { "not": { "property": "Objective", "of": { "id": "$npc" }, "op": "contains", "value": "loaditems" } }
+    ] }, "timeout": 1 },
+    { "call": "world_spawn", "args": { "kind": "character", "prefab": "human", "job": "assistant", "name": "Asisto" }, "ref": "crew" },
+    { "wait_until": { "property": "Container", "of": { "id": "$tank" }, "value": "$shelf" }, "timeout": 300 }
+  ],
+  "assert": [
+    { "property": "TeamID", "of": { "id": "$crew" }, "value": "Team1" },
+    { "not": { "property": "Objective", "of": { "id": "$npc" }, "op": "contains", "value": "loaditems" } }
+  ]
+}

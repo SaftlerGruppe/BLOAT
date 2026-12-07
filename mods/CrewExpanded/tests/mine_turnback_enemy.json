@@ -1,0 +1,20 @@
+{
+  "name": "CrewExpanded: Mine Nearby turns back when a monster comes close outside",
+  "description": "MINE_NEARBY.md M8, turn-back rule 'enemy nearby' (a hostile, conscious creature outside within 15 m of the bot). Once the bot is outside, a crawler is spawned next to the test plants. The position is fixed: with level seed baroremote and the sub locked right after the round starts, bloat_crewexpanded_spawnresources puts its resources at about x 24300, y 57000 (measured). If the level or the helper changes, update the position. The bot must turn back naming the crawler.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 1, "difficulty": 0, "lock_sub": true }
+  },
+  "steps": [
+    { "call": "console_exec", "args": { "command": "enablecheats" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_minetrace on" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_spawnresources plants 3" } },
+    { "call": "character_order", "args": { "character": "$crew1", "action": "order", "order": "bloat_crewexpanded_minenearby", "option": "plants" } },
+    { "wait_until": { "property": "Hull", "of": { "id": "$crew1" }, "value": 0 }, "timeout": 180 },
+    { "call": "world_spawn", "args": { "kind": "character", "prefab": "crawler", "at": { "x": 24700, "y": 57100 } }, "ref": "crawler" },
+    { "wait_until": { "log": "turning back: Crawler nearby" }, "timeout": 90 }
+  ],
+  "assert": [
+    { "log": "turning back: tank", "max": 0 }
+  ]
+}

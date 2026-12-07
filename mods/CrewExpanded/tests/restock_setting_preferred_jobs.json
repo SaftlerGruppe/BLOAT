@@ -1,0 +1,39 @@
+{
+  "name": "CrewExpanded: idle restocking goes to the assistant; others step in only while no assistant is available",
+  "description": "Plan M3 (AutonomousJobs = assistant, AutonomousFallback on, the defaults, so no setting is changed). The bots are spawned with fixed names so vanilla's console commands (giveaffliction, heal) can reach them. 1) An assistant and a mechanic idle; an empty tank and a free shelf slot appear: the assistant restocks, and the mechanic's objective is not loaditems meanwhile. 2) The assistant is knocked out (internal damage): the mechanic takes over the next job. 3) The assistant is healed: within a few seconds the mechanic stops restocking.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 0, "difficulty": 0 },
+    "refs": {
+      "cabinet": { "kind": "item", "prefab": "mediumsteelcabinet" },
+      "supplies": { "kind": "item", "prefab": "suppliescabinet" },
+      "shelf": { "kind": "item", "prefab": "oxygentankshelf2" }
+    },
+    "spawns": [
+      { "ref": "assistant", "kind": "character", "prefab": "human", "job": "assistant", "name": "Asisto" },
+      { "ref": "mechanic", "kind": "character", "prefab": "human", "job": "mechanic", "name": "Mekano" }
+    ]
+  },
+  "steps": [
+    { "call": "console_exec", "args": { "command": "enablecheats" } },
+    { "call": "world_list", "args": { "kind": "item", "prefab": "oxygentank", "container": "$shelf" }, "ref": "full1" },
+    { "call": "world_remove", "args": { "id": "$full1" } },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "oxygentank", "inventory": "$cabinet", "condition": 0 }, "ref": "tank1" },
+    { "comment": "1) The assistant restocks; the mechanic doesn't.", "wait_until": { "property": "Objective", "of": { "id": "$assistant" }, "op": "contains", "value": "loaditems" }, "timeout": 120 },
+    { "wait_until": { "not": { "property": "Objective", "of": { "id": "$mechanic" }, "op": "contains", "value": "loaditems" } }, "timeout": 1 },
+    { "wait_until": { "property": "Container", "of": { "id": "$tank1" }, "value": "$shelf" }, "timeout": 300 },
+    { "wait_until": { "not": { "property": "Objective", "of": { "id": "$mechanic" }, "op": "contains", "value": "loaditems" } }, "timeout": 1 },
+    { "comment": "2) Assistant knocked out: the mechanic restocks.", "call": "console_exec", "args": { "command": "giveaffliction internaldamage 130 Asisto" } },
+    { "wait_until": { "property": "IsUnconscious", "of": { "id": "$assistant" }, "value": true }, "timeout": 5 },
+    { "call": "world_list", "args": { "kind": "item", "prefab": "oxygentank", "container": "$shelf" }, "ref": "full2" },
+    { "call": "world_remove", "args": { "id": "$full2" } },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "oxygentank", "inventory": "$supplies", "condition": 0 }, "ref": "tank2" },
+    { "wait_until": { "property": "Objective", "of": { "id": "$mechanic" }, "op": "contains", "value": "loaditems" }, "timeout": 120 },
+    { "comment": "3) Assistant back: the mechanic stops within seconds.", "call": "console_exec", "args": { "command": "heal Asisto all" } },
+    { "wait_until": { "property": "IsUnconscious", "of": { "id": "$assistant" }, "value": false }, "timeout": 10 },
+    { "wait_until": { "not": { "property": "Objective", "of": { "id": "$mechanic" }, "op": "contains", "value": "loaditems" } }, "timeout": 10 }
+  ],
+  "assert": [
+    { "property": "IsDead", "of": { "id": "$assistant" }, "value": false }
+  ]
+}

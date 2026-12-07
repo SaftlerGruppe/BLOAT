@@ -1,0 +1,30 @@
+{
+  "name": "CrewExpanded: Load Items (turret ammo) replaces an empty ammo box in a coilgun loader",
+  "description": "Plan M1, option turretammo. bloat_crewexpanded_drain ammo 0 empties the ammo boxes in both coilgun loaders; a full box is put into a cabinet so there is supply whatever the ammo shelves hold. The bot is ordered to load turret ammo and must take the empty box out of a loader. Our ammo kind runs vanilla's AIObjectiveLoadItem inside our loop, so the scenario checks our loop: bloat_crewexpanded_targets must list the bot with option turretammo (without the mod the command doesn't exist), and the order's objective must be AIObjectiveRestock, not vanilla's AIObjectiveLoadItems.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 1, "difficulty": 0 },
+    "refs": {
+      "cabinet": { "kind": "item", "prefab": "mediumsteelcabinet" }
+    }
+  },
+  "steps": [
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "coilgunammobox", "inventory": "$cabinet" }, "ref": "spare" },
+    { "call": "console_exec", "args": { "command": "enablecheats" } },
+    { "call": "world_list", "args": { "kind": "item", "prefab": "coilgunloader" }, "ref": "loader1" },
+    { "call": "world_list", "args": { "kind": "item", "prefab": "coilgunloader", "offset": 1 }, "ref": "loader2" },
+    { "call": "world_list", "args": { "kind": "item", "prefab": "coilgunammobox", "container": "$loader1" }, "ref": "empty1" },
+    { "call": "world_list", "args": { "kind": "item", "prefab": "coilgunammobox", "container": "$loader2" }, "ref": "empty2" },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_drain ammo 0" } },
+    { "wait_until": { "property": "Condition", "of": { "id": "$empty1" }, "value": 0 }, "timeout": 2 },
+    { "call": "character_order", "args": { "character": "$crew1", "action": "order", "order": "loaditems", "option": "turretammo" } },
+    { "tick": 3 },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_targets" } },
+    { "wait_until": { "log": "[turretammo, order]" }, "timeout": 5 },
+    { "wait_until": { "any": [{ "property": "Container", "of": { "id": "$empty1" }, "op": "ne", "value": "$loader1" }, { "property": "Container", "of": { "id": "$empty2" }, "op": "ne", "value": "$loader2" }] }, "timeout": 300 }
+  ],
+  "assert": [
+    { "comment": "A non-empty box went into the loader the bot emptied.", "any": [{ "all": [{ "property": "Container", "of": { "id": "$empty1" }, "op": "ne", "value": "$loader1" }, { "exists": { "kind": "item", "tag": "ammobox", "container": "$loader1" } }] }, { "all": [{ "property": "Container", "of": { "id": "$empty2" }, "op": "ne", "value": "$loader2" }, { "exists": { "kind": "item", "tag": "ammobox", "container": "$loader2" } }] }] },
+    { "comment": "Our loop, not vanilla's AIObjectiveLoadItems.", "property": "ObjectiveType", "of": { "id": "$crew1" }, "value": "AIObjectiveRestock" }
+  ]
+}

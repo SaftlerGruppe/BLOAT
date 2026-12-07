@@ -369,6 +369,32 @@ had returned the cleared result, so a trip ended after two plants). Then the who
   bot comes back in on the next start; "successfully unloaded" in the log.
 - ✅ Performance: three bots mining, no noticeable frame drop on the server (`showperf` on the client host).
 
+**Automated scenarios** ([tests/](../tests/README.md), BaroRemote on a headless dedicated server). The ✅ items above
+were tested by hand; these scenarios repeat the ones a server without clients can check:
+
+| Item | Scenario |
+| --- | --- |
+| M6 suit up, go out, pick, return, store | `mine_plants_full_trip` |
+| M6/M8 sub moving: turns back at once, mid-harvest | `mine_turnback_sub_moving` |
+| M6/M8 time limit, counted from leaving the sub | `mine_turnback_time_limit` |
+| M6/M8 hurt bot stays in; hurt outside turns back | `mine_turnback_health` |
+| M8 tank low outside turns back | `mine_turnback_low_tank` |
+| M8 enemy nearby turns back | `mine_turnback_enemy` |
+| M8 every spare tank low: stays in | `mine_low_spare_tank_stays_inside` |
+| M8 three bots, own targets | `mine_three_bots_spread` |
+| M8 a bot dying outside leaves no claim | `mine_death_releases_claim` |
+| M8 dismissal, put-away, re-order, option change | `core_mine_*` |
+
+Manual only:
+- **UI and texts**: the order in the command wheel, other languages, speech lines (BaroRemote sees no chat or speech;
+  the trace covers the decisions behind them).
+- **Real clients** (M9): what clients see, a client giving or dismissing the order, leaving a server mid-trip.
+- **Minerals** (M7): on a server with no client every bot runs in simple physics, so the cutter can't aim and nothing
+  is cut (see tests/README.md).
+- **Too deep** (campaign levels only; BaroRemote starts sandbox and mission rounds), the airlock stagger and crowding
+  (timing, not observable), the oxygen budget matching a real trip, a way back whose nearest room isn't the airlock
+  (depends on the level), performance.
+
 **Test helpers (cheat-only):**
 - `bloat_crewexpanded_resources` lists resources in range.
 - `bloat_crewexpanded_spawnresources [minerals|plants] [count]` attaches test resources to the nearest wall, so tests don't depend on

@@ -1,0 +1,22 @@
+{
+  "name": "CrewExpanded: Mine Nearby turns back mid-harvest when the sub starts moving",
+  "description": "MINE_NEARBY.md M6/M8, turn-back rule 'sub moving'. The sub is held in place (lock_sub) for the trip; once the bot is outside, the lock is toggled off with the vanilla locky/lockx cheats (lock_sub uses the same flags) and the sandbox sub drifts (that drift is why every Mine Nearby scenario locks it). The bot must turn back for that reason in the middle of its first harvest (the swim to the first plant and the pick end about 25 s after leaving the sub), so no 'collected' line may come before it. Before the fix in AIObjectiveMineNearby (ConcurrentObjectives), the rule was only checked between harvests and the bot turned back only after collecting the first plant.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 1, "difficulty": 0, "lock_sub": true }
+  },
+  "steps": [
+    { "call": "console_exec", "args": { "command": "enablecheats" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_minetrace on" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_spawnresources plants 3" } },
+    { "call": "character_order", "args": { "character": "$crew1", "action": "order", "order": "bloat_crewexpanded_minenearby", "option": "plants" } },
+    { "wait_until": { "property": "Hull", "of": { "id": "$crew1" }, "value": 0 }, "timeout": 180 },
+    { "call": "console_exec", "args": { "command": "locky" } },
+    { "call": "console_exec", "args": { "command": "lockx" } },
+    { "wait_until": { "log": "turning back: the sub is moving" }, "timeout": 20 },
+    { "comment": "Still on the first harvest (it ends about 25 s after leaving): the rule was checked mid-harvest.", "wait_until": { "log": "collected", "max": 0 }, "timeout": 1 }
+  ],
+  "assert": [
+    { "property": "IsDead", "of": { "id": "$crew1" }, "value": false }
+  ]
+}
