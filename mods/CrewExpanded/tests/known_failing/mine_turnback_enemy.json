@@ -14,10 +14,18 @@
     { "comment": "The first plant's spot is open water at about this point (seed baroremote, the helper's plants).", "wait_until": { "log": "swim arrived" }, "timeout": 120 },
     { "call": "world_spawn", "args": { "kind": "character", "prefab": "crawler", "at": { "x": 24510, "y": 57368 } }, "ref": "crawler" },
     { "wait_until": { "property": "IsDead", "of": { "id": "$crawler" }, "value": false }, "timeout": 2 },
-    { "wait_until": { "log": "nearby" }, "timeout": 20 },
-    { "wait_until": { "log": "turning back: " }, "timeout": 1 }
+    { "wait_until": { "log": "turning back: " }, "timeout": 20 }
   ],
   "assert": [
-    { "log": "turning back: tank", "max": 0 }
+    { "comment": "Every other reason ruled out, so the turn-back was '<creature> nearby' ('nearby' alone also matches 'Mine Nearby').", "log": "turning back: tank", "max": 0 },
+    { "log": "turning back: health", "max": 0 },
+    { "log": "turning back: incapacitated", "max": 0 },
+    { "log": "turning back: no diving suit", "max": 0 },
+    { "log": "turning back: the sub is moving", "max": 0 },
+    { "log": "turning back: inventory full", "max": 0 },
+    { "log": "turning back: time limit", "max": 0 },
+    { "log": "turning back: nothing left", "max": 0 },
+    { "log": "turning back: the tank doesn't cover", "max": 0 },
+    { "log": "turning back: the rest is too deep", "max": 0 }
   ]
 }

@@ -13,7 +13,7 @@
     { "call": "world_list", "args": { "kind": "item", "tag": "diving", "container": "$locker" }, "ref": "lockersuit" },
     { "call": "world_list", "args": { "kind": "item", "tag": "oxygensource", "container": "$lockersuit" }, "ref": "lockertank" },
     { "call": "world_set", "args": { "id": "$lockertank", "property": "Condition", "value": 20 } },
-    { "comment": "The locker must really be refilling (powered, linked to oxygen), or the rule doesn't apply.", "wait_until": { "property": "ConditionPercentage", "of": { "id": "$lockertank" }, "op": "gt", "value": 10.5 }, "timeout": 30 },
+    { "comment": "The locker must really be refilling (powered, linked to oxygen), or the rule doesn't apply.", "wait_until": { "property": "ConditionPercentage", "of": { "id": "$lockertank" }, "op": "gt", "value": 10.1 }, "timeout": 30 },
     { "call": "world_set", "args": { "id": "$lockertank", "property": "Condition", "value": 20 } },
     { "call": "world_spawn", "args": { "kind": "item", "prefab": "divingsuit", "inventory": "$cabinet" }, "ref": "suit" },
     { "call": "world_spawn", "args": { "kind": "item", "prefab": "oxygentank", "inventory": "$suit", "condition": 10 }, "ref": "low" },

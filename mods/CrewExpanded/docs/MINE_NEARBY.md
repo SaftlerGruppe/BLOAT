@@ -379,7 +379,7 @@ were tested by hand; these scenarios repeat the ones a server without clients ca
 | M6/M8 time limit, counted from leaving the sub | `mine_turnback_time_limit` |
 | M6/M8 hurt bot stays in; hurt outside turns back | `mine_turnback_health` |
 | M8 tank low outside turns back | `mine_turnback_low_tank` |
-| M8 enemy nearby turns back | `mine_turnback_enemy` |
+| M8 enemy nearby turns back | `known_failing/mine_turnback_enemy` (known failing, see tests/README.md) |
 | M8 every spare tank low: stays in | `mine_low_spare_tank_stays_inside` |
 | M8 three bots, own targets | `mine_three_bots_spread` |
 | M8 a bot dying outside leaves no claim | `mine_death_releases_claim` |
