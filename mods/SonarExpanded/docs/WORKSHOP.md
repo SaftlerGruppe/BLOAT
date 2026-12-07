@@ -2,7 +2,7 @@
 
 Paste the block below into the Workshop item's description (Steam uses BBCode). Not published yet: publish only after
 the in-game and multiplayer tests in [PLAN.md](PLAN.md) pass, from `Publish/SonarExpanded` (Release build, all
-platforms). A `preview.jpg` is still missing.
+platforms).
 
 ```text
 [h1]Sonar Expanded[/h1]
