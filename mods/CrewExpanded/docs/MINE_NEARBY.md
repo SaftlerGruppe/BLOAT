@@ -214,10 +214,11 @@ players saw.
 
 **The vanilla numbers** (`Content/Items/Tools/tools.xml`, plasma cutter): `range="150"` (the beam's length from the
 muzzle, in pixels), `barrelpos="55,10"`, no `spread` (the beam runs straight along the cutter), `repairmultiple="true"`.
-With `repairmultiple` the beam is not stopped by level rock: `FixBody` returns true for a level cell, and the hit loop
-only ends after an item or a structure (`RepairTool.Repair`, `:450-512`). An attached mineral's body is a sensor in
-`CollisionWall` with the item as user data (`LevelResource.CreateTriggerBody`), so a neighbouring mineral in front
-takes the hits and stops the beam.
+With `repairmultiple` the beam is not stopped by level rock or by a neighbouring mineral: the hit loop
+(`RepairTool.Repair`, `:450-512`) only breaks when the kind of body changes after an item or a structure. Rock (a level
+cell, for which `FixBody` returns true) never ends it, and an attached mineral (a sensor in `CollisionWall` with the
+item as user data, `LevelResource.CreateTriggerBody`) followed by another mineral doesn't either: both are cut. A sub
+wall ends it (`maxoverlappingwalldist="0"`).
 
 **Where the bot stands.**
 - The stand point is out along the wall normal (from the item's rotation, as level generation sets it). If that isn't
@@ -237,11 +238,10 @@ takes the hits and stops the beam.
 2. The mineral is within 0.9 × `Range` of the muzzle.
 3. The beam's line passes through the mineral: along the cutter's forward direction, within half the mineral's body
    extent (at least 15 px) of its centre.
-4. Nothing on the line from the muzzle to the mineral that would stop the beam or mustn't be hit: another item
-   (another mineral included, sensors counted), a sub wall, a friendly character (as before, like vanilla's leak
-   welding). Level rock on the line doesn't count, since it doesn't stop the beam.
+4. No sub wall and no friendly character on the line from the muzzle to the mineral (as before, like vanilla's leak
+   welding). Level rock and neighbouring minerals on the line don't count, since they don't stop the beam.
 
-**Blocked line.** If the muzzle stays in the rock, or an item or wall stays in the way, for 3 s while the bot is at the
+**Blocked line.** If the muzzle stays in the rock, or a sub wall stays in the way, for 3 s while the bot is at the
 stand point, it gives up that direction and works from the next open one; after 3 such moves, or with no open point
 left, it gives up the mineral.
 
