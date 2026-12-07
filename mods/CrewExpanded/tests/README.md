@@ -18,6 +18,8 @@ tools/barotest.sh --mod CrewExpanded ../CrewExpanded/tests/*.json
 | `loaditems_refills_oxygen_tank.json` | Load Items order: an empty tank goes from a cabinet into the refiller with room |
 | `core_mine_option_change.json` | `OrderWatcher` adoption when the order is given again with another option |
 | `core_round_end_cleanup.json` | Round end while a bot mines and carries a haul: no errors from the cleanup |
+| `core_round_end_removed_bot.json` | Round end after a tracked bot was removed mid-round: `ObjectiveTracker` resets it without a network event for the removed character |
+| `core_unload_after_removed_bot.json` | Smoke check: same, then a plugin reload, with no "could not be fully unloaded" warning. A server reports only that failure, and headless nothing keeps a removed bot reachable |
 | `core_reload_restores_idle_entry.json` | Plugin reload (`Dispose`, then `Init`): idle restocking works again afterwards |
 | `restock_idle_refills_oxygen_tank.json` | Idle restocking (the job's autonomous entry, Core `AutonomousObjectives`): same, without an order |
 
