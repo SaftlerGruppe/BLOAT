@@ -179,7 +179,7 @@ public sealed class AIObjectiveMineNearby : AIObjective, IWatchedOrder
         // runs and vanilla's concurrent handling of sub-objectives changes nothing else.
         if (SubObjectives.Any())
         {
-            if (State == MiningState.Trip && TurnBackReason(home, IsOutside()) is TurnBack reason) { StartReturn(reason); }
+            if (State == MiningState.Trip && TurnBackReason(home, TrackOutside()) is TurnBack reason) { StartReturn(reason); }
             return;
         }
 
@@ -476,12 +476,7 @@ public sealed class AIObjectiveMineNearby : AIObjective, IWatchedOrder
 
     private void ActTrip(Submarine home)
     {
-        bool outside = IsOutside();
-        if (outside && outsideSince == null)
-        {
-            outsideSince = Timing.TotalTime;
-            outsideTank = MiningSafety.SuitTankPercentage(character);
-        }
+        bool outside = TrackOutside();
 
         // Checked before anything else, so a long swim to a plant still turns back in time.
         if (TurnBackReason(home, outside) is TurnBack reason)
@@ -547,6 +542,22 @@ public sealed class AIObjectiveMineNearby : AIObjective, IWatchedOrder
     }
 
     private enum TurnBack { Done, Unsafe }
+
+    /// <summary>
+    /// Whether the bot is outside; notes when it left the sub on this trip, for the time limit and the drain measure.
+    /// Called every update of a trip, also during the harvest that swims out (the first one starts inside), so the
+    /// time limit counts from leaving the sub, not from the end of the first harvest.
+    /// </summary>
+    private bool TrackOutside()
+    {
+        bool outside = IsOutside();
+        if (outside && outsideSince == null)
+        {
+            outsideSince = Timing.TotalTime;
+            outsideTank = MiningSafety.SuitTankPercentage(character);
+        }
+        return outside;
+    }
 
     private TurnBack? TurnBackReason(Submarine home, bool outside)
     {
