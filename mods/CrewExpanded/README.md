@@ -6,7 +6,7 @@
 
 ## What It Does
 
-> **Status:** version 1.1.1 (fixes an error logged at round end on servers after a crew bot was removed). The Load Items takeover and autonomous restocking are tested in singleplayer and on a dedicated server. Mine Nearby is tested in singleplayer and on a dedicated server ([docs/MINE_NEARBY.md](docs/MINE_NEARBY.md)).
+> **Status:** version 1.2.0. The Load Items takeover and autonomous restocking are tested in singleplayer and on a dedicated server. Mine Nearby is tested in singleplayer and on a dedicated server ([docs/MINE_NEARBY.md](docs/MINE_NEARBY.md)). Clean Stains is tested on a dedicated server; checks in the real game are still open ([docs/CLEAN_STAINS.md](docs/CLEAN_STAINS.md)).
 
 ### Load Items, rewritten
 
@@ -33,6 +33,18 @@ A new order in the crew order menu: **Mine Nearby**, with the options *Minerals*
 - **Dismissed mid-trip:** the bot swims home and puts what it collected, and the cutter it fetched, back into storage. Nothing is dropped outside.
 - Bots say why they're waiting (nothing in range, sub moving, low oxygen, …), at most once a minute. These lines and the order's name are in English only.
 
+### Clean Stains
+
+A new order in the crew order menu, under Maintenance: **Clean Stains**. Ordered bots take a sprayer, load it with ethanol and clean blood, vomit, burn marks and every other stain off the walls of their own sub, one after another. Spraying a spot also removes wall grime there, as it does for players. Vanilla's *Cleanup Items* (loose items off the floor) is unchanged.
+
+- **Sprayer and ethanol:** the bot fetches a sprayer from storage and loads the emptiest ethanol bottle that has something left. Paint in the sprayer is taken out first; bots never paint.
+- **Own sub only** (and subs docked to it), never outposts, wrecks or beacons. Rooms on fire, flooded or with enemies in them are left until they're safe.
+- **Several bots:** no two bots clean the same stain.
+- **Done or dismissed:** the sprayer goes back into storage.
+- Without a sprayer or ethanol aboard, an ordered bot says so, at most once a minute. These lines and the order's name are in English only.
+
+Idle bots clean on their own too, at a lower priority than idle restocking (see below), with their own settings. They stay silent, and they leave a reserve of ethanol in the sub for medicine and fuel (*Cleaning: ethanol reserve*). The order ignores the reserve.
+
 ### Idle bots restock on their own
 
 Bots with nothing better to do restock everything by themselves, at a low priority: below orders, emergencies and repairs, above idling. By default only assistants do this; any other idle bot steps in while no assistant is available. Not at outposts: there only ordered bots restock.
@@ -52,14 +64,19 @@ Under the game's mod settings (in multiplayer the server's values apply; clients
 | Mining range | 200 m | *Mine Nearby:* how far from the sub bots look for minerals and plants. |
 | Mining: return at oxygen | 35 % | *Mine Nearby:* bots outside head back when their suit's tank drops below this, or earlier when they are far out and the swim back needs more. |
 | Mining: longest time outside | 150 s | *Mine Nearby:* bots turn back after this long outside. |
+| Autonomous cleaning | on | *Clean Stains:* idle bots clean stains on their own. |
+| Preferred cleaning jobs | `assistant` | *Clean Stains:* comma-separated job identifiers whose idle bots clean. |
+| Any bot cleans if no preferred job is available | on | *Clean Stains:* any idle bot cleans while no bot with one of those jobs is available. |
+| Cleaning: ethanol reserve | 3 | *Clean Stains:* idle bots only take ethanol while the sub keeps at least this many bottles (part-used ones count by how full they are). |
 
 ### Compatibility
 
 - Overrides vanilla's `loaditems` order. Other mods that change Load Items will conflict; whichever loads last wins the order definition, and this mod's behaviour always runs.
 - Adds an autonomous objective to every job, including jobs from other mods.
-- Patches one game method with Harmony, through the game's official plugin service: `AIObjectiveFindSafety.GetPriority`, so bots on a Mine Nearby trip may stay outside. The game removes the patch when the mod unloads.
+- Patches two game methods with Harmony, through the game's official plugin service: `AIObjectiveFindSafety.GetPriority`, so bots on a Mine Nearby trip may stay outside, and `Hull.AddDecal` (a postfix that only records each new stain, for Clean Stains). The game removes the patches when the mod unloads.
+- A bot's sprayer cleans nothing in vanilla (only the player's own does), so Clean Stains does the cleaning with the same public game call the sprayer uses (`Hull.CleanSection`); the server syncs the result to clients as usual.
 - Uses the game's official per-frame plugin hook (no patch) to notice when a Mine Nearby order is dismissed, so the bot puts away what it collected.
-- **To go back to vanilla behaviour, disable or unsubscribe the mod.** Load Items orders are removed from bots when the plugin unloads. A campaign saved with a "Restock everything" order still loads: vanilla then runs it as its own Load Items over all three container types, with no option name shown. Give the order again to pick a vanilla option. Mine Nearby orders are removed too; a bot outside at that moment swims back in by itself and keeps what it collected in its pockets. A campaign saved with a Mine Nearby order loads without the mod, with one error in the console for the order the game doesn't know; the bot simply has no order.
+- **To go back to vanilla behaviour, disable or unsubscribe the mod.** Load Items orders are removed from bots when the plugin unloads. A campaign saved with a "Restock everything" order still loads: vanilla then runs it as its own Load Items over all three container types, with no option name shown. Give the order again to pick a vanilla option. Mine Nearby orders are removed too; a bot outside at that moment swims back in by itself and keeps what it collected in its pockets. A campaign saved with a Mine Nearby order loads without the mod, with one error in the console for the order the game doesn't know; the bot simply has no order. The same goes for Clean Stains orders; a bot holding a sprayer keeps it in its pockets.
 
 ### Test commands
 
@@ -71,6 +88,9 @@ Cheat commands (enable cheats first) for repeatable tests:
 - `bloat_crewexpanded_resources [all|minerals|plants]`: lists the minerals and plants within the mining range of your sub, nearest first.
 - `bloat_crewexpanded_spawnresources [minerals|plants] [count]`: attaches test minerals or plants to the level wall nearest to your sub (singleplayer, or a server without players).
 - `bloat_crewexpanded_minetrace [on|off]`: prints what Mine Nearby bots decide (trip states, approach phases, picks, why they give up or turn back) to the console.
+- `bloat_crewexpanded_stains`: lists the stains in your sub with kind, room, alpha and how many wall sections each covers.
+- `bloat_crewexpanded_spawnstains [kind] [count] [item]`: adds test stains (default 3 blood) in the room you're in, or next to the newest item of that identifier.
+- `bloat_crewexpanded_cleantrace [on|off]`: prints what cleaning bots decide (getting ready, stains picked, spraying, why they give up) to the console.
 - `bloat_crewexpanded_storage [item id or identifier] [character id]`: prints where a bot would put an item away, and that container's storage rank.
 
 Automated scenarios for [BaroRemote](../BaroRemote/README.md) are in [tests/](tests/README.md).
@@ -78,12 +98,13 @@ Automated scenarios for [BaroRemote](../BaroRemote/README.md) are in [tests/](te
 ## Source Layout
 
 - **`SharedProject/SharedSource/Core/`**: reusable parts: order takeover (`IOrderObjectiveFactory`), settings, the delivery step machine (`AIObjectiveDeliver`), destination search and storage ranking, reservations, autonomous objectives, the dismissal watcher with its put-away (`OrderWatcher`, `AIObjectivePutAway`) and cleanup on round end and unload.
-- **`SharedProject/SharedSource/Orders/`**: the order modules built on the core: Restock (Load Items) and Mine Nearby.
+- **`SharedProject/SharedSource/Orders/`**: the order modules built on the core: Restock (Load Items), Mine Nearby and Clean Stains.
 
 ## Planned Orders
 
 1. **Load Items / Restock** *(In-Sub Logistics)*: done, version 1.0.0.
 2. **Mine Nearby** *(EVA)*: done, version 1.1.0 ([docs/MINE_NEARBY.md](docs/MINE_NEARBY.md)).
+3. **Clean Stains** *(Maintenance)*: bots clean blood, vomit and other stains off the walls with a sprayer and ethanol, on order and on their own when idle. Done, version 1.2.0 ([docs/CLEAN_STAINS.md](docs/CLEAN_STAINS.md)).
 
 See [docs/PLAN.md](docs/PLAN.md) for the development plan.
 

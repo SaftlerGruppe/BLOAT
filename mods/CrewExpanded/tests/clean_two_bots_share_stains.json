@@ -1,0 +1,41 @@
+{
+  "name": "CrewExpanded Clean Stains C3: two ordered bots split the stains, never cleaning the same one",
+  "description": "Rule 2. Two assistants (Ada, Bob) get the Clean Stains order; two sprayers and two ethanol bottles are in cabinets, six stains are spread over two rooms. Every stain must be cleaned exactly once: if two bots sprayed the same stain, both would log it as cleaned and the count would exceed six. Both bots must clean at least one. Fails without the mod's code: nothing is cleaned.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 0, "difficulty": 0 },
+    "refs": {
+      "crew": { "kind": "hull", "name": "crew" },
+      "command": { "kind": "hull", "name": "command" },
+      "cabinet": { "kind": "item", "prefab": "mediumsteelcabinet" },
+      "supplies": { "kind": "item", "prefab": "suppliescabinet" }
+    }
+  },
+  "steps": [
+    { "call": "console_exec", "args": { "command": "enablecheats" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_cleantrace on" } },
+    { "call": "world_spawn", "args": { "kind": "character", "prefab": "human", "job": "assistant", "name": "Ada" }, "ref": "ada" },
+    { "call": "world_spawn", "args": { "kind": "character", "prefab": "human", "job": "assistant", "name": "Bob" }, "ref": "bob" },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "sprayer", "inventory": "$cabinet" } },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "sprayer", "inventory": "$cabinet" } },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "ethanol", "inventory": "$supplies" } },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "ethanol", "inventory": "$supplies" } },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "steel", "hull": "$crew" } },
+    { "tick": 1 },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_spawnstains blood 3 steel" } },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "steel", "hull": "$command" } },
+    { "tick": 1 },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_spawnstains vomitsplatter 3 steel" } },
+    { "call": "character_order", "args": { "character": "$ada", "action": "order", "order": "bloat_crewexpanded_cleanstains" } },
+    { "call": "character_order", "args": { "character": "$bob", "action": "order", "order": "bloat_crewexpanded_cleanstains" } },
+    { "wait_until": { "log": ": cleaned ", "min": 6 }, "timeout": 300 },
+    { "tick": 5 },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_stains" } },
+    { "wait_until": { "log": "count=0, cleanable=0." }, "timeout": 5 }
+  ],
+  "assert": [
+    { "log": ": cleaned ", "min": 6, "max": 6 },
+    { "log": "Ada: cleaned ", "min": 1 },
+    { "log": "Bob: cleaned ", "min": 1 }
+  ]
+}
