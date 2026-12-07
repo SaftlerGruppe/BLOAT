@@ -22,6 +22,8 @@ Sources: the game source (`FakeFishGames/Barotrauma`, `master` at d0f6921, match
 | R3 | Ammo box type | **The same type as the empty box** (decided 2026-12-07): an empty coilgun box becomes a coilgun box again, using the first of its recipes whose ingredients are aboard |
 | R4 | Who starts it | **Order only** (decided 2026-12-07): it uses up materials, so only when a player asks. No idle entry |
 | R5 | Order | A **new order**, `bloat_crewexpanded_recycle`, *Recycle*, category Maintenance, options per R2 |
+| R7 | Tanks from tools | **Go back into the tool they came from** (decided 2026-12-07): an empty fuel tank taken out of a stored welding tool or flamer is refilled and put back into that tool (or, if the tool is gone or full, stored). Otherwise the order would leave a pile of empty tools, since Restock only refills oxygen and batteries |
+| R8 | Fabricator core | **Shared, not Recycle-only** (decided 2026-12-07): the private call, recipe lookup, loading the input and storing the output live in Core (`Core/Fabrication/`), so a later *Fabricate* order (keep N of an item in stock, e.g. medicine or munition parts) builds on it |
 | R6 | Reused logic | Fetching and carrying (`AIObjectiveGetItem`, `AIObjectiveDeliver`, `Destinations`, slot claims), the shared put-away after dismissal (Clean Stains 4.4), the deconstructor's output handling ideas (Deconstruct 4.2) |
 
 ---
@@ -65,7 +67,11 @@ Sources: the game source (`FakeFishGames/Barotrauma`, `master` at d0f6921, match
 - Restock (Load Items) takes empty ammo boxes out of loaders and puts them into storage; welding and incendium fuel tanks
   run empty inside welding tools and plasma cutters, or are stored empty.
 - Bots take empties lying in the sub's storage or on the floor, and empty tanks inside **stored** tools (not held by
-  anyone). Never from turret loaders (Restock's job) or from someone's hands.
+  anyone). Never from turret loaders (Restock's job) or from someone's hands. A tank taken from a tool goes back into
+  it once refilled (R7).
+- **Ingredients other features want too:** ethanol is also used by Clean Stains (its idle cleaning keeps a reserve),
+  vanilla's autonomous *Refuel items* (ethanol generators) and medicine. The order uses what it needs, because a player
+  asked; when it's the last ethanol aboard, the bot says so before using it.
 
 ---
 
@@ -84,12 +90,16 @@ Sources: the game source (`FakeFishGames/Barotrauma`, `master` at d0f6921, match
 ### 4.1 Code layout
 
 ```text
-SharedSource/Orders/Recycle/
-├── RecycleOrder.cs              # identifiers, options
-├── RefillRecipes.cs             # refill recipes per empty item and option, ingredient checks
-├── FabricatorAccess.cs          # the one private call (R1), looked up once, reports if missing
-├── AIObjectiveRecycle.cs        # the order: pick a job, gather, load, start, store
-└── RecycleDebugCommands.cs      # cheat-only test commands
+SharedSource/
+├── Core/Fabrication/                # shared with a later Fabricate order (R8)
+│   ├── FabricatorAccess.cs          # the one private call (R1), looked up once, reports if missing
+│   ├── Recipes.cs                   # recipe lookup, ingredient availability
+│   └── AIObjectiveFabricate.cs      # one job: gather into the input, start, wait, store the output
+└── Orders/Recycle/
+    ├── RecycleOrder.cs              # identifiers, options
+    ├── RefillRecipes.cs             # which recipes are refills, per empty item and option
+    ├── AIObjectiveRecycle.cs        # the order: find empties, run fabrication jobs, put tanks back into tools
+    └── RecycleDebugCommands.cs      # cheat-only test commands
 ```
 
 ### 4.2 The order
@@ -103,7 +113,8 @@ One job at a time per bot:
 3. **Gather:** bring the empty item and each ingredient to the fabricator and put them into its input (take out what a
    player left there first, to storage). Ingredients are taken from storage, emptiest/most common first, never from
    someone's hands or turret loaders.
-4. **Start** (R1) and wait near the fabricator; then store the refilled item.
+4. **Start** (R1) and wait near the fabricator; then put the refilled item back into the tool it came from (R7), or
+   store it.
 5. **Nothing to do:** say why once (no empties, missing ingredients with their names, no fabricator, no power) and wait.
 
 ### 4.3 Safety
@@ -123,6 +134,7 @@ Tested in singleplayer and on a dedicated server. Version: the next minor releas
 - ☐ A low-skill bot also manages, slower.
 - ☐ Missing ethanol: the bot says what's missing and waits.
 - ☐ A player using the fabricator: the bot waits.
+- ☐ An empty tank in a stored welding tool: refilled and back in the same tool.
 - ☐ The private call missing (simulated): a clear message, no errors.
 
 **R2 — Ammo and the rest**
@@ -141,5 +153,5 @@ the others) and a trace like the mining one.
 | # | Question | How we find out |
 |---|---|---|
 | RQ1 | Do bots need to "select" the fabricator for anything else (e.g. skill gain only for a selecting user)? | R1 test with the trace and the skill values |
-| RQ2 | Should empty tanks inside stored tools be swapped for full ones afterwards (Restock's job, or this order's)? | Decide after R1 |
+| RQ2 | ~~Should empty tanks inside stored tools be swapped for full ones afterwards?~~ | **Answered (2026-12-07):** the refilled tank goes back into its tool (R7) |
 | RQ3 | Final option names and grouping (R2) | Before R1 |
