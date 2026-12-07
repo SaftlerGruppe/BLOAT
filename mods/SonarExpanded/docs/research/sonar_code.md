@@ -1,4 +1,4 @@
-# Research: vanilla Sonar / Steering code for the sonar rework plugin
+# Research: vanilla Sonar / Steering code for the Sonar Expanded plugin
 
 Source: `FakeFishGames/Barotrauma`, branch `master`, commit `d0f6921309e3e172ca9e6113bea8335d5bd35324`.
 `Barotrauma/BarotraumaShared/changelog.txt` at that commit starts with **v1.15.34.1 (DLC Companion Update)**, so master is the target version.

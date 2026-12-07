@@ -1,7 +1,7 @@
-# SonarRework — Look-and-Feel Design
+# Sonar Expanded — Look-and-Feel Design
 
 Status: **Look-and-feel design settled 2026-12-07.** No code yet. Next: the technical design (how it hooks into vanilla's
-`Sonar` as a C# plugin). "SonarRework" is a working name. Target game version **1.15.34.1**.
+`Sonar` as a C# plugin). Target game version **1.15.34.1**.
 
 The goal is more depth for the captain at the nav terminal, built on vanilla's sonar instead of replacing it
 (explicitly unlike the Tactical Sonar mod). Passive listening becomes a real tool with real costs. Active sonar stays
@@ -139,7 +139,7 @@ What this mod must do to coexist:
   `Sonar` from a C# plugin instead.
 - Read the terminal's runtime `Range` for every range rule (D25).
 - Do not reuse its unprefixed IDs (`activesonar*`, `sonar*`, `acoustictrauma`, `vibrationdamage`, `brainhemorrhage`,
-  `rupturedlung`, `creaturedamage`, `serversidelua`, `anechoicdivingsuit`, `manna`, …). Use `bloat_sonar_*`.
+  `rupturedlung`, `creaturedamage`, `serversidelua`, `anechoicdivingsuit`, `manna`, …). Use `bloat_sonarexpanded_*`.
 - Do not depend on its `sonarprotection` status tag or `anechoic` item tag.
 - Test with and without LuaCs, because Real Sonar behaves differently.
 

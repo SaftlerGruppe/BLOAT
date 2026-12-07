@@ -3,7 +3,7 @@
 Status: **Draft, 2026-12-07.** Nothing built yet. "DistantSpawns" is only a working name. Target game version
 **1.15.34.1**.
 
-A small companion mod to the sonar mod ([`../../SonarRework/docs/PLAN.md`](../../SonarRework/docs/PLAN.md), Q8).
+A small companion mod to Sonar Expanded ([`../../SonarExpanded/docs/PLAN.md`](../../SonarExpanded/docs/PLAN.md), Q8).
 It makes monsters on the main and side paths spawn **farther ahead** of the submarine, so they don't pop into existence
 just outside (or, with Real Sonar, inside) the sonar display. That gives the sonar mod's hydrophones something to hear
 before an encounter, and is useful on its own for anyone who dislikes monsters popping in. The sonar mod works without
@@ -11,7 +11,7 @@ it and recommends it.
 
 Sources: game source `FakeFishGames/Barotrauma` master at `d0f6921` (matches 1.15.34.1), the installed
 `Content/randomevents_campaign.xml`, and the sonar mod's research notes
-([`../../SonarRework/docs/research/`](../../SonarRework/docs/research/)).
+([`../../SonarExpanded/docs/research/`](../../SonarExpanded/docs/research/)).
 
 ---
 

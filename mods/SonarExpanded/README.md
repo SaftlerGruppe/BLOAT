@@ -1,4 +1,4 @@
-# SonarRework (working name)
+# Sonar Expanded
 
 **Status: design only. There is no playable mod yet.**
 

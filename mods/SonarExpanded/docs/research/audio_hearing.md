@@ -274,7 +274,7 @@ The chokepoint, and how to observe "creature X played sound Y at time T":
   `HasKey` (119), `Save` (146-167). Values are stored as `ToString()` plus the type name, so stick to primitives and strings.
   Access it via `GameMain.GameSession.Campaign.CampaignMetadata` (`CampaignMode.CampaignMetadata`, CampaignMode.cs:67). UpgradeManager stores upgrade levels there (UpgradeManager.cs:88, 769, 785).
 - A richer option: the official hooks `PluginCampaignSaveDelegate(CampaignMode, XElement save)` and `PluginCampaignLoadDelegate(CampaignMode, Option<XElement>, CampaignSettings)`
-  (HookDelegates.cs:40, 50) let you write a custom child XML element (e.g. `<bloat_sonar_signatures>`).
+  (HookDelegates.cs:40, 50) let you write a custom child XML element (e.g. `<bloat_sonarexpanded_signatures>`).
 - **MP caveat:** `MultiPlayerCampaign.Save` is a no-op on clients ("the clients get the save files from the server", client MultiPlayerCampaign.cs:1205-1208).
   Clients load state from the server-sent save (1210-1225). Persisting signatures in MP therefore needs the **server** plugin to own the data,
   plus a sync path (the `IGameNetwork` service exists) **[UNCERTAIN: networking API not inspected]**.
@@ -298,11 +298,11 @@ The chokepoint, and how to observe "creature X played sound Y at time T":
 - **Recommended design:**
   - (a) Register a plugin `ItemComponent` named e.g. `BloatHydrophone` via `IItemComponentRegistrar` (IItemComponentRegistrar.cs:35) with
     `[Serialize(1.0f, IsPropertySaveable.No)] public float RangeMultiplier`. Add it to `navterminal` via an XML item override, and define
-    `<UpgradeModule identifier="bloat_sonar_hydrophonerange" categories="monitors" maxlevel="5" ...><BloatHydrophone rangemultiplier="+10%"/></UpgradeModule>`.
+    `<UpgradeModule identifier="bloat_sonarexpanded_hydrophonerange" categories="monitors" maxlevel="5" ...><BloatHydrophone rangemultiplier="+10%"/></UpgradeModule>`.
     The game then scales the property itself, exactly like vanilla does. **[UNCERTAIN]** ItemComponent name matching for plugin-registered types,
     and whether overriding `navterminal` conflicts with other mods (a full-item override is required).
   - (b) Zero-XML-override fallback: an UpgradeModule in `monitors` with no component child (only Price/Sprite/MaxLevel; the ctor skips these, so `TargetComponents` is empty
-    and the upgrade is harmless), and at runtime `range *= 1 + 0.1 * navTerminal.GetUpgrade("bloat_sonar_hydrophonerange").Level`.
+    and the upgrade is harmless), and at runtime `range *= 1 + 0.1 * navTerminal.GetUpgrade("bloat_sonarexpanded_hydrophonerange").Level`.
     Note that `monitors` also targets sonarmonitor and statusmonitor, so the upgrade shows up on those items too. You can restrict it with a custom category (`items="navterminal"`).
 
 ---

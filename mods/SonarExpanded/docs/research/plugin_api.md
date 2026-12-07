@@ -1,4 +1,4 @@
-# Research: Barotrauma C# plugin API and BLOAT plugin conventions (for the sonar mod plan; SonarRework is a working name)
+# Research: Barotrauma C# plugin API and BLOAT plugin conventions (for the Sonar Expanded plan)
 
 Read-only research, 2026-12-07. Nothing in the repo was modified, built or committed.
 
@@ -258,7 +258,7 @@ so bump `modversion` on every DLL change (84-85); unload order Dispose -> regist
 
 Consequences for the design:
 - Keep the authoritative list in SP on the client and in MP on the **server**; serialize it as e.g.
-  `<bloat_sonarrework_signatures><Signature .../></...>` under the mode element.
+  `<bloat_sonarexpanded_signatures><Signature .../></...>` under the mode element.
 - MP clients get the list via `IGameNetwork` (send on `PluginClientJoinedRoundDelegate`, `GameServer.cs:1406`, and on
   changes); naming/deleting a signature is a client request validated by the server.
 
@@ -304,7 +304,7 @@ Yes, in the same content package; the template is built for it.
   `Content/Upgrades/UpgradeModules.xml:64`); the only vanilla monitors module is `enablemineralscanner`
   (`:253-260`: `categories="monitors"`, `<MaxLevel class=... level="+1"/>`, `<Price .../>`, `<Sonar hasmineralscanner="True"/>`,
   `<Sprite texture=... sourcerect=.../>`). So an own `UpgradeModules` file with
-  `<UpgradeModule identifier="bloat_sonarrework_..." categories="monitors" ...><Sonar range="+10%"/></UpgradeModule>` should
+  `<UpgradeModule identifier="bloat_sonarexpanded_..." categories="monitors" ...><Sonar range="+10%"/></UpgradeModule>` should
   work: `Sonar.Range` is a `[Serialize]` property (`Shared/Items/Components/Machines/Sonar.cs:83-84`).
   - Caveat: upgrade sub-elements only resolve **vanilla** component types (`Type.GetType("Barotrauma.Items.Components.<name>")`
     in `Shared/Upgrades/Upgrade.cs:298-311`), so an upgrade cannot set a property on a plugin-defined ItemComponent. Code can

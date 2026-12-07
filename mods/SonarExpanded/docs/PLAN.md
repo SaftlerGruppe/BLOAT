@@ -1,7 +1,7 @@
-# SonarRework — Technical Plan
+# Sonar Expanded — Technical Plan
 
 Status: **Draft, 2026-12-07.** Nothing built yet. The behaviour this plan implements is fixed in [`DESIGN.md`](DESIGN.md)
-(decisions D1–D32). "SonarRework" is only a working name; the final mod name and identifier prefix are open (Q5).
+(decisions D1–D32). Mod name **Sonar Expanded**, folder `SonarExpanded`, identifier prefix `bloat_sonarexpanded_`.
 Target game version **1.15.34.1**.
 
 Sources: game source `FakeFishGames/Barotrauma` master at `d0f6921` (matches 1.15.34.1), the installed game's `Content/`
@@ -234,7 +234,7 @@ Answered 2026-12-07:
 | Q1 | Does vanilla's continuous Active mode stay alongside the single captain PING? | **Yes**, as an option. The lever keeps vanilla's 2 s auto-ping; PING/hotkey sends one ping (with cooldown) while passive. |
 | Q2 | Upgrade category? | **Vanilla "monitors"** category. That it also lists the sonar and status monitors is accepted. |
 | Q3 | Real Sonar's damage does not extend with the 2x directional ping, because `Range` stays untouched. | **Accepted** (the user would have liked it extended, but simpler and safer wins). |
-| Q5 | Final mod name and prefix | **Left open.** |
+| Q5 | Final mod name and prefix | **Sonar Expanded**, prefix `bloat_sonarexpanded_` (2026-12-07). |
 | Q6 | Hydrophones on the shuttle terminal? | **Yes.** `tags="navterminal"` covers both. |
 | Q4 | Signature matching? | **C, call sound files** (section 8). |
 | Q8 | Vanilla spawns path monsters only 90–150 m ahead, so most of the 10x hearing range is empty (section 7). | **Fix it in a separate companion mod** that spawns path monsters farther ahead. This mod works without it and recommends it. Plan: [`../../DistantSpawns/docs/PLAN.md`](../../DistantSpawns/docs/PLAN.md). |
