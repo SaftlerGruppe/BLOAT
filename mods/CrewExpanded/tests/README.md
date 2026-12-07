@@ -77,7 +77,9 @@ explicitly to work on them.
   Items. The bot still swaps that tank. The rule's check, vanilla's `ConditionIncreasedRecently`, apparently doesn't
   catch a refill that slow. A mod question, not a test one: needs a decision on how "being refilled" is detected.
 - **Enemy nearby** (`mine_turnback_enemy`). A crawler spawned with `world_spawn` a few metres from the mining bot,
-  alive, is never reported by `MiningSafety.FindEnemy`: the trip ends normally. Cause not found; the hand test in
+  alive, is never reported by `MiningSafety.FindEnemy`: the trip ends normally. A probe shows why: the crawler has
+  `Enabled` false and `InDetectable` true. The game disables monsters that are far from every player, and the test
+  server has no players, so `FindEnemy` (rightly) skips it. This needs a client in the round; the hand test in
   singleplayer passed.
 
 ## Things to know
