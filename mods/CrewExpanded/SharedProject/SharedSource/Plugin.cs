@@ -83,6 +83,7 @@ public partial class Plugin : IBarotraumaPlugin
     {
         OrderWatcher.Update(deltaTime);
         MiningSafety.Update();
+        FullPhysics.Update(deltaTime);
     }
 
     private static void OnRoundStarted(GameSession gameSession)
@@ -117,6 +118,7 @@ public partial class Plugin : IBarotraumaPlugin
     {
         OrderWatcher.Clear();
         MiningSafety.Clear();
+        FullPhysics.ReleaseAll();
         AIObjectiveMineNearby.ClearShared();
         // The hulls go with the round; the next round records the stains it loads (Hull.Load) itself.
         StainRegistry.Clear();
