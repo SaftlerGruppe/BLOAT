@@ -69,7 +69,10 @@ Sources: the game source (`FakeFishGames/Barotrauma`, `master` at d0f6921, match
 - `sprayer` (`Items/Tools/tools.xml`): no unique tag (`smallitem,tool,mountableweapon`), so it's found by its `Sprayer`
   component. Holds one `ethanol` or `paint` item; both hands, aim required. Preferred container: engineering cabinet.
 - `ethanol` drains 0.75 condition per second of spraying (paint 1.5). A stain takes about a second, so a full bottle
-  cleans a great many. Ethanol is also a medical ingredient: bots take the emptiest bottle that still has some left.
+  cleans a great many. Bots take the emptiest bottle that still has some left.
+- **Ethanol is wanted elsewhere too:** medicine recipes, welding fuel refills (Recycle), and vanilla's autonomous
+  *Refuel items* (`refuelitems`, mechanics in 8 jobs), which loads it into ethanol generators (`refuelableitem`,
+  `Content/Items/Electricity/poweritems.xml`). Idle cleaning must not use up what those need (rule 7).
 - Paint in the sprayer would **paint** the wall instead of cleaning it. Bots take paint out and load ethanol, as they swap
   welding fuel out of a plasma cutter (Mine Nearby rule 5).
 
@@ -163,6 +166,9 @@ orders, the list goes to the put-away objective. Mine Nearby's behaviour stays t
 4. **Safe hulls only**: no fires, flooding or enemies (`GetHullSafety`).
 5. **Tools go back**: the sprayer returns to storage when the work or the order ends.
 6. **Silent when idle**: only the order speaks.
+7. **Ethanol reserve when idle:** idle cleaning only takes ethanol while the sub holds more than a reserve (a setting,
+   default 3 bottles, counting part-used ones as their condition), and only bottles that aren't claimed or in a machine.
+   The order isn't limited: a player asked for it.
 
 ---
 
@@ -199,6 +205,7 @@ Tested in singleplayer and on a dedicated server, like the other features. Versi
 - ☐ The settings turn it off and change the jobs.
 - ☐ Two bots never clean the same stain.
 - ☐ Orders, emergencies and repairs always come first.
+- ☐ With only the reserve of ethanol aboard, idle bots don't clean; the order still does.
 
 **C4 — Hardening and release**
 - ☐ Dedicated server with two clients: the spray shows, stains disappear for everyone, no errors.
