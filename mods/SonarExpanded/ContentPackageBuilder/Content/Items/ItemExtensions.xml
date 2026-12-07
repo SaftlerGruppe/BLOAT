@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Adds the hydrophone console to every item tagged "navterminal" (the main nav terminal and the shuttle
+  terminal) without overriding their XML, so it also works with mods that override the terminals,
+  such as Real Sonar.
+  The element name must match the C# class name of the component (SonarExpandedConsole).
+-->
+<ItemExtensions>
+  <ItemExtension identifier="bloat_sonarexpanded_navterminal" tags="navterminal">
+    <!--
+      canbeselected: the panel shows while the terminal is selected, like the sonar and steering UIs.
+      allowuioverlap: the game does not push the panel away from the other terminal UIs.
+      The GuiFrame is draggable (the game's default): like the terminal's interactions panel, it gets the drag
+      bar at the top and the settings button for "reset position" / "lock position".
+    -->
+    <SonarExpandedConsole canbeselected="true" allowuioverlap="true">
+      <GuiFrame relativesize="0.28,0.27" anchor="CenterLeft" pivot="BottomLeft" relativeoffset="0.06,-0.01" style="ItemUI" />
+    </SonarExpandedConsole>
+  </ItemExtension>
+</ItemExtensions>

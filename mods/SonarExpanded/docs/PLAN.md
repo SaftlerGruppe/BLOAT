@@ -22,7 +22,7 @@ with file:line citations, are in [`research/`](research/):
 
  Plugin (official IBarotraumaPlugin, .NET 8, BaseBaroPlugin layout)
    SharedProject
-     HydrophoneConsole : ItemComponent   one per nav terminal; owns all mod state for that terminal
+     SonarExpandedConsole : ItemComponent   one per nav terminal; owns all mod state for that terminal
      Ping control       server-authoritative single ping, cooldown, broadcast
      Signature library  campaign save hook (server / singleplayer), synced to clients
      Net protocol       version handshake + messages (pattern from DeathSyncFix)
@@ -108,7 +108,7 @@ Principles:
 
 ## 3. Components
 
-### 3.1 HydrophoneConsole (shared ItemComponent)
+### 3.1 SonarExpandedConsole (shared ItemComponent)
 - Registered with `IItemComponentRegistrar`, attached by `ItemExtensions` with `tags="navterminal"`.
 - Own `<GuiFrame>` with `linkuitocomponent="Sonar"` and `allowuioverlap="true"`, positioned at runtime against
   `sonar.GuiFrame.Rect` (Real Sonar shifts the frame). Rebuilt on resolution change.
@@ -213,7 +213,7 @@ Real Sonar**, and with LuaCs disabled.
 
 | M | Content | Done when |
 |---|---|---|
-| M0 | Skeleton: project from the BLOAT template (pinned game version, publicized assemblies), `ItemExtensions` attaching `HydrophoneConsole` to nav terminals, empty panel placed next to the sonar frame, version handshake | Panel shows on nav + shuttle terminals, also with Real Sonar; clean unload |
+| M0 | Skeleton: project from the BLOAT template (pinned game version, publicized assemblies), `ItemExtensions` attaching the console component to nav terminals, empty panel placed next to the sonar frame. The version handshake moves to M5, with the first network messages. **Code done 2026-12-07** (component `SonarExpandedConsole`; builds for all platforms); in game (Windows, 2026-12-07) the panel shows on the nav terminal and can be dragged like the interactions panel, also with Real Sonar enabled, and adding the mod to an existing save works. Pending: shuttle terminal, clean unload, and a save made with the mod loading without it | Panel shows on nav + shuttle terminals, also with Real Sonar; clean unload; a save made with the mod loads without it |
 | M1 | Display: extended zoom 0.5, circular cap, 2x directional reach (display only) | Zoom 0.5 works in MP without desync; creatures still react as in vanilla |
 | M2 | Wall memory with dead reckoning and drift by skill | Outlines persist/drift as in the mockups; a ping corrects them |
 | M3 | Hearing core: event capture, synthetic far calls, propagation, rock check, self-noise, biome floor; contact smears and edge ticks; debug overlay | Contacts match the design rules in test levels; < 1 ms/frame budget |

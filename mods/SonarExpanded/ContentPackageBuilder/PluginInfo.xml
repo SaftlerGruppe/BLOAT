@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+  Synced in multiplayer: the mod adds an item component to the nav terminals, so the server and every
+  player must run the same version (components are created in the same order everywhere).
+-->
+<PluginInfos notsyncedinmultiplayer="false" >
+  <MainAssemblyInfo assemblypath="%ModDir%/Windows/Server/%ModName%Server.dll" platforms="Windows" targets="Server" />
+  <MainAssemblyInfo assemblypath="%ModDir%/Windows/Client/%ModName%Client.dll" platforms="Windows" targets="Client" />
+
+  <MainAssemblyInfo assemblypath="%ModDir%/Linux/Server/%ModName%Server.dll" platforms="Linux" targets="Server" />
+  <MainAssemblyInfo assemblypath="%ModDir%/Linux/Client/%ModName%Client.dll" platforms="Linux" targets="Client" />
+
+  <MainAssemblyInfo assemblypath="%ModDir%/Mac/Server/%ModName%Server.dll" platforms="Mac" targets="Server" />
+  <MainAssemblyInfo assemblypath="%ModDir%/Mac/Client/%ModName%Client.dll" platforms="Mac" targets="Client" />
+</PluginInfos>
