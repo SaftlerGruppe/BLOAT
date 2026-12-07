@@ -41,7 +41,8 @@ public static class Conditions
         "A condition object, one of: " +
         "{\"property\":NAME,\"of\":TARGET,\"component\":CLASS?,\"op\":\"eq|ne|lt|le|gt|ge|contains|matches\",\"value\":V,\"tolerance\":T?,\"match\":\"first|all|any\"?} " +
         "compares a property (names as in world_get; also computed ones like Vitality, IsDead, Hull, Order, Objective, " +
-        "Affliction.<id>, Skill.<id>, Container, ContainedCount, WaterPercentage, PositionX); " +
+        "ObjectiveType, ObjectiveIsOrder, ActiveObjectiveType, ObjectiveTypes, Affliction.<id>, Skill.<id>, Container, " +
+        "ContainedCount, WaterPercentage, PositionX); " +
         "{\"exists\":TARGET,\"min\":N?,\"max\":N?,\"count\":N?} counts matching entities (default: at least 1); " +
         "{\"event\":TYPE,\"where\":{FIELD:VALUE}?,\"min\":N?,\"max\":N?} counts recorded events; " +
         "{\"log\":TEXT,\"level\":\"info|warning|error\"?,\"min\":N?,\"max\":N?} counts console lines containing TEXT; " +
@@ -126,12 +127,17 @@ public static class Conditions
             : throw new ToolException($"Unknown reference \"{name}\". Known: {string.Join(", ", context.Refs.Keys)}.");
     }
 
-    /// <summary>Replaces "$name" strings by the entity id the scenario stored under that name.</summary>
+    /// <summary>
+    /// Fills in scenario references. A string that is exactly <c>"$name"</c> becomes the entity id as
+    /// a number; <c>${name}</c> inside a longer string is replaced by the id as text, so a console
+    /// command can contain an id.
+    /// </summary>
+    /// <exception cref="ToolException">
+    /// A <c>${name}</c> that names no reference. A whole-value <c>"$name"</c> that is unknown is left
+    /// alone: such a string may be a plain value (a regular expression ending in "$", a price).
+    /// </exception>
     public static JsonObject ResolveRefs(JsonObject source, ConditionContext context)
-    {
-        if (context.Refs.Count == 0) { return source; }
-        return (JsonObject)ResolveRefsNode(source.DeepClone(), context)!;
-    }
+        => (JsonObject)ResolveRefsNode(source.DeepClone(), context)!;
 
     private static JsonNode? ResolveRefsNode(JsonNode? node, ConditionContext context)
     {
@@ -153,13 +159,28 @@ public static class Conditions
                     if (!ReferenceEquals(child, resolved)) { array[i] = resolved; }
                 }
                 return array;
-            case JsonValue value when value.TryGetValue(out string? text) && text.Length > 1 && text[0] == '$'
-                                      && context.Refs.TryGetValue(text[1..], out int id):
-                return JsonValue.Create(id);
+            case JsonValue value when value.TryGetValue(out string? text):
+                if (text.Length > 1 && text[0] == '$' && context.Refs.TryGetValue(text[1..], out int id))
+                {
+                    return JsonValue.Create(id);
+                }
+                return text.Contains("${", StringComparison.Ordinal) ? JsonValue.Create(Interpolate(text, context)) : node;
             default:
                 return node;
         }
     }
+
+    private static readonly Regex Placeholder = new(@"\$\{([^{}]*)\}", RegexOptions.CultureInvariant);
+
+    private static string Interpolate(string text, ConditionContext context)
+        => Placeholder.Replace(text, match =>
+        {
+            string name = match.Groups[1].Value.Trim();
+            if (context.Refs.TryGetValue(name, out int id)) { return id.ToString(CultureInfo.InvariantCulture); }
+
+            string known = context.Refs.Count > 0 ? string.Join(", ", context.Refs.Keys) : "none (references exist only inside a scenario)";
+            throw new ToolException($"Unknown reference ${{{name}}} in \"{text}\". Known: {known}.");
+        });
 
     private static ConditionResult Property(JsonObject condition, ConditionContext context)
     {

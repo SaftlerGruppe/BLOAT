@@ -12,7 +12,7 @@ public static partial class RoundTools
     /// Starts a singleplayer sandbox round the way the game's own quick start does
     /// (<c>MainMenuScreen.QuickStart</c>), with a chosen submarine, seed and crew size.
     /// </summary>
-    private static partial void BeginStart(JsonObject args)
+    private static partial void BeginStart(JsonObject args, IReadOnlyList<JobPrefab> jobs)
     {
         if (GameMain.Client != null)
         {
@@ -40,7 +40,7 @@ public static partial class RoundTools
 
         for (int i = 0; i < bots; i++)
         {
-            JobPrefab job = JobPrefab.Get(CrewJobs[i % CrewJobs.Length].ToIdentifier());
+            JobPrefab job = i < jobs.Count ? jobs[i] : JobPrefab.Get(CrewJobs[i % CrewJobs.Length].ToIdentifier());
             var info = new CharacterInfo(CharacterPrefab.HumanSpeciesName, jobOrJobPrefab: job, variant: Rand.Range(0, job.Variants));
             session.CrewManager!.AddCharacterInfo(info);
             info.SetNameBasedOnJob();

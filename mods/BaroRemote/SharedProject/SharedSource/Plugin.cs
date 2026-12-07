@@ -41,6 +41,7 @@ public partial class Plugin : IBarotraumaPlugin
         ToolRegistry.Register(TimeTools.Create());
         ToolRegistry.Register(LogTools.Create());
         ToolRegistry.Register(ModTools.Create());
+        ToolRegistry.Register(ModSettingsTools.Create());
         ToolRegistry.Register(ScenarioRunner.Create());
         ModTools.AnnounceAutoApprove();
         InitProjectSpecific();
@@ -84,6 +85,8 @@ public partial class Plugin : IBarotraumaPlugin
 
         Services.Hooks.DeregisterHook(onPreUpdate);
         DisposeProjectSpecific();
+        RoundTools.ReleaseSubLock();
+        ModSettingsTools.Restore(0);
         GameEvents.Stop();
         LogCapture.Stop();
         MainThread.Shutdown();

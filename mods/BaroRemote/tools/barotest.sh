@@ -28,10 +28,16 @@ Options:
                     (The port the plugin listens on is set in BaroRemoteSettings.xml.)
   --token TOKEN     Bearer token, if one is set in BaroRemoteSettings.xml. Default: $BAROREMOTE_TOKEN.
   --start-timeout S Seconds to wait for the server to become ready. Default: 120.
+  --lock-wait S     Seconds to wait for another run on the same game folder to finish. Default: 3600.
   --log FILE        Where to write the server's console output. Default: tools/.run/server.log
   -h, --help        Show this help.
 
 Without scenarios the script only checks that the server starts and all mods load without errors.
+
+One game folder takes one test run at a time: runs from other checkouts (Git worktrees, other
+agent sessions) wait for each other. "stop" works from any checkout. The lock file is
+$BAROTEST_LOCK, by default one per game folder under ~/.cache/barotest/. To keep test runs away
+while you play, hold it yourself:  flock <lock file> bash
 USAGE
 }
 
@@ -54,6 +60,7 @@ GAME_DIR="${BAROTRAUMA_DIR:-}"
 PORT="${BAROREMOTE_PORT:-15702}"
 TOKEN="${BAROREMOTE_TOKEN:-}"
 START_TIMEOUT=120
+LOCK_WAIT=3600
 LOG_FILE=""
 COMMAND="run"
 
@@ -69,6 +76,7 @@ while [ $# -gt 0 ]; do
         --port) PORT="$2"; shift 2 ;;
         --token) TOKEN="$2"; shift 2 ;;
         --start-timeout) START_TIMEOUT="$2"; shift 2 ;;
+        --lock-wait) LOCK_WAIT="$2"; shift 2 ;;
         --log) LOG_FILE="$2"; shift 2 ;;
         -h|--help) usage; exit 0 ;;
         -*) echo "Unknown option: $1" >&2; usage >&2; exit 2 ;;
@@ -92,9 +100,44 @@ fi
 [ -n "$GAME_DIR" ] || die "Barotrauma folder unknown. Pass --game-dir or set BAROTRAUMA_DIR."
 [ -x "$GAME_DIR/DedicatedServer" ] || die "No DedicatedServer executable in $GAME_DIR."
 
-mkdir -p "$RUN_DIR"
+# Logs and reports belong to this checkout. What describes the state of the game folder (the
+# running server, the backups of the developer's files, the lock) is shared by all checkouts
+# that use that folder, so that one can stop or clean up what another one started.
+GAME_DIR="$(cd "$GAME_DIR" && pwd -P)"
+STATE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/barotest/$(printf '%s' "$GAME_DIR" | sha256sum | cut -c1-12)"
+mkdir -p "$RUN_DIR" "$STATE_DIR"
 LOG_FILE="${LOG_FILE:-$RUN_DIR/server.log}"
-PID_FILE="$RUN_DIR/server.pid"
+PID_FILE="$STATE_DIR/server.pid"
+OWNER_FILE="$STATE_DIR/owner"
+LOCK_FILE="${BAROTEST_LOCK:-$STATE_DIR/lock}"
+
+# Backups of an interrupted run made by a version of this script that kept them in tools/.run.
+for old in "$RUN_DIR"/*.backup "$RUN_DIR"/*.ours.sha "$RUN_DIR/server.pid"; do
+    [ -e "$old" ] && [ ! -e "$STATE_DIR/$(basename "$old")" ] && mv "$old" "$STATE_DIR/"
+done
+if [ -d "$RUN_DIR/localmods" ]; then
+    mkdir -p "$STATE_DIR/localmods"
+    for old in "$RUN_DIR"/localmods/*/; do
+        [ -d "$old" ] && [ ! -e "$STATE_DIR/localmods/$(basename "$old")" ] && mv "$old" "$STATE_DIR/localmods/"
+    done
+    rmdir "$RUN_DIR/localmods" 2>/dev/null
+fi
+
+# --- One run per game folder ----------------------------------------------------------------
+# Every run deploys into the same LocalMods folder, rewrites the same config files and uses the
+# same ports. The lock is held on file descriptor 9 for the life of this script. The server
+# inherits the descriptor, so a server left running by --keep-running keeps the lock until it
+# is stopped. Builds must not inherit it: a compiler server would outlive the run and keep it.
+
+take_lock() {
+    command -v flock >/dev/null || { say "WARNING: flock not found, runs on this game folder are not serialized."; return 0; }
+    exec 9>"$LOCK_FILE" || die "Cannot open the lock file $LOCK_FILE."
+    if ! flock -n 9; then
+        say "Another run uses $GAME_DIR ($(cat "$OWNER_FILE" 2>/dev/null || echo "holder unknown; see: fuser -v $LOCK_FILE")). Waiting up to $LOCK_WAIT s ..."
+        flock -w "$LOCK_WAIT" 9 || die "The game folder was still in use after $LOCK_WAIT s. Nothing was changed."
+    fi
+    echo "started $(date '+%H:%M:%S') from $MOD_DIR, pid $$" > "$OWNER_FILE"
+}
 BASE_URL="http://127.0.0.1:$PORT"
 CURL_AUTH=()
 [ -n "$TOKEN" ] && CURL_AUTH=(-H "Authorization: Bearer $TOKEN")
@@ -105,14 +148,14 @@ CURL_AUTH=()
 # developer, so they are backed up before the run and put back afterwards.
 
 backup_file() {    # backup_file NAME
-    local file="$GAME_DIR/$1" backup="$RUN_DIR/$1.backup"
+    local file="$GAME_DIR/$1" backup="$STATE_DIR/$1.backup"
     [ -f "$file" ] || return 0
     [ -f "$backup" ] && return 0    # a backup from an interrupted run is the real original
     cp -p "$file" "$backup"
 }
 
 restore_file() {   # restore_file NAME
-    local file="$GAME_DIR/$1" backup="$RUN_DIR/$1.backup" ours="$RUN_DIR/$1.ours.sha"
+    local file="$GAME_DIR/$1" backup="$STATE_DIR/$1.backup" ours="$STATE_DIR/$1.ours.sha"
     [ -f "$backup" ] || return 0
     if [ "$1" = "config_player.xml" ] && [ -f "$ours" ] && [ -f "$file" ] \
         && [ "$(sha256sum < "$file")" != "$(cat "$ours")" ]; then
@@ -131,15 +174,15 @@ restore_file() {   # restore_file NAME
 # back when the server stops. BaroRemote itself stays deployed.
 
 backup_mod() {     # backup_mod NAME
-    local deployed="$GAME_DIR/LocalMods/$1" backup="$RUN_DIR/localmods/$1"
+    local deployed="$GAME_DIR/LocalMods/$1" backup="$STATE_DIR/localmods/$1"
     [ -d "$deployed" ] || return 0
     [ -d "$backup" ] && return 0    # a backup from an interrupted run is the real original
-    mkdir -p "$RUN_DIR/localmods" && cp -a "$deployed" "$backup"
+    mkdir -p "$STATE_DIR/localmods" && cp -a "$deployed" "$backup"
 }
 
 restore_mods() {
     local backup name
-    for backup in "$RUN_DIR"/localmods/*/; do
+    for backup in "$STATE_DIR"/localmods/*/; do
         [ -d "$backup" ] || continue
         name="$(basename "$backup")"
         rm -rf "$GAME_DIR/LocalMods/$name" && mv "$backup" "$GAME_DIR/LocalMods/$name" \
@@ -173,7 +216,7 @@ stop_server() {
             kill -KILL "$pid" 2>/dev/null
         fi
     fi
-    rm -f "$PID_FILE"
+    rm -f "$PID_FILE" "$OWNER_FILE"
 }
 
 deploy_mod() {     # deploy_mod NAME
@@ -184,7 +227,10 @@ deploy_mod() {     # deploy_mod NAME
     if [ -f "$dir/ServerProject/LinuxServer.csproj" ]; then
         [ -f "$dir/UserBuildData.props" ] || die "$dir/UserBuildData.props is missing (copy UserBuildData.props.example and point ModDeployDir at $GAME_DIR/LocalMods)."
         say "Building $name (Linux server, Debug) ..."
-        if ! dotnet build "$dir/ServerProject/LinuxServer.csproj" -c Debug -nologo -v quiet > "$RUN_DIR/build-$name.log" 2>&1; then
+        # No build servers, and no lock descriptor for the build: a compiler server that stays
+        # behind would keep the lock (and with it every other checkout) waiting.
+        if ! dotnet build "$dir/ServerProject/LinuxServer.csproj" -c Debug -nologo -v quiet --disable-build-servers \
+                > "$RUN_DIR/build-$name.log" 2>&1 9>&-; then
             grep -E "error|Build FAILED" "$RUN_DIR/build-$name.log" | sort -u | head -n 40
             die "Build of $name failed. Full output: $RUN_DIR/build-$name.log"
         fi
@@ -199,10 +245,25 @@ deploy_mod() {     # deploy_mod NAME
     fi
 }
 
+# A plain "dotnet build" in another checkout deploys into the same LocalMods folder without
+# asking anybody. If that happened between this run's build and now, the server would test
+# somebody else's code and report it under this run's name.
+check_deployed() { # check_deployed NAME
+    local built deployed
+    for built in "$REPO_MODS_DIR/$1"/ServerProject/bin/Linux/Debug/*/*Server.dll; do
+        [ -f "$built" ] || continue
+        deployed="$GAME_DIR/LocalMods/$1/Linux/Server/$(basename "$built")"
+        [ -f "$deployed" ] || continue
+        cmp -s "$built" "$deployed" || die "LocalMods/$1 does not hold the build this run just made ($(basename "$built") differs). Another checkout deployed over it, probably with a plain dotnet build. Run again."
+    done
+}
+
 if [ "$COMMAND" = "deploy" ]; then
     # Positional arguments are mod names here. The previous LocalMods folders are set aside
     # (once) and come back with "barotest.sh stop".
     [ "${#SCENARIOS[@]}" -gt 0 ] || die "deploy needs at least one mod name."
+    # With a server of ours left running, the lock is already held through that server.
+    server_alive || take_lock
     for mod in "${SCENARIOS[@]}"; do
         deploy_mod "$mod"
     done
@@ -230,11 +291,17 @@ cleanup() {
     stop_server
     restore_configs
 }
+if server_alive; then
+    die "A test server is still running ($(cat "$OWNER_FILE" 2>/dev/null || echo "pid $(server_pid)")). Stop it with: $0 stop"
+fi
+take_lock
 trap cleanup EXIT
 trap 'exit 2' INT TERM
-
-if server_alive; then
-    die "A test server is still running (pid $(server_pid)). Stop it with: $0 stop"
+# A second checkout (a Git worktree, another agent session) may be running its own test server
+# against the same game folder. A second server would crash on the game port, and this script
+# would then deploy over the other run's mods and send its scenarios to the foreign server.
+if curl -fsS -m 2 "$BASE_URL/health" >/dev/null 2>&1; then
+    die "Something already answers on $BASE_URL: another BaroRemote server, probably started from another checkout. Nothing was changed. Wait until it is stopped (where it was started: barotest.sh stop)."
 fi
 restore_configs    # leftovers of an interrupted run
 
@@ -255,6 +322,10 @@ done
 for package in "${PACKAGES[@]}"; do
     [ -f "$GAME_DIR/LocalMods/$package/filelist.xml" ] || die "LocalMods/$package/filelist.xml not found in $GAME_DIR."
 done
+if [ "$BUILD" -eq 1 ]; then
+    check_deployed BaroRemote
+    for mod in "${MODS[@]}"; do check_deployed "$mod"; done
+fi
 
 # --- 2. Launch ------------------------------------------------------------------------------
 
@@ -288,7 +359,7 @@ for name in packages[1:] + packages[:1]:
     ET.SubElement(regular, "package", path=f"LocalMods/{name}/filelist.xml")
 tree.write(path, encoding="utf-8", xml_declaration=True)
 PY
-sha256sum < "$GAME_DIR/config_player.xml" > "$RUN_DIR/config_player.xml.ours.sha"
+sha256sum < "$GAME_DIR/config_player.xml" > "$STATE_DIR/config_player.xml.ours.sha"
 
 say "Starting the dedicated server with: ${PACKAGES[*]}"
 start_time=$(date +%s.%N)

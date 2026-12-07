@@ -11,7 +11,11 @@ public enum LogLevel
     Error = 2,
 }
 
-public readonly record struct LogEntry(long Cursor, LogLevel Level, string Text, string Time, bool IsCommand);
+/// <param name="IsRedNotice">
+/// Printed in red but not through the game's error path. Vanilla and mods use red for failures that are
+/// no exceptions ("Failed to trigger event") and sometimes for plain notices, so such a line is a warning.
+/// </param>
+public readonly record struct LogEntry(long Cursor, LogLevel Level, string Text, string Time, bool IsCommand, bool IsRedNotice = false);
 
 /// <summary>
 /// A ring buffer of everything written to the game's debug console: errors, exceptions,
@@ -75,11 +79,19 @@ public static class LogCapture
 
         lock (Gate)
         {
-            Entries.Enqueue(new LogEntry(nextCursor++, Classify(message), text, message.Time, message.IsCommand));
+            LogLevel level = Classify(message);
+            bool redNotice = !message.IsError && message.Color == Color.Red;
+            Entries.Enqueue(new LogEntry(nextCursor++, level, text, message.Time, message.IsCommand, redNotice));
             while (Entries.Count > Capacity) { Entries.Dequeue(); }
         }
     }
 
+    /// <remarks>
+    /// An error is what the game itself flags as one: <c>DebugConsole.ThrowError</c> and
+    /// <c>LogError</c> set <c>ColoredText.IsError</c> (read in DebugConsole.cs, 1.15.34.1). The colour
+    /// alone says nothing: <c>NewMessage(text, Color.Red)</c> does not set the flag, and mods print
+    /// notices such as "Plugin unloaded." that way.
+    /// </remarks>
     private static LogLevel Classify(in ColoredText message)
     {
         if (message.IsError) { return LogLevel.Error; }
@@ -88,8 +100,7 @@ public static class LogCapture
         string text = message.Text ?? "";
         int index = text.IndexOf("WARNING:", StringComparison.Ordinal);
         if (index >= 0 && index < 120) { return LogLevel.Warning; }
-        if (message.Color == Color.Red) { return LogLevel.Error; }
-        if (message.Color == Color.Yellow || message.Color == Color.Orange) { return LogLevel.Warning; }
+        if (message.Color == Color.Red || message.Color == Color.Yellow || message.Color == Color.Orange) { return LogLevel.Warning; }
         return LogLevel.Info;
     }
 
@@ -123,13 +134,18 @@ public static class LogCapture
         return all.Count > limit ? all.GetRange(all.Count - limit, limit) : all;
     }
 
-    public static JsonObject ToJson(in LogEntry entry) => new()
+    public static JsonObject ToJson(in LogEntry entry)
     {
-        ["cursor"] = entry.Cursor,
-        ["level"] = entry.Level.ToString().ToLowerInvariant(),
-        ["time"] = entry.Time,
-        ["text"] = entry.Text,
-    };
+        var json = new JsonObject
+        {
+            ["cursor"] = entry.Cursor,
+            ["level"] = entry.Level.ToString().ToLowerInvariant(),
+            ["time"] = entry.Time,
+            ["text"] = entry.Text,
+        };
+        if (entry.IsRedNotice) { json["red"] = true; }
+        return json;
+    }
 
     public static LogLevel ParseLevel(string? text) => text?.ToLowerInvariant() switch
     {

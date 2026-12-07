@@ -1,0 +1,21 @@
+{
+  "name": "vanilla: an entity id inside a console command, and a red line that is no error",
+  "description": "\"${name}\" inside a string is replaced by the entity id, so a console command can name an entity. The command used here (help with an unknown name) answers with a red line that the game does not flag as an error: it is listed under log_warnings and does not fail the scenario.",
+  "setup": {
+    "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 1, "difficulty": 0 },
+    "spawns": [
+      { "ref": "tank", "kind": "item", "prefab": "oxygentank", "inventory": "$crew1" }
+    ]
+  },
+  "steps": [
+    { "call": "console_exec", "args": { "command": "help item${tank}" } },
+    { "call": "console_exec", "args": { "command": "thiscommanddoesnotexist ${tank}" }, "expect_error": true,
+      "comment": "An unknown command fails the call, and the game logs it as an error." }
+  ],
+  "ignore_log_errors": ["thiscommanddoesnotexist"],
+  "assert": [
+    { "log": "Command item${tank} not found.", "level": "warning" },
+    { "log": "Command item${tank} not found.", "level": "error", "count": 0 },
+    { "property": "Container", "of": { "id": "$tank" }, "value": "$crew1" }
+  ]
+}

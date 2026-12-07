@@ -1,0 +1,27 @@
+{
+  "name": "vanilla: tell an order from an autonomous objective",
+  "description": "The game names an objective made from an order after the order, so Objective alone cannot tell what a bot is doing. ObjectiveType is the C# class and ObjectiveIsOrder says whether the current objective carries out an order.",
+  "setup": {
+    "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "difficulty": 0, "jobs": ["mechanic"], "lock_sub": true },
+    "refs": {
+      "pump": { "kind": "item", "tag": "pump" }
+    },
+    "set": [
+      { "id": "$pump", "property": "Condition", "value": 20 }
+    ]
+  },
+  "steps": [
+    { "call": "character_order", "args": { "character": "$crew1", "action": "order", "order": "repairsystems" } },
+    { "wait_until": { "all": [
+        { "property": "ObjectiveIsOrder", "of": { "id": "$crew1" }, "value": true },
+        { "property": "ObjectiveType", "of": { "id": "$crew1" }, "value": "AIObjectiveRepairItems" },
+        { "property": "Objective", "of": { "id": "$crew1" }, "value": "repairsystems" }
+      ] }, "timeout": 30 },
+    { "call": "character_order", "args": { "character": "$crew1", "action": "dismiss" } },
+    { "wait_until": { "property": "ObjectiveIsOrder", "of": { "id": "$crew1" }, "value": false }, "timeout": 30 }
+  ],
+  "assert": [
+    { "property": "Order", "of": { "id": "$crew1" }, "value": "" },
+    { "property": "ObjectiveTypes", "of": { "id": "$crew1" }, "op": "contains", "value": "AIObjectiveIdle" }
+  ]
+}

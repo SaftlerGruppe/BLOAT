@@ -19,7 +19,8 @@ public static class TimeTools
             "game_tick",
             "Lets the simulation run for a number of simulated seconds and then returns the game state. The game runs " +
             "in real time (60 updates per second), so this takes as long as it says. Use it after a mutation and before " +
-            "an assertion, so AI, physics and status effects have time to act. Fails with the reason if the game is paused.",
+            "an assertion, so AI, physics and status effects have time to act. Fails with the reason if the game is paused. " +
+            "Keep one call under about 50 s when your MCP client gives up after a minute (Claude Code does): tick again instead.",
             """{"type":"object","properties":{"seconds":{"type":"number","minimum":0,"maximum":120,"description":"Simulated seconds to wait (at most 120 per call)."}},"required":["seconds"],"additionalProperties":false}""",
             Tick, maxSeconds: MaxTickSeconds + StallSeconds + 5),
 
@@ -27,7 +28,9 @@ public static class TimeTools
             "wait_until",
             "Waits until a condition holds, checking it every update, and returns as soon as it does, with the time " +
             "waited. If it does not hold within the timeout the call fails and reports the expected and the actual value. " +
-            "Prefer it to game_tick when you know what you are waiting for. " + Conditions.SchemaDescription,
+            "Prefer it to game_tick when you know what you are waiting for. Keep the timeout under about 50 s when your " +
+            "MCP client gives up after a minute (Claude Code does) and call again if the condition is not met yet; " +
+            "for longer waits put the wait into a scenario (scenario_start). " + Conditions.SchemaDescription,
             """
             {"type":"object","properties":{
               "condition":{"type":"object","description":"The condition to wait for."},

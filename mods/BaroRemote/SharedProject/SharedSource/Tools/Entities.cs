@@ -283,10 +283,19 @@ public static class Entities
                     case "bleeding": value = JsonUtil.R(c.Bleeding); return true;
                     case "stun": value = JsonUtil.R(c.Stun); return true;
                     case "team": value = c.TeamID.ToString(); return true;
+                    case "job": value = c.Info?.Job?.Prefab?.Identifier.Value ?? ""; return true;
                     case "hull": value = (int)(c.CurrentHull?.ID ?? 0); return true;
                     case "order": value = c.GetCurrentOrderWithTopPriority()?.Identifier.Value ?? ""; return true;
                     case "orderoption": value = c.GetCurrentOrderWithTopPriority()?.Option.Value ?? ""; return true;
                     case "objective": value = CurrentObjective(c) ?? ""; return true;
+                    case "objectivetype": value = Manager(c)?.CurrentObjective?.GetType().Name ?? ""; return true;
+                    case "objectiveisorder": value = Manager(c) is { CurrentObjective: { } current } m && m.IsOrder(current); return true;
+                    case "activeobjective": value = Manager(c)?.GetActiveObjective()?.DebugTag ?? ""; return true;
+                    case "activeobjectivetype": value = Manager(c)?.GetActiveObjective()?.GetType().Name ?? ""; return true;
+                    case "objectives": value = JoinObjectives(Manager(c)?.Objectives, o => o.Identifier.Value); return true;
+                    case "objectivetypes": value = JoinObjectives(Manager(c)?.Objectives, o => o.GetType().Name); return true;
+                    case "delayedobjectives": value = JoinObjectives(Manager(c)?.DelayedObjectives.Keys, o => o.Identifier.Value); return true;
+                    case "delayedobjectivetypes": value = JoinObjectives(Manager(c)?.DelayedObjectives.Keys, o => o.GetType().Name); return true;
                     case "selecteditem": value = (int)(c.SelectedItem?.ID ?? 0); return true;
                     case "inventorycount": value = c.Inventory?.AllItems.Count() ?? 0; return true;
                 }
@@ -303,6 +312,16 @@ public static class Entities
                 }
                 break;
 
+            case Submarine sub:
+                switch (key)
+                {
+                    // Metres per second. A submarine nobody steers is rarely at rest; one held by lock_sub is.
+                    case "speed": value = JsonUtil.R(sub.Velocity.Length(), 3); return true;
+                    case "velocityx": value = JsonUtil.R(sub.Velocity.X, 3); return true;
+                    case "velocityy": value = JsonUtil.R(sub.Velocity.Y, 3); return true;
+                }
+                break;
+
             case Hull hull:
                 switch (key)
                 {
@@ -314,8 +333,41 @@ public static class Entities
         return false;
     }
 
-    public static string? CurrentObjective(Character character)
-        => character.AIController is HumanAIController human ? human.ObjectiveManager?.CurrentObjective?.DebugTag : null;
+    public static string? CurrentObjective(Character character) => Manager(character)?.CurrentObjective?.DebugTag;
+
+    public static AIObjectiveManager? Manager(Character character)
+        => character.AIController is HumanAIController human ? human.ObjectiveManager : null;
+
+    private static string JoinObjectives(IEnumerable<AIObjective>? objectives, Func<AIObjective, string> text)
+        => objectives == null ? "" : string.Join(",", objectives.Select(text));
+
+    /// <summary>
+    /// One AI objective for world_get.
+    /// </summary>
+    /// <remarks>
+    /// The identifier alone does not say what the bot is doing: the game renames an objective made
+    /// from an order to the order's identifier (<c>AIObjectiveManager.CreateObjective</c>), and an
+    /// autonomous objective of the same class keeps the class's own identifier. So the C# type and
+    /// whether the objective is an order are given next to it.
+    /// </remarks>
+    public static JsonObject ObjectiveJson(AIObjectiveManager manager, AIObjective objective)
+    {
+        var json = new JsonObject
+        {
+            ["identifier"] = objective.Identifier.Value,
+            ["type"] = objective.GetType().Name,
+            ["priority"] = JsonUtil.R(objective.Priority, 1),
+            ["is_order"] = manager.IsOrder(objective),
+        };
+        if (objective.DebugTag != objective.Identifier.Value) { json["debug_tag"] = objective.DebugTag; }
+        if (!objective.Option.IsEmpty) { json["option"] = objective.Option.Value; }
+        if (objective.CurrentSubObjective is { } sub)
+        {
+            json["sub_objective"] = sub.DebugTag;
+            json["sub_objective_type"] = sub.GetType().Name;
+        }
+        return json;
+    }
 
     public static JsonNode? ValueToJson(object? value) => value switch
     {

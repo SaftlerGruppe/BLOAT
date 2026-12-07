@@ -89,6 +89,7 @@ public static class GameState
             state["mode"] = session.GameMode?.Preset?.Identifier.Value;
             state["round_elapsed"] = JsonUtil.R(session.RoundDuration);
             state["submarine"] = Submarine.MainSub?.Info?.Name;
+            state["sub_locked"] = Submarine.LockX && Submarine.LockY;
             state["level_seed"] = Level.Loaded?.Seed;
             state["characters"] = Character.CharacterList.Count;
             state["items"] = Item.ItemList.Count;

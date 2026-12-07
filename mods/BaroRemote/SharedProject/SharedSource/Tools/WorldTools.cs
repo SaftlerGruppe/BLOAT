@@ -31,7 +31,10 @@ public static class WorldTools
             "world_get",
             "Returns the details of one entity. Items: summary, tags, contained items, the item's serializable " +
             "properties and each component with its properties. Characters: health (vitality, oxygen, afflictions), " +
-            "inventory, job, skills, team and AI state (current order and objective). Hulls: water, oxygen, fires and " +
+            "inventory, job, skills, team and AI state: the current order and objective (ai.objective is the objective's " +
+            "identifier, which for an order is the order's identifier; ai.objective_type is its C# class and " +
+            "ai.objective_is_order tells an order from an autonomous objective), ai.orders, ai.objectives (all autonomous " +
+            "objectives with identifier, type and priority) and ai.delayed_objectives. Hulls: water, oxygen, fires and " +
             "properties. Property names returned here are the ones world_set and assertions accept.",
             """
             {"type":"object","properties":{
@@ -47,14 +50,15 @@ public static class WorldTools
             "Sets a serializable property of an entity, or of one component of an item, to a value. The value is parsed " +
             "like the game's XML attributes (numbers, true/false, \"x,y\" vectors, enum names). Returns the old and the " +
             "new value, and how the change reaches multiplayer clients: \"entity_event\" (editable item properties are " +
-            "sent to clients), \"by_game\" (the game syncs this value itself, e.g. item Condition) or \"server_only\".",
-            """
+            "sent to clients), \"by_game\" (the game syncs this value itself, e.g. item Condition) or \"server_only\". " +
+            "Target one entity by id, or several with filter and match=all (capped by max; over the cap nothing is changed).",
+            $$"""
             {"type":"object","properties":{
-              "id":{"type":"integer","description":"Entity id."},
+              {{TargetSchemaProperties}},
               "component":{"type":"string","description":"Items only: component class name (e.g. Powered). Omit to set a property of the item itself. Use Name#1 for the second component of the same class."},
               "property":{"type":"string","description":"Property name as shown by world_get, case-insensitive."},
               "value":{"type":["string","number","boolean"],"description":"New value."}
-            },"required":["id","property","value"],"additionalProperties":false}
+            },"required":["property","value"],"additionalProperties":false}
             """,
             Set, mutating: true),
 
@@ -83,8 +87,10 @@ public static class WorldTools
 
         ToolDef.Async(
             "world_remove",
-            "Removes an item or a character from the round (synced to multiplayer clients). Returns once the entity is gone.",
-            """{"type":"object","properties":{"id":{"type":"integer","description":"Entity id of an item or character."}},"required":["id"],"additionalProperties":false}""",
+            "Removes an item or a character from the round (synced to multiplayer clients). Returns once the entity is gone. " +
+            "Target one entity by id, or several with filter and match=all (capped by max; over the cap nothing is removed). " +
+            "The game reuses the ids of removed entities for later spawns: do not keep an id after removing its entity.",
+            $$"""{"type":"object","properties":{ {{TargetSchemaProperties}} },"additionalProperties":false}""",
             Remove, mutating: true, maxSeconds: 10),
 
         ToolDef.Sync(
@@ -257,6 +263,7 @@ public static class WorldTools
             case HumanAIController human:
                 json["enabled"] = human.Enabled;
                 json["objective"] = human.ObjectiveManager?.CurrentObjective?.DebugTag;
+                if (human.ObjectiveManager is { } manager) { AddObjectives(json, manager); }
                 if (character.GetCurrentOrderWithTopPriority() is { } order)
                 {
                     json["order"] = order.Identifier.Value;
@@ -272,11 +279,117 @@ public static class WorldTools
         return json;
     }
 
+    private static void AddObjectives(JsonObject json, AIObjectiveManager manager)
+    {
+        if (manager.CurrentObjective is { } current)
+        {
+            json["objective_type"] = current.GetType().Name;
+            json["objective_is_order"] = manager.IsOrder(current);
+            json["objective_priority"] = JsonUtil.R(current.Priority, 1);
+            if (manager.GetActiveObjective() is { } active && active != current)
+            {
+                // The deepest sub-objective: what the bot is doing this moment.
+                json["active_objective"] = active.DebugTag;
+                json["active_objective_type"] = active.GetType().Name;
+            }
+        }
+
+        // Orders are kept apart from the autonomous objectives, each with the objective that carries it out.
+        var orders = new JsonArray();
+        foreach (Order order in manager.CurrentOrders)
+        {
+            var entry = new JsonObject { ["order"] = order.Identifier.Value, ["manual_priority"] = order.ManualPriority };
+            if (!order.Option.IsEmpty) { entry["option"] = order.Option.Value; }
+            if (order.Objective is { } objective)
+            {
+                entry["type"] = objective.GetType().Name;
+                entry["priority"] = JsonUtil.R(objective.Priority, 1);
+            }
+            orders.Add(entry);
+        }
+        json["orders"] = orders;
+
+        var objectives = new JsonArray();
+        foreach (AIObjective objective in manager.Objectives) { objectives.Add(Entities.ObjectiveJson(manager, objective)); }
+        json["objectives"] = objectives;
+
+        // Objectives the manager will add after a delay (the idle ones a second or two after spawning, for example).
+        var delayed = new JsonArray();
+        foreach (AIObjective objective in manager.DelayedObjectives.Keys) { delayed.Add(Entities.ObjectiveJson(manager, objective)); }
+        json["delayed_objectives"] = delayed;
+    }
+
+    // --- batches ------------------------------------------------------------------------------
+
+    private const int DefaultBatchMax = 50;
+    private const int HardBatchMax = 500;
+
+    private const string TargetSchemaProperties = """
+        "id":{"type":"integer","description":"Entity id. Use this or filter."},
+        "filter":{"type":"object","description":"Instead of id: a filter as in world_list, e.g. {\"kind\":\"item\",\"prefab\":\"oxygentank\",\"container\":123}."},
+        "match":{"type":"string","enum":["first","all"],"default":"first","description":"With filter: act on the first match or on every match."},
+        "max":{"type":"integer","minimum":1,"maximum":500,"default":50,"description":"With match=all: refuse, changing nothing, if more entities than this match."}
+        """;
+
+    /// <summary>
+    /// The entities a mutating call acts on: one id, or the matches of a filter.
+    /// </summary>
+    /// <remarks>
+    /// A filter that is too wide would damage a whole submarine in one call (it has thousands of
+    /// items), so "all" is opt-in and capped, and a call over the cap changes nothing.
+    /// </remarks>
+    private static List<Entity> Targets(JsonObject args, out bool batch)
+    {
+        batch = false;
+        JsonObject? filter = Args.Obj(args, "filter");
+        if (Args.Has(args, "id"))
+        {
+            if (filter != null) { throw new ToolException("Pass \"id\" or \"filter\", not both."); }
+            return [Entities.Require(Args.Int(args, "id", 0))];
+        }
+        if (filter == null) { throw new ToolException("Missing target: pass \"id\" or \"filter\"."); }
+
+        List<Entity> found = Entities.Select(filter);
+        if (found.Count == 0) { throw new ToolException("No entity matches the filter " + filter.ToJsonString(JsonUtil.Compact) + "."); }
+
+        string match = Args.Str(args, "match")?.ToLowerInvariant() ?? "first";
+        if (match == "first") { return [found[0]]; }
+        if (match != "all") { throw new ToolException($"Unknown match \"{match}\". Use first or all."); }
+
+        batch = true;
+        int max = Math.Clamp(Args.Int(args, "max", DefaultBatchMax), 1, HardBatchMax);
+        if (found.Count > max)
+        {
+            throw new ToolException($"The filter matches {found.Count} entities, more than max ({max}). Nothing was changed. Narrow the filter, or raise max (at most {HardBatchMax}).");
+        }
+        return found;
+    }
+
     // --- world_set ----------------------------------------------------------------------------
 
     private static JsonObject Set(JsonObject args)
     {
-        Entity entity = Entities.Require(Args.Int(args, "id", 0));
+        List<Entity> targets = Targets(args, out bool batch);
+        if (!batch) { return SetOne(targets[0], args); }
+
+        // Check every target before changing the first, so a batch is not left half done by a missing property.
+        string? componentName = Args.Str(args, "component");
+        string name = Args.RequiredStr(args, "property");
+        foreach (Entity target in targets) { Entities.RequireProperty(Entities.PropertyOwner(target, componentName), name); }
+
+        var changed = new JsonArray();
+        foreach (Entity target in targets)
+        {
+            JsonObject one = SetOne(target, args);
+            if (changed.Count < 50) { changed.Add(new JsonObject { ["id"] = one["id"]!.DeepClone(), ["old"] = one["old"]?.DeepClone(), ["new"] = one["new"]?.DeepClone(), ["sync"] = one["sync"]?.DeepClone() }); }
+        }
+        var result = new JsonObject { ["matched"] = targets.Count, ["property"] = name, ["changed"] = changed };
+        if (targets.Count > changed.Count) { result["note"] = $"All {targets.Count} were changed; the first {changed.Count} are listed."; }
+        return result;
+    }
+
+    private static JsonObject SetOne(Entity entity, JsonObject args)
+    {
         string? component = Args.Str(args, "component");
         string propertyName = Args.RequiredStr(args, "property");
         string value = args["value"] is JsonValue jsonValue
@@ -490,22 +603,37 @@ public static class WorldTools
     private static IEnumerator<ToolResult?> Remove(JsonObject args)
     {
         EntitySpawner spawner = RequireSpawner();
-        Entity entity = Entities.Require(Args.Int(args, "id", 0));
-        if (entity is not (Item or Character))
+        List<Entity> targets = Targets(args, out bool batch);
+        foreach (Entity target in targets)
         {
-            throw new ToolException($"Only items and characters can be removed, entity {entity.ID} is a {Entities.Kind(entity)}.");
+            if (target is not (Item or Character))
+            {
+                throw new ToolException($"Only items and characters can be removed, entity {target.ID} is a {Entities.Kind(target)}.");
+            }
         }
 
-        JsonObject summary = Entities.Summary(entity);
-        spawner.AddEntityToRemoveQueue(entity);
+        var summaries = new JsonArray();
+        foreach (Entity target in targets)
+        {
+            if (summaries.Count < 50) { summaries.Add(Entities.Summary(target)); }
+            spawner.AddEntityToRemoveQueue(target);
+        }
 
         long lastUpdate = MainThread.UpdateCount + 300;
-        while (!entity.Removed)
+        while (targets.Any(t => !t.Removed))
         {
             if (MainThread.UpdateCount > lastUpdate) { throw new ToolException("The game did not remove the entity."); }
             yield return null;
         }
-        yield return new ToolResult(new JsonObject { ["removed"] = summary });
+
+        if (!batch)
+        {
+            yield return new ToolResult(new JsonObject { ["removed"] = summaries[0]!.DeepClone() });
+            yield break;
+        }
+        var result = new JsonObject { ["matched"] = targets.Count, ["removed"] = summaries };
+        if (targets.Count > summaries.Count) { result["note"] = $"All {targets.Count} were removed; the first {summaries.Count} are listed."; }
+        yield return new ToolResult(result);
     }
 
     // --- character_order ----------------------------------------------------------------------
