@@ -8,9 +8,12 @@ changed, built, started and tested without a human clicking through menus.
 > Built exclusively with Barotrauma's official C# Plugin API (`IBarotraumaPlugin`). **No LuaCs
 > required.** Nothing but the mod is installed: the plugin itself is the server.
 
-**Status:** version 0.3.0. Tested on a Linux dedicated server (game 1.15.34.1). The client build
-compiles but has not been run. Not on the Steam Workshop. Version 0.3.0 adds a time scale, so
-scenarios run faster than real time; see [What changed in 0.3.0](#what-changed-in-030).
+**Status:** version 0.4.0. Tested on a Linux dedicated server (game 1.15.34.1); 0.4.0 was also run
+on a Windows dedicated server, started by hand (`tools/barotest.sh` is Linux only). The client build
+compiles but has not been run. Not on the Steam Workshop. Version 0.4.0 adds `events_list`, a look
+at the round's random events and their monsters; see [What changed in 0.4.0](#what-changed-in-040).
+Version 0.3.0 added a time scale, so scenarios run faster than real time; see
+[What changed in 0.3.0](#what-changed-in-030).
 Version 0.2.0 closed the gaps found while writing the first real scenario suite (CrewExpanded);
 see [What changed in 0.2.0](#what-changed-in-020).
 
@@ -19,13 +22,13 @@ control over the running game. It listens on localhost only; see [Safety](#safet
 
 ## What it does
 
-- Hosts `http://127.0.0.1:15702/mcp` while the mod is enabled. 23 tools:
+- Hosts `http://127.0.0.1:15702/mcp` while the mod is enabled. 24 tools:
 
   | Area | Tools |
   | --- | --- |
   | State and world | `game_state`, `world_list`, `world_get`, `world_set`, `world_spawn`, `world_remove`, `character_order`, `console_exec` |
   | Rounds and time | `round_start`, `round_end`, `game_tick`, `wait_until`, `game_time_scale` |
-  | Observation | `events_poll`, `logs_tail` |
+  | Observation | `events_poll`, `logs_tail`, `events_list` |
   | Mods | `mods_list`, `mods_set_enabled`, `mods_reload`, `mods_settings_get`, `mods_settings_set` |
   | Tests | `scenario_run`, `scenario_start`, `scenario_status` |
 
@@ -263,6 +266,20 @@ server it has no effect, because the server never asks.
 - Mod changes made through the tools last until the game exits. They are not written to the
   game's config.
 - There is no screenshot tool.
+
+## What changed in 0.4.0
+
+- New read-only tool `events_list`: the random events the event manager holds for the running
+  round, with totals per spawn type and species, the event manager's intensity and cooldown, and
+  the level's size, difficulty, biome and number of caves, wrecks and ruins. `"detail": true`
+  adds one row per event with the conditions of its event set.
+- Why: a monster event creates its monsters when the round starts and keeps them out of the
+  game's character list until it places them, so `world_list` cannot see them. `events_list`
+  counts them (`monsters_created`, `monsters_placed`).
+- `tests/vanilla_events_list.json` calls it in a mission round.
+- Run on a Windows dedicated server for the first time (mission rounds, vanilla and with a large
+  monster mod). `tools/barotest.sh` still needs Linux; on Windows the server was started by hand
+  with the mod list written to `config_player.xml`.
 
 ## What changed in 0.3.0
 
