@@ -84,6 +84,7 @@ Automated scenarios for [BaroRemote](../BaroRemote/README.md) are in [tests/](te
 
 1. **Load Items / Restock** *(In-Sub Logistics)*: done, version 1.0.0.
 2. **Mine Nearby** *(EVA)*: done, version 1.1.0 ([docs/MINE_NEARBY.md](docs/MINE_NEARBY.md)).
+3. **Clean Stains** *(Maintenance)*: bots clean blood, vomit and other stains off the walls with a sprayer and ethanol, on order and on their own when idle. Planned in [docs/CLEAN_STAINS.md](docs/CLEAN_STAINS.md).
 
 See [docs/PLAN.md](docs/PLAN.md) for the development plan.
 
