@@ -6,7 +6,7 @@
 
 ## What It Does
 
-> **Status:** version 1.1.1 (fixes an error logged at round end on servers after a crew bot was removed). The Load Items takeover and autonomous restocking are tested in singleplayer and on a dedicated server. Mine Nearby is tested in singleplayer and on a dedicated server ([docs/MINE_NEARBY.md](docs/MINE_NEARBY.md)).
+> **Status:** version 1.2.0. The Load Items takeover and autonomous restocking are tested in singleplayer and on a dedicated server. Mine Nearby is tested in singleplayer and on a dedicated server ([docs/MINE_NEARBY.md](docs/MINE_NEARBY.md)). Clean Stains is tested on a dedicated server; checks in the real game are still open ([docs/CLEAN_STAINS.md](docs/CLEAN_STAINS.md)).
 
 ### Load Items, rewritten
 
@@ -104,7 +104,7 @@ Automated scenarios for [BaroRemote](../BaroRemote/README.md) are in [tests/](te
 
 1. **Load Items / Restock** *(In-Sub Logistics)*: done, version 1.0.0.
 2. **Mine Nearby** *(EVA)*: done, version 1.1.0 ([docs/MINE_NEARBY.md](docs/MINE_NEARBY.md)).
-3. **Clean Stains** *(Maintenance)*: bots clean blood, vomit and other stains off the walls with a sprayer and ethanol, on order and on their own when idle. Planned in [docs/CLEAN_STAINS.md](docs/CLEAN_STAINS.md).
+3. **Clean Stains** *(Maintenance)*: bots clean blood, vomit and other stains off the walls with a sprayer and ethanol, on order and on their own when idle. Done, version 1.2.0 ([docs/CLEAN_STAINS.md](docs/CLEAN_STAINS.md)).
 
 See [docs/PLAN.md](docs/PLAN.md) for the development plan.
 
