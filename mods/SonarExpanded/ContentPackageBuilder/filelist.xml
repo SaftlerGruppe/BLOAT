@@ -3,4 +3,5 @@
   <PluginInfo file="%ModDir%/PluginInfo.xml" />
   <Text file="%ModDir%/Content/Texts/English.xml" />
   <ItemExtensions file="%ModDir%/Content/Items/ItemExtensions.xml" />
+  <UpgradeModules file="%ModDir%/Content/Upgrades/UpgradeModules.xml" />
 </ContentPackage>

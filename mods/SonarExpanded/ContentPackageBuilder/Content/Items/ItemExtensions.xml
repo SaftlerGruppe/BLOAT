@@ -13,14 +13,15 @@
       The GuiFrame is draggable (the game's default): like the terminal's interactions panel, it gets the drag
       bar at the top and the settings button for "reset position" / "lock position".
 
-      Default position: the strip under the sonar display, between the chat box and the health bar and above
-      the inventory. The left side of the screen is taken by the terminal's interactions panel and, when one is
-      linked, the status monitor (all vanilla terminal UIs allow overlap, so the game does not move them apart).
-      The strip is free with and without a linked status monitor and with Real Sonar's shifted layout, which
-      is why the panel is wide and low.
+      Default position: the free spot on the left that no other terminal UI uses (user's choice, 2026-12-07):
+      x 0.006-0.21, y 0.505-0.735 of the screen. Above it is the linked status monitor (its side-by-side
+      layout: x 0.1-0.3725, y 0.2-0.5), to its right the interactions panel (x 0.214-0.364, y 0.5-0.68),
+      below it the chat box (from y 0.74). All values are relative, so the spot holds at every resolution.
+      The panel's Enlarge button switches to a big tall view over the status monitor and the interactions
+      panel for a closer look (SonarExpandedConsole.ToggleSize).
     -->
     <SonarExpandedConsole canbeselected="true" allowuioverlap="true">
-      <GuiFrame relativesize="0.36,0.13" anchor="Center" pivot="TopCenter" relativeoffset="0.026,0.25" style="ItemUI" />
+      <GuiFrame relativesize="0.204,0.23" anchor="TopLeft" pivot="TopLeft" relativeoffset="0.006,0.505" style="ItemUI" />
     </SonarExpandedConsole>
   </ItemExtension>
 </ItemExtensions>

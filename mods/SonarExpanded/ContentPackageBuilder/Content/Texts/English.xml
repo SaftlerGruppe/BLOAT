@@ -2,6 +2,31 @@
 <infotexts language="English" nowhitespace="false" translatedname="English">
   <!-- Listening panel -->
   <bloat_sonarexpanded_hydrophones>Hydrophones</bloat_sonarexpanded_hydrophones>
-  <bloat_sonarexpanded_setgain>Set gain</bloat_sonarexpanded_setgain>
-  <bloat_sonarexpanded_save>Save</bloat_sonarexpanded_save>
+  <bloat_sonarexpanded_enlarge>Enlarge</bloat_sonarexpanded_enlarge>
+  <bloat_sonarexpanded_shrink>Shrink</bloat_sonarexpanded_shrink>
+  <bloat_sonarexpanded_ping>Ping</bloat_sonarexpanded_ping>
+  <bloat_sonarexpanded_ping_tooltip>One ping now, circular or directional as the switch is set. Works while the lever is on Manual, once the last ping has faded.</bloat_sonarexpanded_ping_tooltip>
+
+  <!-- Sonar lever on the nav terminal (vanilla: Passive / Active) -->
+  <bloat_sonarexpanded_lever_manual>Manual</bloat_sonarexpanded_lever_manual>
+  <bloat_sonarexpanded_lever_manual_tooltip>The sonar only listens. Ping once with the PING button when you need to; every ping can be heard by creatures.</bloat_sonarexpanded_lever_manual_tooltip>
+  <bloat_sonarexpanded_lever_auto>Auto</bloat_sonarexpanded_lever_auto>
+  <bloat_sonarexpanded_lever_auto_tooltip>The sonar pings by itself every 2 seconds. Creatures can hear every ping, and the pings drown out the hydrophones.</bloat_sonarexpanded_lever_auto_tooltip>
+
+  <!-- Class hint of the contact under the listening beam (waterfall corner) -->
+  <bloat_sonarexpanded_contact_small>Small biologic</bloat_sonarexpanded_contact_small>
+  <bloat_sonarexpanded_contact_medium>Biologic</bloat_sonarexpanded_contact_medium>
+  <bloat_sonarexpanded_contact_large>Large biologic</bloat_sonarexpanded_contact_large>
+  <bloat_sonarexpanded_contact_machine>Machinery</bloat_sonarexpanded_contact_machine>
+
+  <!-- Upgrade (monitors category) -->
+  <upgradename.bloat_sonarexpanded_hydrophones>Hydrophone Sensitivity</upgradename.bloat_sonarexpanded_hydrophones>
+  <upgradedescription.bloat_sonarexpanded_hydrophones>Increases how far the nav terminal's hydrophones can hear. Does not change sonar range or how far creatures hear the submarine.</upgradedescription.bloat_sonarexpanded_hydrophones>
+
+  <!-- Settings: nav terminal keys -->
+  <bloat_sonarexpanded_setting_key_ping>Sonar: ping key</bloat_sonarexpanded_setting_key_ping>
+  <bloat_sonarexpanded_setting_key_directional>Sonar: directional on/off key</bloat_sonarexpanded_setting_key_directional>
+  <bloat_sonarexpanded_setting_key_rotateleft>Sonar: turn bearing left key</bloat_sonarexpanded_setting_key_rotateleft>
+  <bloat_sonarexpanded_setting_key_rotateright>Sonar: turn bearing right key</bloat_sonarexpanded_setting_key_rotateright>
+  <bloat_sonarexpanded_setting_key_tooltip>Key name, e.g. F, U, Left, Right, OemComma or NumPad4. Leave empty for no key. Only works while the nav terminal is open and you are not typing.</bloat_sonarexpanded_setting_key_tooltip>
 </infotexts>

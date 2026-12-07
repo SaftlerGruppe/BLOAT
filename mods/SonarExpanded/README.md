@@ -1,6 +1,6 @@
 # Sonar Expanded
 
-**Status: in development (milestones M1 and M2: extended zoom, 2x directional ping reach and wall memory; the listening panel is still empty). Not playable yet.**
+**Status: in development (milestones M1 to M4: extended zoom, 2x directional ping reach, wall memory, passive hearing with contact smears on the sonar and the listening waterfall; tested in singleplayer). Not playable yet.**
 
 A planned sonar mod for the nav terminal. Passive listening becomes a real tool: hydrophones with a waterfall display,
 noise signatures you name yourself, and walls that stay on screen by dead reckoning. Active sonar stays close to vanilla.

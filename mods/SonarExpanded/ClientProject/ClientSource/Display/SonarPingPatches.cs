@@ -2,7 +2,10 @@ using Barotrauma;
 using Barotrauma.Items.Components;
 using HarmonyLib;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using SonarExpanded.Components;
+using SonarExpanded.Controls;
+using SonarExpanded.Hearing;
 using Voronoi2;
 
 namespace SonarExpanded.Display;
@@ -198,6 +201,9 @@ internal static class SonarPingPatches
             scope.Reach = displayRadius * worldPerPixel;
             console.Memory.ClearSwept(pingSource, prevPingRadius * worldPerPixel, pingRadius * worldPerPixel,
                 scope.Directional, scope.WorldDirection, scope.PingId);
+            // D29: heard contacts the wave passes get a measured range.
+            console.Hearing.AddPingSweep(pingSource, prevPingRadius * worldPerPixel, pingRadius * worldPerPixel,
+                scope.Directional, scope.WorldDirection);
 
             current = scope;
             __state = scope;
@@ -374,11 +380,21 @@ internal static class SonarPingPatches
                 }
             }
 
-            // Draw the remembered walls with vanilla's blip drawing, under the screen overlay.
+            // Draw the remembered walls and the hydrophone contacts (M3) with vanilla's blip drawing, under the
+            // screen overlay.
             List<SonarBlip> blips = __instance.sonarBlips;
             __state.MemoryStart = blips.Count;
             console.Memory.AppendForDrawing(blips, SonarDisplay.DamageFadeFactor(__instance.Item));
+            HearingOverlay.AppendBlips(console, __instance, blips);
             __state.MemoryCount = blips.Count - __state.MemoryStart;
+        }
+
+        private static void Postfix(Sonar __instance, SpriteBatch spriteBatch, Rectangle rect)
+        {
+            SonarExpandedConsole? console = SonarDisplay.GetConsole(__instance);
+            if (console == null) { return; }
+            SonarControls.DrawRing(spriteBatch, __instance, console, rect);
+            HearingOverlay.Draw(spriteBatch, console, __instance);
         }
 
         private static void Finalizer(Sonar __instance, State __state)

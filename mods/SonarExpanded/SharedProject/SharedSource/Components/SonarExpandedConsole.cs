@@ -13,10 +13,17 @@ namespace SonarExpanded.Components;
 /// </remarks>
 public partial class SonarExpandedConsole : ItemComponent
 {
+    /// <summary>A single ping waiting to run on this terminal's sonar (M5, see <see cref="Pinging.SinglePing"/>).</summary>
+    internal Pinging.PendingPing? PendingPing;
+
+    /// <summary>When the last single ping was queued here (Timing.TotalTime), for the cooldown.</summary>
+    internal double LastPingTime = double.NegativeInfinity;
+
     public SonarExpandedConsole(Item item, ContentXElement element) : base(item, element)
     {
         // Updated every frame, also while nobody looks at the terminal, so the wall memory can follow the sub.
         IsActive = true;
+        Naming.Familiarity.Register(this);
         InitProjSpecific(element);
     }
 
@@ -24,8 +31,21 @@ public partial class SonarExpandedConsole : ItemComponent
 
     public override void Update(float deltaTime, Camera cam)
     {
+        // M6: counts how long creatures stay in sonar range and which ones the crew kills (once a second, server or
+        // singleplayer only).
+        Naming.Familiarity.Update();
         UpdateProjSpecific(deltaTime);
     }
 
     partial void UpdateProjSpecific(float deltaTime);
+
+    // Public because the publicized reference assemblies expose the protected base member as public.
+    public override void RemoveComponentSpecific()
+    {
+        base.RemoveComponentSpecific();
+        Naming.Familiarity.Unregister(this);
+        RemoveProjSpecific();
+    }
+
+    partial void RemoveProjSpecific();
 }
