@@ -208,7 +208,7 @@ Principles:
     **Built 2026-12-07.** The ping patch passes vanilla's wave front radii (world units) to
     `HearingModel.AddPingSweep`; a heard contact inside the band and sector, with no rock cells on its ray, not in a
     hull and not `HideInSonar`, gets `RangeFixTime`/`FixedRange`. Uncertainty and range estimate are then blended
-    from the fix (uncertainty 0.03) back to the passive guess (`RangeFixRecovery`). Not tested in game yet.
+    from the fix (uncertainty 0.03) back to the passive guess (`RangeFixRecovery`). Works in game (user, Windows, singleplayer, 2026-12-07).
     Same day (user): the corner text no longer shows a range, only bearing and class (D5).
 
 Kept from the earlier captain-ping plan: creature loudness stays vanilla (zoom clamped to at least 1 during
@@ -235,7 +235,7 @@ the 2x directional reach only affects what we display.
   - Storage and sync: campaign save/load hooks (`bloat_sonarexpanded_familiarity` element); the server broadcasts
     the book as text at most every 5 s when it changed, after a load, and to each client that joins
     (`PluginClientJoinedRoundDelegate`).
-  - Not tested in game yet.
+  - Tested 2026-12-07 (user, Windows, singleplayer): works. Multiplayer not tested yet.
 
 ### 3.7 Upgrade
 - `UpgradeModules` XML with an upgrade that changes no vanilla property; our code reads
@@ -282,9 +282,9 @@ Real Sonar**, and with LuaCs disabled.
 | M1 | Display: extended zoom 0.5, circular cap, 2x directional reach (display only). **Code done 2026-12-07**, builds for all platforms; works in game (Windows, singleplayer, with and without Real Sonar); multiplayer test pending. See the M1/M2 notes below | Zoom 0.5 works in MP without desync; creatures still react as in vanilla |
 | M2 | Wall memory with dead reckoning and drift by skill. **Code done 2026-12-07** together with M1. In game (Windows, singleplayer, with and without Real Sonar) M1 and the active-ping memory work; walls lit by passive noise were added to the memory afterwards and work too (tested 2026-12-07, also the new panel position under the sonar) | Outlines persist/drift as in the mockups; a ping corrects them |
 | M3 | Hearing core: event capture, synthetic far calls, propagation, rock check, self-noise, biome floor; contact smears and edge ticks; debug overlay. **Code done 2026-12-07** together with M4, builds for all platforms; works in game after a retune (Windows, singleplayer: mudraptor swarms and spinelings are heard before they attack); multiplayer and the < 1 ms budget not checked yet. See the M3/M4 notes below | Contacts match the design rules in test levels; < 1 ms/frame budget |
-| M4 | Waterfall: fingerprints, renderer, beam on the ring in passive, Set gain, ping scramble, skill blur. **Code done 2026-12-07** with M3; looks good in game (Windows, singleplayer). **Re-pass started 2026-12-07** (D33): even with a trained eye, telling creatures apart on it was nearly impossible. First trial built, not tested in game yet; see the waterfall notes below | Waterfall looks like the mockups for real creatures |
-| M5 | Controls overhaul (3.5): single PING button and hotkey next to the auto-ping lever, ring always usable, one bearing for pinging and the waterfall, Ctrl + click to point, rotate keys, bearing readout, server broadcast; range fix and regrowth (D29). Agreed 2026-12-07 (Q9). **Controls code done 2026-12-07** (points 1–9), builds for all platforms; not tested in game yet. Range fix and regrowth (point 10) built 2026-12-07, not tested in game yet. See the M5 notes below | Ping works in SP/MP; Real Sonar's effects still fire once per ping; the bearing can be set in both ping shapes |
-| M6 | Signatures: ~~naming, Save, suggestions~~ automatic recognition by familiarity (D37, 2026-12-07), campaign storage and sync, English texts. **Code done 2026-12-07**, builds for all six targets; not tested in game yet. See 3.6 | Names survive save/load in SP and MP |
+| M4 | Waterfall: fingerprints, renderer, beam on the ring in passive, Set gain, ping scramble, skill blur. **Code done 2026-12-07** with M3; looks good in game (Windows, singleplayer). **Re-pass started 2026-12-07** (D33): even with a trained eye, telling creatures apart on it was nearly impossible. First trial built; works in game (Windows, singleplayer, 2026-12-07); see the waterfall notes below | Waterfall looks like the mockups for real creatures |
+| M5 | Controls overhaul (3.5): single PING button and hotkey next to the auto-ping lever, ring always usable, one bearing for pinging and the waterfall, Ctrl + click to point, rotate keys, bearing readout, server broadcast; range fix and regrowth (D29). Agreed 2026-12-07 (Q9). **Controls code done 2026-12-07** (points 1–9), builds for all platforms. Range fix and regrowth (point 10) built 2026-12-07. All of it works in game (Windows, singleplayer, 2026-12-07); multiplayer not tested yet. See the M5 notes below | Ping works in SP/MP; Real Sonar's effects still fire once per ping; the bearing can be set in both ping shapes |
+| M6 | Signatures: ~~naming, Save, suggestions~~ automatic recognition by familiarity (D37, 2026-12-07), campaign storage and sync, English texts. **Code done 2026-12-07**, builds for all six targets; works in game (Windows, singleplayer, 2026-12-07); multiplayer not tested yet. See 3.6 | Names survive save/load in SP and MP |
 | M7 | Upgrade module. **Code done 2026-12-07**, builds for all six targets; not tested in game yet. See 3.7. AI gunners pre-aiming on heard contacts were dropped 2026-12-07 (user): that belongs to a crew mod such as Expanded Crew | Upgrade scales hearing only |
 | M8 | Balance pass, README, Workshop page, Release builds for Windows/Linux/macOS | Ready to publish |
 
@@ -563,7 +563,7 @@ Own noise band (D36, 2026-12-07; `Hearing/NoiseRing.cs`):
 - Game facts (source checked 2026-12-07): creatures hear at `dist <= SoundRange * Hearing`, or `Hearing / 2`
   without line of sight (`EnemyAIController.CanPerceive`); hull AI targets lose 1000 sound range per second; a ping
   raises the sonar's sound range with its wave (`Range * State / zoom`) and it fades over `FadeOutTime` (5 s on Real
-  Sonar's terminals). Not tested in game yet.
+  Sonar's terminals). The orange band works in game (user, Windows, singleplayer, 2026-12-07).
 
 ## 6. Questions
 
