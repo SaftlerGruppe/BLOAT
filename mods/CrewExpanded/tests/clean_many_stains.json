@@ -1,0 +1,217 @@
+{
+  "name": "CrewExpanded Clean Stains C4: many stains, two bots clean them all without errors",
+  "description": "Load test: ten blood stains in the crew quarters and ten vomit stains in the command room (vanilla keeps at most ten per room), two ordered assistants with a sprayer each and plenty of ethanol. After five minutes no stain may be left, and any exception in the stain registry, the claims or the cleaning would be logged as an error and fail the scenario. Overlapping stains are cleared together, so the 'cleaned' lines are not counted. The simulated and real run times in the result show the cost. Fails without the mod's code: nothing is cleaned.",
+  "setup": {
+    "mods": [
+      "CrewExpanded"
+    ],
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Dugong",
+      "level_seed": "baroremote",
+      "bots": 0,
+      "difficulty": 0
+    },
+    "refs": {
+      "crew": {
+        "kind": "hull",
+        "name": "crew"
+      },
+      "command": {
+        "kind": "hull",
+        "name": "command"
+      },
+      "cabinet": {
+        "kind": "item",
+        "prefab": "mediumsteelcabinet"
+      },
+      "supplies": {
+        "kind": "item",
+        "prefab": "suppliescabinet"
+      }
+    }
+  },
+  "steps": [
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "enablecheats"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_crewexpanded_cleantrace on"
+      }
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "character",
+        "prefab": "human",
+        "job": "assistant",
+        "name": "Ada"
+      },
+      "ref": "ada"
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "character",
+        "prefab": "human",
+        "job": "assistant",
+        "name": "Bob"
+      },
+      "ref": "bob"
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "sprayer",
+        "inventory": "$cabinet"
+      }
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "sprayer",
+        "inventory": "$cabinet"
+      }
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "ethanol",
+        "inventory": "$supplies"
+      }
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "ethanol",
+        "inventory": "$supplies"
+      }
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "ethanol",
+        "inventory": "$supplies"
+      }
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "ethanol",
+        "inventory": "$supplies"
+      }
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "steel",
+        "hull": "$crew"
+      }
+    },
+    {
+      "tick": 1
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_crewexpanded_spawnstains blood 10 steel"
+      }
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "steel",
+        "hull": "$command"
+      }
+    },
+    {
+      "tick": 1
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_crewexpanded_spawnstains vomitsplatter 10 steel"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_crewexpanded_stains"
+      }
+    },
+    {
+      "wait_until": {
+        "log": "count=20, cleanable=20."
+      },
+      "timeout": 5
+    },
+    {
+      "call": "character_order",
+      "args": {
+        "character": "$ada",
+        "action": "order",
+        "order": "bloat_crewexpanded_cleanstains"
+      }
+    },
+    {
+      "call": "character_order",
+      "args": {
+        "character": "$bob",
+        "action": "order",
+        "order": "bloat_crewexpanded_cleanstains"
+      }
+    },
+    {
+      "wait_until": {
+        "all": [
+          {
+            "log": "Ada: cleaned "
+          },
+          {
+            "log": "Bob: cleaned "
+          }
+        ]
+      },
+      "timeout": 240
+    },
+    {
+      "comment": "Neighbouring stains overlap and spraying one clears the others too, so count what is left, not the 'cleaned' lines.",
+      "tick": 300
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_crewexpanded_stains"
+      }
+    },
+    {
+      "wait_until": {
+        "log": "count=0, cleanable=0."
+      },
+      "timeout": 5
+    }
+  ],
+  "assert": [
+    {
+      "log": "Ada: cleaned ",
+      "min": 1
+    },
+    {
+      "log": "Bob: cleaned ",
+      "min": 1
+    }
+  ]
+}
