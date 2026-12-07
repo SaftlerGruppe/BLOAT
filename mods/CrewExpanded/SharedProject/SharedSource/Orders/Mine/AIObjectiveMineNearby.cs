@@ -152,6 +152,9 @@ public sealed class AIObjectiveMineNearby : AIObjective, IWatchedOrder
     /// <summary>Like vanilla's looping orders it never completes on its own; it stays until dismissed.</summary>
     public override bool CanBeCompleted => !Abandon;
 
+    /// <summary>Lets <see cref="Act"/> check the trip's turn-back rules while a harvest runs (see the top of Act).</summary>
+    protected override bool ConcurrentObjectives => true;
+
     protected override bool CheckObjectiveState() => false;
 
     protected override void Act(float deltaTime)
@@ -169,6 +172,16 @@ public sealed class AIObjectiveMineNearby : AIObjective, IWatchedOrder
         if (suitUp != null && !SubObjectives.Contains(suitUp)) { suitUp = null; }
         haul.RemoveAll(item => item.Removed || !character.HasItem(item));
         if (FetchedCutter is { Removed: true }) { FetchedCutter = null; }
+
+        // Vanilla only calls Act while no step runs, unless ConcurrentObjectives is set (AIObjective.TryComplete). It is
+        // set so that a trip can turn back in the middle of a harvest (a long swim, a 45 s cut). Nothing else runs
+        // alongside a step: everything below still assumes the bot has nothing else to do, so at most one step ever
+        // runs and vanilla's concurrent handling of sub-objectives changes nothing else.
+        if (SubObjectives.Any())
+        {
+            if (State == MiningState.Trip && TurnBackReason(home, IsOutside()) is TurnBack reason) { StartReturn(reason); }
+            return;
+        }
 
         switch (State)
         {
