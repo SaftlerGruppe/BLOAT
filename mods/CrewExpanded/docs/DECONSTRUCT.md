@@ -51,6 +51,10 @@ So "same behaviour" means order only. Idle deconstructing would be a new feature
 - Input 3 slots, output 5 slots. Output is spawned into the output container (combining stacks), then pushed into
   **linked containers** if the deconstructor is linked to any (`PutItemsToLinkedContainer`). When the output is full,
   items are **dropped on the floor** (`tryPutInOutputSlots`).
+- **Linked to a fabricator:** many subs link the deconstructor to the fabricator. `PutItemsToLinkedContainer` skips
+  fabricators on purpose, and the fabricator counts a linked deconstructor's **output** as available ingredients
+  (`Fabricator.RefreshAvailableIngredients`). So in that setup the output is meant to stay where it is: it's the
+  fabricator's material store.
 - Output items inherit `StolenDuringRound`, `AllowStealing`, `SpawnedInNonPlayerOutpostOrSubmarine` from the input, so
   legality carries over. Bots only touch items vanilla lets them (`Item.Illegitimate`, `AIObjectiveCleanupItems.IsValidTarget`).
 - The genetic research station is also a `Deconstructor` (tag `geneticresearchstation`); vanilla bots never use it, and
@@ -95,6 +99,9 @@ one step, in this order:
 1. **Empty the output** of a deconstructor the bot may use (own sub or friendly connected outpost) when it holds
    anything that isn't being worked on by another bot (claims per item): deliver each item with `AIObjectiveDeliver` to
    `Destinations.FindStorage`. Output first, so the five slots never fill up and spill.
+   **A deconstructor linked to a fabricator** (2.2) keeps its output: bots only take items out when the output can't
+   take what the next deconstruction yields (so nothing spills), and then only as much as needed, the least useful
+   for fabrication first (most of a stack the fabricator has plenty of).
 2. **Feed a deconstructor:** the nearest marked item that's a valid target (vanilla's rules, 2.1), into the nearest
    deconstructor with room, as vanilla does (`AIObjectiveMoveItem`, start it). At an outpost, set
    `RelocateOutputToMainSub` as vanilla does.
@@ -121,6 +128,8 @@ vanilla's *Cleanup Items*.
 2. **One bot per output item and per input item** (claims), and never two bots feeding the same input slot.
 3. **Output before input**: a deconstructor never gets fed while its output can't take more.
 4. **Never the research station** or other deconstructors vanilla bots don't use.
+5. **Never starve a linked fabricator**: the output of a deconstructor linked to a fabricator stays, except to prevent
+   spilling (4.2).
 
 ---
 
@@ -134,6 +143,8 @@ features before it.
 - ☐ The output ends up in storage in the sub; the output slots are empty when the bot is done.
 - ☐ More than five outputs in a row: nothing is dropped on the floor.
 - ☐ A deconstructor linked to a cabinet: vanilla fills the cabinet, the bot only takes what's left.
+- ☐ A deconstructor linked to the fabricator: the output stays (the fabricator can use it) until it would spill; then
+  only enough is stored to make room.
 - ☐ Two ordered bots: no item handled twice, no collisions at the deconstructor.
 
 **X2 — Outposts and hardening**
