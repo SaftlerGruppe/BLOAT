@@ -56,6 +56,7 @@ tools/barotest.sh --mod CrewExpanded ../CrewExpanded/tests/*.json
 | `mine_three_bots_spread.json` | Three bots, three plants: each collects, none gives up on a shared target |
 | `mine_death_releases_claim.json` | A bot killed outside leaves no claim: another bot picks the same single plant |
 | `mine_minerals_cut_far_from_players.json` | Minerals with no player nearby: `FullPhysics` keeps the cutting bot out of simple physics, the mineral comes loose and is collected |
+| `mine_minerals_wall_standoff.json` | Minerals: a mineral sunk 40 px into the wall, every bot in full physics; the bot cuts it from a stand-off, never fires with the muzzle in the rock, and frees it within 30 s of the first shot |
 | `mine_minerals_welding_fuel_swapped.json` | Minerals: welding fuel comes out of the cutter and an oxygen tank goes in before the first shot |
 | `mine_all_without_cutter_picks_plants.json` | All, with no plasma cutter aboard: plants only, no cutter fired, no mineral carried |
 

@@ -226,6 +226,8 @@ public sealed class AIObjectiveHarvest : AIObjective
                 }
                 if (distance > LeaveCloseInDistance)
                 {
+                    // The swim's pathing doesn't expect a tool in hand.
+                    StowCutter();
                     SetPhase(Phase.Swim);
                     break;
                 }
