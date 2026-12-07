@@ -1,0 +1,30 @@
+{
+  "name": "CrewExpanded: a Mine Nearby bot dying outside leaves no claim behind",
+  "description": "MINE_NEARBY.md M8. One test plant. Bot Alfa is ordered first and claims it; as soon as it is outside it is killed (vanilla kill command, hence the fixed names). Then bot Bravo is ordered: it must go out and collect a plant. If Alfa's claim had stayed, Bravo would find nothing it may take and stay in. Assumes no natural plant is in range of the level seed (checked by the scenario: resources lists exactly the spawned one).",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 0, "difficulty": 0, "lock_sub": true },
+    "spawns": [
+      { "ref": "alfa", "kind": "character", "prefab": "human", "job": "assistant", "name": "Alfa" },
+      { "ref": "bravo", "kind": "character", "prefab": "human", "job": "assistant", "name": "Bravo" }
+    ]
+  },
+  "steps": [
+    { "call": "console_exec", "args": { "command": "enablecheats" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_minetrace on" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_spawnresources plants 1" } },
+    { "tick": 1 },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_resources plants" } },
+    { "wait_until": { "log": "1 resource(s) within" }, "timeout": 2 },
+    { "call": "character_order", "args": { "character": "$alfa", "action": "order", "order": "bloat_crewexpanded_minenearby", "option": "plants" } },
+    { "wait_until": { "log": "Alfa: budget for" }, "timeout": 180 },
+    { "wait_until": { "property": "Hull", "of": { "id": "$alfa" }, "value": 0 }, "timeout": 60 },
+    { "call": "console_exec", "args": { "command": "kill Alfa" } },
+    { "wait_until": { "property": "IsDead", "of": { "id": "$alfa" }, "value": true }, "timeout": 5 },
+    { "call": "character_order", "args": { "character": "$bravo", "action": "order", "order": "bloat_crewexpanded_minenearby", "option": "plants" } },
+    { "wait_until": { "exists": { "kind": "item", "tag": "plant", "container": "$bravo" } }, "timeout": 300 }
+  ],
+  "assert": [
+    { "exists": { "kind": "item", "tag": "plant", "container": "$alfa" }, "max": 0 }
+  ]
+}

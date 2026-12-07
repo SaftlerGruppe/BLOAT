@@ -60,7 +60,13 @@ public partial class Plugin : IBarotraumaPlugin
     {
         // Autonomous entry (the bot gave itself the order) on a bot that may never restock, e.g. an outpost NPC or a
         // pirate: abandoned right away, so vanilla doesn't add it at all. Never null, or vanilla would build its own.
-        bool neverRuns = order.OrderGiver == character && !character.IsOnPlayerTeam;
+        // Only when the team is already known: vanilla's spawn command (and BaroRemote's world_spawn) set it after
+        // Character.Create, which builds the autonomous objectives while the team is still None. Such a bot keeps the
+        // entry, and AutonomousRestock.MayRestock checks the team at runtime. Outpost NPCs and mission humans
+        // (pirates) get their team in CharacterInfo before they are created, so they still never get the entry.
+        bool neverRuns = order.OrderGiver == character
+            && character.TeamID != CharacterTeamType.None
+            && !character.IsOnPlayerTeam;
         return new AIObjectiveRestock(character, objectiveManager, order.Option, order.TargetEntity as Item, priorityModifier, neverRuns);
     }
 

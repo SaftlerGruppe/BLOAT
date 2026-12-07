@@ -34,24 +34,76 @@ tools/barotest.sh --mod CrewExpanded ../CrewExpanded/tests/*.json
 | `clean_idle_keeps_ethanol_reserve.json` | Clean Stains C3, rule 7: idle bots leave the ethanol reserve alone; the order doesn't |
 | `clean_many_stains.json` | Clean Stains C4: twenty stains in two rooms, two bots clean each exactly once without errors |
 | `clean_round_end_mid_cleaning.json` | Clean Stains C4: the round ends while a bot sprays, the plugin reloads, cleaning works in the next round |
+| `loaditems_batteries_charges_cell.json` | Load Items (battery cells): an empty cell goes into a sub battery, through our `AIObjectiveRestock` |
+| `loaditems_ammo_replaces_empty_box.json` | Load Items (turret ammo): a spare box replaces an empty one in a coilgun loader |
+| `loaditems_all_option.json` | Load Items (all, our fourth option): one order restocks a tank and a cell |
+| `loaditems_two_bots_one_refiller.json` | Two bots with Load Items and one free shelf slot: never both on it |
+| `restock_gear_suit_tank.json` | Gear restock: a stored suit's 10 % tank is swapped for one of at least 62.5 %, the old one stored |
+| `restock_gear_device_threshold.json` | Gear restock with the 25 % threshold: 20 % cell swapped, 30 % cell and a carried device's cell left alone |
+| `restock_gear_no_supply_idles.json` | Gear restock with no charged spare: the low device is left alone |
+| `known_failing/restock_gear_locker_left_alone.json` | Gear restock: a suit in a working diving suit locker is left alone, one in a cabinet isn't |
+| `restock_setting_autonomous_toggle.json` | `AutonomousEnabled` off stops idle restocking within seconds; on restores it |
+| `known_failing/restock_setting_preferred_jobs.json` | `AutonomousJobs`: the assistant restocks; a mechanic only while the assistant is knocked out |
+| `known_failing/restock_setting_no_fallback.json` | `AutonomousFallback` off: a mechanic alone never restocks until `AutonomousJobs` names it |
+| `known_failing/restock_idle_skips_npc_team.json` | A bot on a non-player team never restocks on its own; one on the crew, spawned the same way, does |
+| `mine_plants_full_trip.json` | Mine Nearby (plants): out, several plants in one trip, back in, haul stored; no safety turn-back |
+| `mine_turnback_low_tank.json` | Turn-back rule: the suit's tank drops below the return floor outside |
+| `mine_turnback_health.json` | Turn-back rule: a hurt bot stays in; hurt outside, it turns back |
+| `mine_turnback_time_limit.json` | Turn-back rule: `MiningMaxTripTime` 60 s, counted from leaving the sub, during a harvest |
+| `mine_turnback_sub_moving.json` | Turn-back rule: the sub starts moving during the first harvest |
+| `known_failing/mine_turnback_enemy.json` | Turn-back rule: a crawler comes close outside |
+| `mine_low_spare_tank_stays_inside.json` | Every tank aboard low: the bot stays in and the trace says why |
+| `mine_three_bots_spread.json` | Three bots, three plants: each collects, none gives up on a shared target |
+| `mine_death_releases_claim.json` | A bot killed outside leaves no claim: another bot picks the same single plant |
+| `mine_minerals_cut_far_from_players.json` | Minerals with no player nearby: `FullPhysics` keeps the cutting bot out of simple physics, the mineral comes loose and is collected |
+| `mine_minerals_welding_fuel_swapped.json` | Minerals: welding fuel comes out of the cutter and an oxygen tank goes in before the first shot |
+| `mine_all_without_cutter_picks_plants.json` | All, with no plasma cutter aboard: plants only, no cutter fired, no mineral carried |
+
+## Known failing
+
+`known_failing/` holds scenarios that fail for a reason not fixed yet; `tests/*.json` leaves them out. Run them
+explicitly to work on them.
+
+- **Idle restocking by bots spawned mid-round** (`restock_setting_preferred_jobs`, `restock_setting_no_fallback`,
+  `restock_idle_skips_npc_team`). These need named bots (vanilla's `giveaffliction` and `heal` find characters by
+  name), so they spawn them with `world_spawn`, like vanilla's `spawn` command. Such a bot now gets the restock entry
+  (the fix in `Plugin.CreateRestockObjective`: its team is set only after it is created), but it still never
+  restocks: the target list stays empty where a round bot in the same setup restocks
+  (`restock_idle_refills_oxygen_tank`, `restock_setting_autonomous_toggle`). `HomeSub` and the round-start hook were
+  ruled out. Only bots added mid-round by a console or BaroRemote spawn are affected as far as known; campaign hires
+  and round-start crews restock.
+- **A suit in a working diving suit locker** (`restock_gear_locker_left_alone`). The scenario first checks that the
+  locker really refills the suit's tank (it rises, slowly: about 0.3 points in 30 s in this sandbox), then orders Load
+  Items. The bot still swaps that tank. The rule's check, vanilla's `ConditionIncreasedRecently`, apparently doesn't
+  catch a refill that slow. A mod question, not a test one: needs a decision on how "being refilled" is detected.
+- **Enemy nearby** (`mine_turnback_enemy`). A crawler spawned with `world_spawn` a few metres from the mining bot,
+  alive, is never reported by `MiningSafety.FindEnemy`: the trip ends normally. A probe shows why: the crawler has
+  `Enabled` false and `InDetectable` true. The game disables monsters that are far from every player, and the test
+  server has no players, so `FindEnemy` (rightly) skips it. This needs a client in the round; the hand test in
+  singleplayer passed.
 
 ## Things to know
 
-- **Cheat commands with an item** (`bloat_crewexpanded_storage`) take an item identifier instead of an id: a scenario
-  can't put a `$ref` into a command line (BaroRemote only replaces whole values). The newest item of that kind is used.
+- **Cheat commands with an item** (`bloat_crewexpanded_storage`) take an item identifier, not an id; the newest item
+  of that kind is used. BaroRemote 0.2.0 can put a ref into a command line (`${name}`), but that gives an entity id.
+- **Vanilla commands find characters by name** (`giveaffliction`, `heal`, `kill`), so scenarios that use them spawn
+  their bots with `world_spawn` (`prefab: "human"`, `job`, `name`) instead of using the round's bots.
+- **Spawns run before refs** in `setup`. A spawn that goes into a container found by `refs` belongs in `steps`.
 - **Mine Nearby needs a still sub.** A sandbox sub without a crew at the helm drifts, and the order waits for the sub
-  to stop; the scenarios lock it in place with the vanilla `locky` and `lockx` cheats right after the round starts.
-- **Test minerals didn't come loose on a server.** In one round, two minerals placed by
-  `bloat_crewexpanded_spawnresources` on a dedicated server stayed attached through 45 s of cutting each (natural
-  minerals are cut fine, see docs/MINE_NEARBY.md M9); not investigated further. The haul scenarios therefore use plants;
-  the cutter scenario only needs the cutter fetched.
+  to stop. New scenarios use `"lock_sub": true` in `round`; older ones still lock it with the vanilla `locky` and
+  `lockx` cheats as their first steps, which does the same.
+- **Minerals need full physics.** With no client connected, vanilla's `AICharacter.Update` puts every bot into simple
+  physics (the distance to the closest player is `float.MaxValue`), which disables its limbs. Since 1.2.1 the order
+  keeps a cutting bot in full physics (`FullPhysics`), so mineral scenarios work headless; before that the cutter fired
+  but never cut anything (`mine_minerals_cut_far_from_players`).
 - **Restocking needs room and a stored spare.** The Dugong's oxygen tank shelves start full, and restocking only
   targets refillers with a free slot, so the restock scenarios take one full tank out first. The empty tank goes into a
   cabinet: a loose one may be stored by vanilla's Cleanup Items, and the scenario would pass without our code.
 - **Objective names:** an objective made from an order, including an idle entry, is renamed by vanilla to the order's
   identifier (`AIObjectiveManager.CreateObjective`), and BaroRemote's `Objective` shows that name. So a bot restocking
   on its own shows `loaditems`, not `bloat_crewexpanded_restock`.
-- **Errors at teardown aren't counted.** To check what happens at round end, end the round as a step (`round_end`).
+- **Errors at teardown are counted** (BaroRemote 0.2.0): an error while the round ends fails the scenario. Ending the
+  round as a step (`round_end`) still helps to check the log right after it.
 - **Entity ids are reused.** A removed item's id can go to the next spawned one; always use the `ref` a step returns.
 - **Stains aren't entities.** BaroRemote can't list or assert on them; the Clean Stains scenarios check the trace
   (`bloat_crewexpanded_cleantrace on`) and the count line of `bloat_crewexpanded_stains` (`count=N, cleanable=N.`, with

@@ -1,0 +1,31 @@
+{
+  "name": "CrewExpanded: Mine Nearby takes welding fuel out of the plasma cutter and loads oxygen before cutting",
+  "description": "MINE_NEARBY.md M7, rule 5 (welding fuel must never stay in the cutter: it explodes). Every plasma cutter aboard is removed and one is spawned into a cabinet with a welding fuel tank in it; minerals are placed outside. A mechanic ordered to mine minerals must fetch that cutter, take the fuel tank out and load an oxygen tank before it starts cutting: the fuel tank leaves the cutter, an oxygen tank is in it, and the first 'cutter firing' trace comes only after that.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "jobs": ["mechanic"], "lock_sub": true, "difficulty": 0 },
+    "refs": {
+      "cabinet": { "kind": "item", "prefab": "mediumsteelcabinet" }
+    }
+  },
+  "steps": [
+    { "call": "console_exec", "args": { "command": "enablecheats" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_minetrace on" } },
+    { "call": "world_remove", "args": { "filter": { "kind": "item", "prefab": "plasmacutter" }, "match": "all" } },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "plasmacutter", "inventory": "$cabinet" }, "ref": "cutter" },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "weldingfueltank", "inventory": "$cutter" }, "ref": "fuel" },
+    { "wait_until": { "property": "Container", "of": { "id": "$fuel" }, "value": "$cutter" }, "timeout": 2 },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_spawnresources minerals 3" } },
+    { "call": "character_order", "args": { "character": "$crew1", "action": "order", "order": "bloat_crewexpanded_minenearby", "option": "minerals" } },
+    { "wait_until": { "all": [
+      { "property": "Container", "of": { "id": "$fuel" }, "op": "ne", "value": "$cutter" },
+      { "exists": { "kind": "item", "prefab": "oxygentank", "container": "$cutter" } }
+    ] }, "timeout": 180 },
+    { "wait_until": { "log": "cutter firing", "max": 0 }, "timeout": 1 },
+    { "wait_until": { "log": "cutter firing" }, "timeout": 300 }
+  ],
+  "assert": [
+    { "property": "Container", "of": { "id": "$fuel" }, "op": "ne", "value": "$cutter" },
+    { "exists": { "kind": "item", "prefab": "weldingfueltank", "container": "$cutter" }, "max": 0 }
+  ]
+}

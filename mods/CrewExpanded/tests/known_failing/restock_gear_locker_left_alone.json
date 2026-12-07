@@ -1,0 +1,29 @@
+{
+  "name": "CrewExpanded: Load Items leaves a suit in a working diving suit locker alone, but swaps one in a cabinet",
+  "description": "Plan M2, 'suits in a working diving suit locker are left alone; a suit in a cabinet gets a tank'. The tank of a suit in one of the Dugong's powered diving suit lockers is set to 10 % (Condition 20 of 200) (the scenario first checks that the locker really refills it: our rule skips a tank whose condition rose recently, vanilla's ConditionIncreasedRecently), and a suit with a 10 % tank goes into a cabinet as the control. The ordered bot must swap the cabinet suit's tank and, 30 s later, the locker suit must still have its own tank.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 1, "difficulty": 0 },
+    "refs": {
+      "cabinet": { "kind": "item", "prefab": "mediumsteelcabinet" },
+      "locker": { "kind": "item", "prefab": "divingsuitlocker" }
+    }
+  },
+  "steps": [
+    { "call": "world_list", "args": { "kind": "item", "tag": "diving", "container": "$locker" }, "ref": "lockersuit" },
+    { "call": "world_list", "args": { "kind": "item", "tag": "oxygensource", "container": "$lockersuit" }, "ref": "lockertank" },
+    { "call": "world_set", "args": { "id": "$lockertank", "property": "Condition", "value": 20 } },
+    { "comment": "The locker must really be refilling (powered, linked to oxygen), or the rule doesn't apply.", "wait_until": { "property": "ConditionPercentage", "of": { "id": "$lockertank" }, "op": "gt", "value": 10.1 }, "timeout": 30 },
+    { "call": "world_set", "args": { "id": "$lockertank", "property": "Condition", "value": 20 } },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "divingsuit", "inventory": "$cabinet" }, "ref": "suit" },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "oxygentank", "inventory": "$suit", "condition": 10 }, "ref": "low" },
+    { "wait_until": { "property": "Container", "of": { "id": "$low" }, "value": "$suit" }, "timeout": 2 },
+    { "call": "character_order", "args": { "character": "$crew1", "action": "order", "order": "loaditems", "option": "oxygentanks" } },
+    { "wait_until": { "property": "Container", "of": { "id": "$low" }, "op": "ne", "value": "$suit" }, "timeout": 240 },
+    { "tick": 30 }
+  ],
+  "assert": [
+    { "property": "Container", "of": { "id": "$lockertank" }, "value": "$lockersuit" },
+    { "property": "Container", "of": { "id": "$lockersuit" }, "value": "$locker" }
+  ]
+}
