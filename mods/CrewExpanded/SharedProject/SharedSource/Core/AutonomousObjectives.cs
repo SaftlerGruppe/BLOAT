@@ -31,8 +31,9 @@ public static class AutonomousObjectives
         bool any = false;
         foreach (JobPrefab job in JobPrefab.Prefabs)
         {
-            if (added.Any(entry => entry.Job == job)) { continue; }
-            // A job that already restocks on its own (e.g. from another mod's Jobs.xml) keeps its own entry.
+            // Per job and order: several of the mod's orders each add their own entry to the same job.
+            if (added.Any(entry => entry.Job == job && entry.Entry.Identifier == orderIdentifier)) { continue; }
+            // A job that already has the entry (e.g. from another mod's Jobs.xml) keeps its own.
             if (job.AutonomousObjectives.Any(existing => existing.Identifier == orderIdentifier)) { continue; }
 
             var entry = new AutonomousObjective(new XElement("Order",

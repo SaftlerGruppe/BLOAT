@@ -1,19 +1,18 @@
 using Barotrauma;
-using CrewExpanded.Core;
 
-namespace CrewExpanded.Orders.Mine;
+namespace CrewExpanded.Core;
 
 /// <summary>
-/// After a Mine Nearby order is dismissed: puts what the bot collected, and the cutter the order fetched, into storage,
-/// one item at a time (<see cref="MiningWatcher"/> keeps the list).
+/// After one of the mod's orders is dismissed: puts what the order made the bot carry (a haul, a tool it fetched) into
+/// storage, one item at a time (<see cref="OrderWatcher"/> keeps the list).
 /// </summary>
 /// <remarks>
 /// Waits while the bot is outside or in another sub: vanilla's FindSafety brings a bot outside back in once the order is
 /// gone, and nothing is dropped outside. Inside the home sub it ranks below orders and emergencies, above idling.
 /// </remarks>
-public sealed class AIObjectiveMinePutAway : AIObjective
+public sealed class AIObjectivePutAway : AIObjective
 {
-    public override Identifier Identifier { get; set; } = "bloat_crewexpanded_mineputaway".ToIdentifier();
+    public override Identifier Identifier { get; set; } = "bloat_crewexpanded_putaway".ToIdentifier();
 
     /// <summary>Kept while the bot is still outside; it only acts once back in.</summary>
     protected override bool AllowOutsideSubmarine => true;
@@ -23,7 +22,7 @@ public sealed class AIObjectiveMinePutAway : AIObjective
 
     private AIObjectiveDeliver? deliver;
 
-    public AIObjectiveMinePutAway(Character character, AIObjectiveManager objectiveManager)
+    public AIObjectivePutAway(Character character, AIObjectiveManager objectiveManager)
         : base(character, objectiveManager, priorityModifier: 1.0f)
     {
         ObjectiveTracker.Track(objectiveManager, character);
@@ -31,11 +30,11 @@ public sealed class AIObjectiveMinePutAway : AIObjective
         AbandonWhenCannotCompleteSubObjectives = false;
     }
 
-    protected override bool CheckObjectiveState() => MiningWatcher.PendingItems(character).Count == 0;
+    protected override bool CheckObjectiveState() => OrderWatcher.PendingItems(character).Count == 0;
 
     protected override float GetPriority()
     {
-        bool inHome = character.CurrentHull != null && MiningTargets.HomeSub(character) is Submarine home
+        bool inHome = character.CurrentHull != null && ItemQueries.HomeSub(character) is Submarine home
             && character.Submarine is Submarine sub && (sub == home || sub.IsConnectedTo(home));
         Priority = inHome ? ActivePriority : 0.0f;
         return Priority;
@@ -45,7 +44,7 @@ public sealed class AIObjectiveMinePutAway : AIObjective
     {
         if (deliver != null && !SubObjectives.Contains(deliver)) { deliver = null; }
         if (deliver != null || character.AIController is not HumanAIController ai) { return; }
-        if (MiningWatcher.PendingItems(character).FirstOrDefault() is not Item item)
+        if (OrderWatcher.PendingItems(character).FirstOrDefault() is not Item item)
         {
             IsCompleted = true;
             return;
@@ -54,7 +53,7 @@ public sealed class AIObjectiveMinePutAway : AIObjective
         {
             // Nowhere with room: vanilla's put-away is still better than keeping it.
             ai.StoreItem(item);
-            MiningWatcher.Done(character, item);
+            OrderWatcher.Done(character, item);
             return;
         }
         TryAddSubObjective(ref deliver,
@@ -69,7 +68,7 @@ public sealed class AIObjectiveMinePutAway : AIObjective
 
     private void Finish(Item item)
     {
-        MiningWatcher.Done(character, item);
+        OrderWatcher.Done(character, item);
         RemoveSubObjective(ref deliver);
     }
 

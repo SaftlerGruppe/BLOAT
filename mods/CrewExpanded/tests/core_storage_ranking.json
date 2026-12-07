@@ -1,0 +1,41 @@
+{
+  "name": "CrewExpanded core: storage ranking prefers cabinets over crates, crates only as a last resort",
+  "description": "Selkie has one plain cabinet (Command room). A crate is spawned in the Engine room and the bot stands next to it. Asks Destinations.FindStorage (via the bloat_crewexpanded_storage cheat) where a datapad (no preferred containers) and titanite (prefers mineral/storage cabinets) would go: 1) the far cabinet beats the near crate; 2) a player restriction on the cabinet to datapads ranks it 4; 3) with the cabinet restricted to something else, the datapad goes to the crate (rank 0) and the titanite nowhere (it has preferences against crates).",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": { "mode": "sandbox", "submarine": "Selkie", "level_seed": "baroremote", "bots": 1, "difficulty": 0 },
+    "refs": {
+      "engine": { "kind": "hull", "name": "Engine room" },
+      "cabinet": { "kind": "item", "prefab": "mediumsteelcabinet" }
+    }
+  },
+  "steps": [
+    { "call": "console_exec", "args": { "command": "enablecheats" } },
+    { "call": "character_order", "args": { "character": "$crew1", "action": "teleport", "target": "$engine" } },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "metalcrate", "hull": "$engine" }, "ref": "crate" },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "datapad", "hull": "$engine" }, "ref": "pad" },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "titanite", "hull": "$engine" }, "ref": "ore" },
+    { "tick": 1 },
+
+    { "comment": "1) The cabinet in another room beats the crate next to the bot.",
+      "call": "console_exec", "args": { "command": "bloat_crewexpanded_storage datapad" } },
+    { "wait_until": { "log": "): mediumsteelcabinet (", "min": 1 }, "timeout": 5 },
+
+    { "comment": "2) Restricted by a player to datapads: rank 4.",
+      "call": "world_set", "args": { "id": "$cabinet", "component": "ItemContainer", "property": "ContainableRestrictions", "value": "datapad" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_storage datapad" } },
+    { "wait_until": { "log": "rank 4", "min": 1 }, "timeout": 5 },
+
+    { "comment": "3) Cabinet restricted to something else: the crate is the last resort, but not for an item that prefers other storage.",
+      "call": "world_set", "args": { "id": "$cabinet", "component": "ItemContainer", "property": "ContainableRestrictions", "value": "wrench" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_storage datapad" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_storage titanite" } },
+    { "tick": 1 }
+  ],
+  "assert": [
+    { "log": "): metalcrate (", "min": 1 },
+    { "log": "rank 0", "min": 1 },
+    { "log": "): none", "min": 1, "max": 1 },
+    { "log": "): mediumsteelcabinet (", "min": 2, "max": 2 }
+  ]
+}

@@ -132,6 +132,8 @@ Sources: the game source (`FakeFishGames/Barotrauma`, `master` at d0f6921, match
 ```text
 SharedSource/
 ├── Core/                           # existing; reused: AIObjectiveDeliver, Destinations, TargetReservations, ObjectiveTracker
+│   ├── OrderWatcher.cs             # notices dismissed orders (M8; moved from Orders/Mine/MiningWatcher.cs)
+│   └── AIObjectivePutAway.cs       # puts away what a dismissed order left (M8; was AIObjectiveMinePutAway)
 └── Orders/Mine/
     ├── MineOrder.cs                # identifiers, options
     ├── MiningTargets.cs            # finds attached resources in range, filters (piezocrystal, depth, reserved)
@@ -139,8 +141,6 @@ SharedSource/
     ├── AIObjectiveHarvest.cs       # one resource: reach, cut or pick, take
     ├── MiningSafety.cs             # when to turn back (section 5)
     ├── PlasmaCutter.cs             # the cutter and its tank (M7)
-    ├── MiningWatcher.cs            # notices dismissed orders (M8)
-    ├── AIObjectiveMinePutAway.cs   # puts the haul and the cutter away after dismissal (M8)
     ├── FindSafetyPatch.cs          # Harmony postfix (4.3)
     └── MineDebugCommands.cs        # cheat-only test commands
 ```
@@ -315,9 +315,9 @@ had returned the cleared result, so a trip ended after two plants). Then the who
     because another bot claimed the resource doesn't put it on the ignore list.
   - **Interruptions:** when another objective takes over (a fight, FindSafety), the cutter goes back to a pocket and
     steering stops; the harvest carries on afterwards.
-  - **Dismissal:** vanilla gives an order no callback when it's dismissed, so `MiningWatcher` (on the plugin's
+  - **Dismissal:** vanilla gives an order no callback when it's dismissed, so Core's `OrderWatcher` (on the plugin's
     post-update hook, every 0.5 s) checks whether each Mine Nearby order is still among the bot's orders. If not: the
-    harvest and claims are dropped, the cutter is pocketed, and `AIObjectiveMinePutAway` puts the haul and the cutter
+    harvest and claims are dropped, the cutter is pocketed, and `AIObjectivePutAway` puts the haul and the cutter
     (if the order fetched it) into storage once the bot is back inside. If the bot still has another Mine Nearby order,
     that order takes the haul over. Vanilla may clear the put-away objective (`CreateAutonomousObjectives`); the watcher
     adds it back while items are left.
@@ -362,7 +362,8 @@ had returned the cleared result, so a trip ended after two plants). Then the who
 **Test helpers (cheat-only):**
 - `bloat_crewexpanded_resources` lists resources in range.
 - `bloat_crewexpanded_spawnresources [minerals|plants] [count]` attaches test resources to the nearest wall, so tests don't depend on
-  level luck (MQ10).
+  level luck (MQ10). Singleplayer, or a server nobody has joined (automated tests): the attached state
+  isn't synced to clients.
 - `bloat_crewexpanded_minetrace [on|off]` prints the bots' decisions (states, approach phases, picks, give-up and
   turn-back reasons) to the console.
 

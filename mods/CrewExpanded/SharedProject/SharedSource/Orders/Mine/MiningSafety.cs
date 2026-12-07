@@ -119,7 +119,7 @@ public static class MiningSafety
     /// <summary>Straight-line distance to the outside of the home sub, roughly (its centre less half its size).</summary>
     public static float DistanceToSubMeters(Character character, Vector2 position)
     {
-        if (MiningTargets.HomeSub(character) is not Submarine home) { return 0.0f; }
+        if (ItemQueries.HomeSub(character) is not Submarine home) { return 0.0f; }
         float halfSize = Math.Max(home.Borders.Width, home.Borders.Height) / 2.0f;
         return MiningTargets.ToMeters(Math.Max(0.0f, Vector2.Distance(position, home.WorldPosition) - halfSize));
     }
@@ -181,6 +181,17 @@ public static class MiningSafety
         return found;
     }
 
+    private const double PruneIntervalSeconds = 0.5;
+    private static double nextPruneTime;
+
+    /// <summary>The plugin's post-update hook: prunes now and then.</summary>
+    public static void Update()
+    {
+        if (Timing.TotalTime < nextPruneTime) { return; }
+        nextPruneTime = Timing.TotalTime + PruneIntervalSeconds;
+        Prune();
+    }
+
     /// <summary>Forgets per-bot data; also drops dead or removed bots.</summary>
     public static void Prune()
     {
@@ -191,6 +202,7 @@ public static class MiningSafety
 
     public static void Clear()
     {
+        nextPruneTime = 0.0;
         drains.Clear();
         enemyChecks.Clear();
         subEnemyChecks.Clear();

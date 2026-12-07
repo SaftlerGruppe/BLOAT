@@ -82,16 +82,6 @@ public static class MiningTargets
         return true;
     }
 
-    /// <summary>The player sub the search is centred on: the character's team's main sub, else the main sub.</summary>
-    public static Submarine? HomeSub(Character? character)
-    {
-        if (character != null && Submarine.MainSubs.FirstOrDefault(sub => sub?.TeamID == character.TeamID) is Submarine own)
-        {
-            return own;
-        }
-        return Submarine.MainSub;
-    }
-
     public static float ToMeters(float displayUnits) => displayUnits * Physics.DisplayToRealWorldRatio;
 
     /// <summary>

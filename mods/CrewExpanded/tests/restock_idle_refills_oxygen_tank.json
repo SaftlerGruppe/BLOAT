@@ -1,0 +1,23 @@
+{
+  "name": "CrewExpanded: an idle bot carries an empty oxygen tank from a cabinet to a refiller (autonomous restocking)",
+  "description": "Checks the job's autonomous entry (Core AutonomousObjectives) still works: no order is given. One full tank is taken out of an oxygen tank shelf (the Dugong's shelves start full, and restocking only targets refillers with a free slot), and an empty tank is put into a cabinet (a loose one would be stored by vanilla's Cleanup Items instead). The only bot (any job: with no assistant aboard, the fallback setting lets anyone restock) must pick up the idle Load Items objective on its own and carry the tank into that shelf.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 1, "difficulty": 0 },
+    "refs": {
+      "cabinet": { "kind": "item", "prefab": "mediumsteelcabinet" },
+      "shelf": { "kind": "item", "prefab": "oxygentankshelf2" }
+    }
+  },
+  "steps": [
+    { "call": "world_list", "args": { "kind": "item", "prefab": "oxygentank", "container": "$shelf" }, "ref": "full" },
+    { "call": "world_remove", "args": { "id": "$full" } },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "oxygentank", "inventory": "$cabinet", "condition": 0 }, "ref": "tank" },
+    { "comment": "Without an order, Objective names the idle entry's order: loaditems.",
+      "wait_until": { "property": "Objective", "of": { "id": "$crew1" }, "op": "contains", "value": "loaditems" }, "timeout": 120 },
+    { "wait_until": { "property": "Container", "of": { "id": "$tank" }, "value": "$shelf" }, "timeout": 300 }
+  ],
+  "assert": [
+    { "property": "Order", "of": { "id": "$crew1" }, "op": "ne", "value": "loaditems" }
+  ]
+}

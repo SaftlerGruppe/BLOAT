@@ -28,9 +28,10 @@ public partial class Plugin : IBarotraumaPlugin
         // The game deregisters hooks itself when the plugin unloads.
         Services.Hooks.RegisterHook<PluginRoundStartedDelegate>(OnRoundStarted);
         Services.Hooks.RegisterHook<PluginRoundEndedDelegate>(OnRoundEnded);
-        // Notices dismissed Mine Nearby orders, which get no callback from vanilla.
-        Services.Hooks.RegisterHook<PluginOnPostUpdateDelegate>(MiningWatcher.Update);
+        // Notices dismissed orders, which get no callback from vanilla.
+        Services.Hooks.RegisterHook<PluginOnPostUpdateDelegate>(OnPostUpdate);
 
+        CoreDebugCommands.Register();
         RestockDebugCommands.Register();
         MineDebugCommands.Register();
 
@@ -61,6 +62,12 @@ public partial class Plugin : IBarotraumaPlugin
         return new AIObjectiveMineNearby(character, objectiveManager, order.Option, priorityModifier);
     }
 
+    private static void OnPostUpdate(float deltaTime)
+    {
+        OrderWatcher.Update(deltaTime);
+        MiningSafety.Update();
+    }
+
     private static void OnRoundStarted(GameSession gameSession)
     {
         // Jobs loaded after OnContentLoaded (another mod enabled meanwhile) get the entry now. Bots built their
@@ -79,23 +86,23 @@ public partial class Plugin : IBarotraumaPlugin
         // Removed characters can outlive the round in vanilla's statics; without our objectives they don't keep
         // this assembly alive (plan Q11). Orders stay: the campaign saves them. The watcher goes first, or it would
         // take the removed orders for dismissed ones.
-        ClearMining();
+        ClearShared();
         ObjectiveTracker.RemoveAll(OrderIdentifiers, removeOrders: false);
         TargetReservations.Clear();
         AutonomousRestock.ClearCache();
     }
 
-    /// <summary>Mine Nearby's shared state, which references characters and items.</summary>
-    private static void ClearMining()
+    /// <summary>State shared between bots that references characters and items.</summary>
+    private static void ClearShared()
     {
-        MiningWatcher.Clear();
+        OrderWatcher.Clear();
         MiningSafety.Clear();
         AIObjectiveMineNearby.ClearShared();
     }
 
     public void Dispose()
     {
-        ClearMining();
+        ClearShared();
         ObjectiveTracker.RemoveAll(OrderIdentifiers, removeOrders: true);
         AutonomousObjectives.RemoveAll();
         TargetReservations.Clear();

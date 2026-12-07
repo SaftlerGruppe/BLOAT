@@ -20,10 +20,10 @@ namespace CrewExpanded.Orders.Mine;
 /// <item><b>Return:</b> swim back into the sub (<see cref="AIObjectiveGoTo"/> with <c>AllowGoingOutside</c>, MQ11). If
 /// that fails twice, FindSafety is let through to bring the bot in (the MQ11 fallback).</item>
 /// </list>
-/// When the order is dismissed, <see cref="MiningWatcher"/> calls <see cref="OnDismissed"/> and has the haul and the
-/// cutter put away by <see cref="AIObjectiveMinePutAway"/>.
+/// When the order is dismissed, <see cref="OrderWatcher"/> calls <see cref="OnDismissed"/> and has the haul and the
+/// cutter put away by <see cref="AIObjectivePutAway"/>.
 /// </remarks>
-public sealed class AIObjectiveMineNearby : AIObjective
+public sealed class AIObjectiveMineNearby : AIObjective, IWatchedOrder
 {
     public enum MiningState
     {
@@ -142,7 +142,7 @@ public sealed class AIObjectiveMineNearby : AIObjective
         : base(character, objectiveManager, priorityModifier, option == Identifier.Empty ? MineOrder.Options.All : option)
     {
         ObjectiveTracker.Track(objectiveManager, character);
-        MiningWatcher.Register(character, this);
+        OrderWatcher.Register(character, this);
         // Failed steps are handled in their callbacks; the order itself never gives up.
         AbandonWhenCannotCompleteSubObjectives = false;
         // Given (or reloaded) while outside: get back in first.
@@ -156,7 +156,7 @@ public sealed class AIObjectiveMineNearby : AIObjective
 
     protected override void Act(float deltaTime)
     {
-        if (character.AIController is not HumanAIController ai || MiningTargets.HomeSub(character) is not Submarine home)
+        if (character.AIController is not HumanAIController ai || ItemQueries.HomeSub(character) is not Submarine home)
         {
             return;
         }
@@ -740,10 +740,10 @@ public sealed class AIObjectiveMineNearby : AIObjective
     }
 
     /// <summary>
-    /// The order was dismissed (<see cref="MiningWatcher"/>): drop every step and claim, keep the cutter in a pocket.
-    /// The haul and the cutter are then put away by <see cref="AIObjectiveMinePutAway"/>.
+    /// The order was dismissed (<see cref="OrderWatcher"/>): drop every step and claim, keep the cutter in a pocket.
+    /// The haul and the cutter are then put away by <see cref="AIObjectivePutAway"/>.
     /// </summary>
-    public void OnDismissed()
+    public IReadOnlyCollection<Item> OnDismissed()
     {
         ReleaseHarvest();
         ReleaseFetchedTank();
@@ -760,10 +760,26 @@ public sealed class AIObjectiveMineNearby : AIObjective
         suitUp = null;
         preparing = false;
         haul.RemoveAll(item => item.Removed || !character.HasItem(item));
+
+        var items = new List<Item>(haul);
+        if (FetchedCutter is Item cutter && !cutter.Removed && character.HasItem(cutter)) { items.Add(cutter); }
+        MiningTrace.Log(character, $"order dismissed: {haul.Count} item(s) to put away{(items.Count > haul.Count ? " and the cutter" : "")}");
+        return items;
+    }
+
+    /// <summary>
+    /// Takes over what a dismissed Mine Nearby order left: its cutter is used (and put back when this order ends),
+    /// the rest is unloaded as haul.
+    /// </summary>
+    public void Adopt(IReadOnlyCollection<Item> items)
+    {
+        MiningTrace.Log(character, $"took over {items.Count} item(s) from a dismissed order");
+        foreach (Item cutter in items.Where(PlasmaCutter.IsCutter)) { AdoptCutter(cutter); }
+        AdoptHaul(items.Where(item => !PlasmaCutter.IsCutter(item)));
     }
 
     /// <summary>Takes over another (dismissed) order's haul, so this one unloads it.</summary>
-    public void AdoptHaul(IEnumerable<Item> items)
+    private void AdoptHaul(IEnumerable<Item> items)
     {
         foreach (Item item in items)
         {
@@ -772,7 +788,7 @@ public sealed class AIObjectiveMineNearby : AIObjective
     }
 
     /// <summary>Takes over the cutter a dismissed order fetched, so it is put back when this one ends.</summary>
-    public void AdoptCutter(Item cutter) => FetchedCutter ??= cutter;
+    private void AdoptCutter(Item cutter) => FetchedCutter ??= cutter;
 
     protected override void OnAbandon()
     {
