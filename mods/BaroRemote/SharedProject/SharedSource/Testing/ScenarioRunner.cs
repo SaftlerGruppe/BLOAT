@@ -32,14 +32,145 @@ public static class ScenarioRunner
             "(mods that must be enabled, round to start, entities to spawn, properties to set), steps (tool calls, " +
             "tick, wait_until) and assert (conditions). Pass the content of a scenario .json file as \"scenario\". " +
             "It starts its own round and ends it afterwards. Format: docs/SCENARIOS.md in the " +
-            "BaroRemote mod folder. A scenario may run for several minutes: use a client timeout of 15 minutes.",
+            "BaroRemote mod folder. The call returns when the scenario is over, which may take minutes: an MCP client " +
+            "that gives up after about a minute (Claude Code does) must use scenario_start and scenario_status instead, " +
+            "or run the file with tools/barotest.sh. Over /rpc use a client timeout of 15 minutes.",
             """
             {"type":"object","properties":{
               "scenario":{"type":"object","description":"The scenario: an object with name, setup, steps and assert."}
             },"required":["scenario"],"additionalProperties":false}
             """,
             Run, mutating: true, maxSeconds: MaxScenarioSeconds + 30),
+
+        ToolDef.Sync(
+            "scenario_start",
+            "Starts a test scenario in the background and returns at once. Same argument and same rules as scenario_run. " +
+            "Poll scenario_status for progress and for the report. Use this pair instead of scenario_run whenever a " +
+            "scenario may take longer than your client waits for one tool call. Only one scenario runs at a time; " +
+            "do not call other mutating tools while it runs.",
+            """
+            {"type":"object","properties":{
+              "scenario":{"type":"object","description":"The scenario: an object with name, setup, steps and assert."}
+            },"required":["scenario"],"additionalProperties":false}
+            """,
+            StartInBackground, mutating: true),
+
+        ToolDef.Async(
+            "scenario_status",
+            "Reports on the scenario started with scenario_start: state (none, running, finished, failed), the steps done so " +
+            "far and, once finished, the same report scenario_run returns. With wait it returns as soon as the scenario " +
+            "is over or after that many seconds, whichever comes first, so you do not have to poll in a tight loop.",
+            """
+            {"type":"object","properties":{
+              "wait":{"type":"number","minimum":0,"maximum":50,"default":0,"description":"Real seconds to wait for the scenario to finish before answering."}
+            },"additionalProperties":false}
+            """,
+            Status, maxSeconds: MaxStatusWaitSeconds + 5),
     ];
+
+    /// <summary>Kept under the 60 s after which Claude Code's MCP client gives up on a call.</summary>
+    private const double MaxStatusWaitSeconds = 50;
+
+    // --- one scenario at a time, optionally in the background -----------------------------------
+
+    /// <summary>The run whose steps are being executed, for scenario_status. Main thread only.</summary>
+    private static RunState? live;
+    private static string liveName = "";
+    private static long liveStarted;
+
+    /// <summary>The job of the last scenario_start. Nobody waits on it: scenario_status reads its outcome.</summary>
+    private static MainThread.Job? background;
+    private static string backgroundName = "";
+
+    private static JsonObject StartInBackground(JsonObject args)
+    {
+        JsonObject scenario = Load(args);
+        if (live != null) { throw new ToolException($"The scenario \"{liveName}\" is still running. Wait for it with scenario_status."); }
+        if (background is { Completion.Task.IsCompleted: false }) { throw new ToolException($"The scenario \"{backgroundName}\" is about to start. Wait for it with scenario_status."); }
+
+        ToolDef run = ToolRegistry.Find("scenario_run") ?? throw new ToolException("scenario_run is not registered.");
+        backgroundName = Args.Str(scenario, "name") ?? "scenario";
+        background = new MainThread.Job(run, new JsonObject { ["scenario"] = scenario.DeepClone() });
+        MainThread.Enqueue(background);
+
+        return new JsonObject
+        {
+            ["started"] = true,
+            ["name"] = backgroundName,
+            ["note"] = "Call scenario_status (with wait up to 50) until state is finished or failed.",
+        };
+    }
+
+    private static IEnumerator<ToolResult?> Status(JsonObject args)
+    {
+        double wait = Math.Clamp(Args.Num(args, "wait") ?? 0, 0, MaxStatusWaitSeconds);
+        long started = Stopwatch.GetTimestamp();
+        while (background is { Completion.Task.IsCompleted: false } && Stopwatch.GetElapsedTime(started).TotalSeconds < wait)
+        {
+            yield return null;
+        }
+
+        if (background is not { } job)
+        {
+            yield return new ToolResult(new JsonObject { ["state"] = "none", ["note"] = "No scenario was started with scenario_start since BaroRemote loaded." });
+            yield break;
+        }
+
+        var status = new JsonObject { ["name"] = backgroundName };
+        if (!job.Completion.Task.IsCompleted)
+        {
+            status["state"] = "running";
+            if (live != null)
+            {
+                status["seconds"] = JsonUtil.R(Stopwatch.GetElapsedTime(liveStarted).TotalSeconds, 1);
+                status["steps_done"] = live.Steps.DeepClone();
+            }
+        }
+        else
+        {
+            ToolResult result = job.Completion.Task.Result;
+            if (result.IsError)
+            {
+                // The scenario could not run at all (another one was running, a malformed file, the plugin unloading).
+                status["state"] = "failed";
+                status["error"] = ErrorOf(result);
+            }
+            else
+            {
+                status["state"] = "finished";
+                status["passed"] = Args.Bool(result.Data, "passed") ?? false;
+                status["report"] = result.Data.DeepClone();
+            }
+        }
+        yield return new ToolResult(status);
+    }
+
+    private static IEnumerator<ToolResult?> Run(JsonObject args)
+    {
+        JsonObject scenario = Load(args);
+        if (live != null)
+        {
+            throw new ToolException($"The scenario \"{liveName}\" is still running. Two scenarios would fight over the same round.");
+        }
+
+        var state = new RunState();
+        live = state;
+        liveName = Args.Str(scenario, "name") ?? "scenario";
+        liveStarted = Stopwatch.GetTimestamp();
+        int settingsMark = ModSettingsTools.Mark();
+        try
+        {
+            IEnumerator<ToolResult?> steps = RunScenario(scenario, liveName, state, settingsMark);
+            while (steps.MoveNext()) { yield return steps.Current; }
+        }
+        finally
+        {
+            // Also reached when the caller gave up and the job was dropped, or when a step threw:
+            // the settings of the mod under test must not stay changed for the next scenario.
+            live = null;
+            foreach (string problem in ModSettingsTools.Restore(settingsMark)) { Log.Warning(problem); }
+        }
+    }
 
     /// <summary>
     /// The scenario is passed in the call. The plugin does not read files a caller names:
@@ -62,7 +193,7 @@ public static class ScenarioRunner
                 if (steps == null)
                 {
                     ToolDef def = ToolRegistry.Find(tool) ?? throw new ToolException($"Unknown tool \"{tool}\".");
-                    if (def.Name == "scenario_run") { throw new ToolException("A scenario cannot run another scenario."); }
+                    if (def.Name.StartsWith("scenario_", StringComparison.Ordinal)) { throw new ToolException("A scenario cannot run or start another scenario."); }
                     steps = def.Run(args);
                 }
                 if (!steps.MoveNext())
@@ -106,16 +237,46 @@ public static class ScenarioRunner
     private static string ErrorOf(ToolResult result)
         => Args.Str(result.Data, "error") ?? result.Data.ToJsonString(JsonUtil.Compact);
 
-    private static IEnumerator<ToolResult?> Run(JsonObject args)
+    /// <summary>Error lines since <paramref name="cursor"/> that the scenario does not ignore, shortened for the report.</summary>
+    private static JsonArray CollectLog(long cursor, long endCursor, string[] ignored, bool redNotices)
     {
-        JsonObject scenario = Load(args);
-        string name = Args.Str(scenario, "name") ?? "scenario";
+        var lines = new JsonArray();
+        foreach (LogEntry entry in LogCapture.Read(cursor, redNotices ? LogLevel.Warning : LogLevel.Error, null, 400, out _, out _))
+        {
+            if (entry.Cursor >= endCursor) { break; }
+            if (redNotices != entry.IsRedNotice) { continue; }
+            if (ignored.Any(text => entry.Text.Contains(text, StringComparison.OrdinalIgnoreCase))) { continue; }
+            if (lines.Count < 25) { lines.Add(entry.Text.Length > 1500 ? entry.Text[..1500] + " ..." : entry.Text); }
+        }
+        return lines;
+    }
 
-        var state = new RunState();
-        long logCursor = LogCapture.NextCursor;
-        long eventCursor = GameEvents.NextCursor;
-        var context = new ConditionContext(state.Refs, eventCursor, logCursor);
+    /// <summary>Fills in references, turning an unknown <c>${name}</c> into a recorded failure instead of an exception.</summary>
+    private static JsonObject? Resolve(JsonObject source, ConditionContext context, RunState state, string phase, string what)
+    {
+        try
+        {
+            return Conditions.ResolveRefs(source, context);
+        }
+        catch (ToolException e)
+        {
+            state.Record(phase, what, false, e.Message);
+            return null;
+        }
+    }
+
+    private static IEnumerator<ToolResult?> RunScenario(JsonObject scenario, string name, RunState state, int settingsMark)
+    {
+        long reportLogCursor = LogCapture.NextCursor;
+        long reportEventCursor = GameEvents.NextCursor;
+        long logCursor = reportLogCursor;
+        long eventCursor = reportEventCursor;
         long started = Stopwatch.GetTimestamp();
+
+        bool allowErrors = Args.Bool(scenario, "allow_log_errors") ?? false;
+        string[] ignored = (Args.Arr(scenario, "ignore_log_errors") ?? []).Select(n => n?.ToString() ?? "").Where(s => s.Length > 0)
+            .Concat(RedNoticesThatAreNotErrors).ToArray();
+        JsonArray? previousRoundErrors = null;
         double simStart = MainThread.SimTime;
         var assertions = new JsonArray();
 
@@ -139,13 +300,33 @@ public static class ScenarioRunner
         }
 
         // --- setup: round ---
-        if (state.Failure == null && GameState.RoundRunning)
+        if (state.Failure == null && GameState.RoundRunning && setup.ContainsKey("round"))
         {
+            // A round left over by an earlier scenario (teardown.keep_round) or by hand. What ending it
+            // logs belongs to that round: it is reported, under its own name, and does not fail this scenario.
             var end = new SubCall("round_end", []);
             while (!end.Step()) { yield return null; }
             if (end.Result!.IsError) { state.Record("setup", "end previous round", false, ErrorOf(end.Result)); }
+
+            previousRoundErrors = CollectLog(logCursor, long.MaxValue, ignored, redNotices: false);
+            logCursor = LogCapture.NextCursor;
+            eventCursor = GameEvents.NextCursor;
         }
-        if (state.Failure == null)
+        var context = new ConditionContext(state.Refs, eventCursor, logCursor);
+
+        if (state.Failure == null && !setup.ContainsKey("round"))
+        {
+            // Without "round" nothing is started or ended: the scenario works in the round that is
+            // running, or in the lobby (mod tools, or steps that start rounds themselves).
+            int n = 1;
+            foreach (Character member in GameState.RoundRunning
+                         ? Character.CharacterList.Where(c => c.TeamID == CharacterTeamType.Team1 && c.IsHuman && !c.Removed)
+                         : [])
+            {
+                state.Refs[$"crew{n++}"] = member.ID;
+            }
+        }
+        else if (state.Failure == null)
         {
             var start = new SubCall("round_start", Args.Obj(setup, "round")?.DeepClone() as JsonObject ?? []);
             while (!start.Step()) { yield return null; }
@@ -169,9 +350,10 @@ public static class ScenarioRunner
             string? refName = Args.Str(spawnArgs, "ref");
             spawnArgs.Remove("ref");
 
-            var call = new SubCall("world_spawn", Conditions.ResolveRefs(spawnArgs, context));
-            while (!call.Step()) { yield return null; }
             string label = $"spawn {Args.Str(spawn, "prefab")}" + (refName != null ? $" as ${refName}" : "");
+            if (Resolve(spawnArgs, context, state, "setup", label) is not { } resolvedSpawn) { break; }
+            var call = new SubCall("world_spawn", resolvedSpawn);
+            while (!call.Step()) { yield return null; }
             state.Record("setup", label, !call.Result!.IsError, call.Result.IsError ? ErrorOf(call.Result) : null);
             if (call.Result.IsError) { break; }
             if (refName != null) { state.Refs[refName] = Args.Int(call.Result.Data, "id", 0); }
@@ -199,9 +381,20 @@ public static class ScenarioRunner
         foreach (JsonNode? node in state.Failure == null ? Args.Arr(setup, "set") ?? [] : [])
         {
             if (node is not JsonObject set) { state.Record("setup", "set", false, "Each set entry must be an object."); break; }
-            var call = new SubCall("world_set", Conditions.ResolveRefs((JsonObject)set.DeepClone(), context));
+            if (Resolve(set, context, state, "setup", $"set {Args.Str(set, "property")}") is not { } resolvedSet) { break; }
+            var call = new SubCall("world_set", resolvedSet);
             while (!call.Step()) { yield return null; }
             state.Record("setup", $"set {Args.Str(set, "property")}", !call.Result!.IsError, call.Result.IsError ? ErrorOf(call.Result) : null);
+            if (call.Result.IsError) { break; }
+        }
+
+        // --- setup: plugin settings of other mods (put back in teardown) ---
+        foreach (JsonNode? node in state.Failure == null ? Args.Arr(setup, "settings") ?? [] : [])
+        {
+            if (node is not JsonObject setting) { state.Record("setup", "setting", false, "Each settings entry must be an object."); break; }
+            var call = new SubCall("mods_settings_set", (JsonObject)setting.DeepClone());
+            while (!call.Step()) { yield return null; }
+            state.Record("setup", $"setting {Args.Str(setting, "package")}/{Args.Str(setting, "setting")}", !call.Result!.IsError, call.Result.IsError ? ErrorOf(call.Result) : null);
             if (call.Result.IsError) { break; }
         }
 
@@ -215,7 +408,7 @@ public static class ScenarioRunner
 
             if (Args.Str(step, "call") is { } tool)
             {
-                JsonObject callArgs = Conditions.ResolveRefs(Args.Obj(step, "args")?.DeepClone() as JsonObject ?? [], context);
+                if (Resolve(Args.Obj(step, "args") ?? [], context, state, "steps", $"#{index} call {tool}") is not { } callArgs) { break; }
                 var call = new SubCall(tool, callArgs);
                 while (!call.Step()) { yield return null; }
 
@@ -322,29 +515,44 @@ public static class ScenarioRunner
             }
         }
 
-        // --- errors the game logged during the run ---
-        // The game prints the notices that follow "enablecheats" in red; they are no failure.
-        var logErrors = new JsonArray();
-        bool allowErrors = Args.Bool(scenario, "allow_log_errors") ?? false;
-        string[] ignored = (Args.Arr(scenario, "ignore_log_errors") ?? []).Select(n => n?.ToString() ?? "").Where(s => s.Length > 0)
-            .Concat(RedNoticesThatAreNotErrors).ToArray();
-        foreach (LogEntry entry in LogCapture.Read(logCursor, LogLevel.Error, null, 200, out _, out _))
-        {
-            if (ignored.Any(text => entry.Text.Contains(text, StringComparison.OrdinalIgnoreCase))) { continue; }
-            if (logErrors.Count < 25) { logErrors.Add(entry.Text.Length > 1500 ? entry.Text[..1500] + " ..." : entry.Text); }
-        }
+        // --- what the game logged during the run ---
+        // An error is a line the game flagged as one. Lines that are only printed in red are listed
+        // as warnings: they do not fail the scenario unless it asks for that.
+        long runEndCursor = LogCapture.NextCursor;
+        JsonArray logErrors = CollectLog(logCursor, runEndCursor, ignored, redNotices: false);
+        JsonArray logWarnings = CollectLog(logCursor, runEndCursor, ignored, redNotices: true);
         if (logErrors.Count > 0 && !allowErrors)
         {
             state.Failure ??= $"log: {logErrors.Count} error(s) were logged during the run, first: {FirstLine(logErrors[0]!.ToString())}";
         }
+        if (logWarnings.Count > 0 && (Args.Bool(scenario, "fail_on_log_warnings") ?? false))
+        {
+            state.Failure ??= $"log: {logWarnings.Count} red line(s) were logged during the run, first: {FirstLine(logWarnings[0]!.ToString())}";
+        }
 
         // --- teardown ---
-        bool keepRound = Args.Bool(Args.Obj(scenario, "teardown") ?? [], "keep_round") ?? false;
+        JsonObject teardown = Args.Obj(scenario, "teardown") ?? [];
+        bool keepRound = Args.Bool(teardown, "keep_round") ?? false;
+        bool roundEnded = false;
         if (!keepRound && GameState.RoundRunning)
         {
             var end = new SubCall("round_end", []);
             while (!end.Step()) { yield return null; }
             if (end.Result!.IsError) { state.Record("teardown", "round_end", false, ErrorOf(end.Result)); }
+            roundEnded = true;
+        }
+
+        foreach (string problem in ModSettingsTools.Restore(settingsMark))
+        {
+            state.Record("teardown", "restore settings", false, problem);
+        }
+
+        // Ending a round runs mod code too (cleanup hooks, Dispose of round objects). Its errors
+        // belong to this scenario, not to whichever one starts the next round.
+        JsonArray teardownErrors = roundEnded ? CollectLog(runEndCursor, long.MaxValue, ignored, redNotices: false) : [];
+        if (teardownErrors.Count > 0 && !allowErrors && !(Args.Bool(teardown, "allow_log_errors") ?? false))
+        {
+            state.Failure ??= $"log: {teardownErrors.Count} error(s) were logged while the round ended, first: {FirstLine(teardownErrors[0]!.ToString())}";
         }
 
         bool passed = state.Failure == null;
@@ -360,9 +568,20 @@ public static class ScenarioRunner
             ["assertions"] = assertions,
             ["assertions_checked"] = reachedAssertions,
             ["log_errors"] = logErrors,
-            ["logs_cursor"] = logCursor,
-            ["events_cursor"] = eventCursor,
+            ["log_warnings"] = logWarnings,
+            ["teardown_log_errors"] = teardownErrors,
+            ["logs_cursor"] = reportLogCursor,
+            ["events_cursor"] = reportEventCursor,
         };
+        if (previousRoundErrors is { Count: > 0 })
+        {
+            report["previous_round_log_errors"] = previousRoundErrors;
+            report["previous_round_note"] = "Logged while setup ended a round that was still running. They belong to that round, not to this scenario, and are not counted.";
+        }
+        if (keepRound && GameState.RoundRunning)
+        {
+            report["teardown_note"] = "The round was kept running (teardown.keep_round): errors it logs when it ends are not part of this report.";
+        }
         if (!passed) { report["failure"] = state.Failure; }
         if (!reachedAssertions) { report["note"] = "Setup or a step failed, so the assertions were not checked."; }
         yield return new ToolResult(report);

@@ -8,23 +8,24 @@ changed, built, started and tested without a human clicking through menus.
 > Built exclusively with Barotrauma's official C# Plugin API (`IBarotraumaPlugin`). **No LuaCs
 > required.** Nothing but the mod is installed: the plugin itself is the server.
 
-**Status:** version 0.1.0. Tested on a Linux dedicated server (game 1.15.34.1). The client build
-compiles but has not been run. Not on the Steam Workshop.
+**Status:** version 0.2.0. Tested on a Linux dedicated server (game 1.15.34.1). The client build
+compiles but has not been run. Not on the Steam Workshop. Version 0.2.0 closes the gaps found
+while writing the first real scenario suite (CrewExpanded); see [What changed in 0.2.0](#what-changed-in-020).
 
 **This mod is for development machines.** It gives whoever can reach its port on your computer
 control over the running game. It listens on localhost only; see [Safety](#safety).
 
 ## What it does
 
-- Hosts `http://127.0.0.1:15702/mcp` while the mod is enabled. 18 tools:
+- Hosts `http://127.0.0.1:15702/mcp` while the mod is enabled. 22 tools:
 
   | Area | Tools |
   | --- | --- |
   | State and world | `game_state`, `world_list`, `world_get`, `world_set`, `world_spawn`, `world_remove`, `character_order`, `console_exec` |
   | Rounds and time | `round_start`, `round_end`, `game_tick`, `wait_until` |
   | Observation | `events_poll`, `logs_tail` |
-  | Mods | `mods_list`, `mods_set_enabled`, `mods_reload` |
-  | Tests | `scenario_run` |
+  | Mods | `mods_list`, `mods_set_enabled`, `mods_reload`, `mods_settings_get`, `mods_settings_set` |
+  | Tests | `scenario_run`, `scenario_start`, `scenario_status` |
 
 - Every tool describes itself in `tools/list`; the server's `instructions` explain the workflow
   to the agent.
@@ -50,7 +51,7 @@ The scenario file format is in [docs/SCENARIOS.md](docs/SCENARIOS.md).
 3. Run the examples:
 
    ```bash
-   tools/barotest.sh tests/vanilla_item_condition.json tests/vanilla_monster_dies.json tests/vanilla_bot_repairs.json
+   tools/barotest.sh tests/vanilla_*.json
    ```
 
 When the mod loads, it prints its addresses and the command to connect an agent to the game
@@ -73,6 +74,18 @@ curl -s -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method"
 ```
 
 `GET /health` says whether the game is ready to take calls.
+
+### How long a call may take
+
+Claude Code's MCP client gave up on a tool call after about 60 s in our tests, while the server
+itself finished a 90 s `wait_until` sent to `/rpc` with curl. The server cannot change what the
+client does, so the rule is on the agent's side, and the server's `instructions` and tool
+descriptions state it:
+
+- Keep one call under about 50 s: `game_tick` and `wait_until` in pieces of at most 50 s.
+- Run a scenario with `scenario_start` and poll `scenario_status` (`"wait": 50` waits that long
+  for the end, so no busy polling). `scenario_run` is for clients without such a limit.
+- From a shell, `tools/barotest.sh` has no such limit.
 
 The server speaks MCP revision 2026-07-28 (stateless, `server/discover`) and the handshake
 revisions 2025-11-25, 2025-06-18 and 2025-03-26, over Streamable HTTP with plain JSON replies (no
@@ -123,7 +136,19 @@ A dedicated server loads code mods without the approval prompt, so no click is n
 - A mod given with `--mod` is deployed over `LocalMods/<Name>`. If that folder existed (for
   example the release build of a published mod), it is set aside and put back when the server
   stops.
-- Logs, build output and reports are in `tools/.run/` (ignored by Git).
+- Logs, build output and reports are in `tools/.run/` (ignored by Git). The server's pid and
+  the backups of your files are in `~/.cache/barotest/<id of the game folder>/`.
+
+- One run per game folder. Every run deploys into the same `LocalMods`, rewrites the same
+  config files and uses the same ports, so the script takes a lock for the game folder and a
+  second run waits (`--lock-wait`, default one hour), also when it comes from another checkout
+  or another agent session. A server left running by `--keep-running` holds the lock until
+  `barotest.sh stop`, which works from any checkout. The lock and the backups are under
+  `~/.cache/barotest/`; `barotest.sh --help` says how to hold the lock yourself while you play.
+- The script cannot stop a plain `dotnet build` in another checkout from deploying into
+  `LocalMods` (the projects copy their output there). It checks before the server starts that
+  `LocalMods` still holds the build it just made and stops if not. For builds that are only
+  compile checks, pass `-p:ModDeployDir=<some private folder>`.
 
 Exit codes: `0` all scenarios passed, `1` a scenario or a mod failed, `2` the run itself failed
 (build error, server did not start). A mod that fails to load (broken XML, an exception in
@@ -184,7 +209,25 @@ server it has no effect, because the server never asks.
   on the next frame, and the connection drops. After a reload, poll `/health` until it answers
   (well under a second in tests). Disabling needs `allow_disable_self` and ends the session.
 - **`console_exec`** runs a console command through the game's own command handler and returns
-  what the console printed. Cheat commands need `enablecheats` first.
+  what the console printed. Cheat commands need `enablecheats` first. An unknown command fails
+  the call.
+- **Errors and red lines:** a log line is an *error* when the game flagged it as one
+  (`DebugConsole.ThrowError`, `LogError`, exceptions). A line that is only printed in red is a
+  *warning*. Scenarios fail on errors and list red lines under `log_warnings`.
+- **Drifting submarine:** a submarine nobody steers does not stay where it is (the Dugong rose
+  about 100 m in the first minute of a sandbox round). Pass `"lock_sub": true` to `round_start`
+  when a test depends on positions or on paths outside the hull.
+- **Bot jobs** are random unless `round_start` gets `"jobs": ["mechanic", "engineer"]`.
+- **Several entities at once:** `world_set` and `world_remove` take `"filter"` with
+  `"match": "all"` instead of an id. If more entities match than `max` (default 50, at most 500),
+  the call is refused and nothing changes.
+- **Plugin settings of other mods:** `mods_settings_get` and `mods_settings_set` read and change
+  them in memory, the way the game's settings menu does; in multiplayer the server sends synced
+  settings to the clients. BaroRemote writes no file, and puts back what it changed when the
+  scenario ends, when it unloads, and before a server saves its settings at shutdown. A mod that copies a setting once at startup will not notice
+  a change. BaroRemote's own settings are not reachable this way.
+- **Entity ids are reused:** after an entity is removed, the game may give its id to the next
+  one that spawns. Do not keep an id past its entity.
 - **`world_set` in multiplayer** reaches clients only for properties the game itself syncs
   (item condition, and item properties that are editable in the submarine editor). For others
   the reply says the change is server-side only.
@@ -195,6 +238,25 @@ server it has no effect, because the server never asks.
 - Mod changes made through the tools last until the game exits. They are not written to the
   game's config.
 - There is no screenshot tool.
+
+## What changed in 0.2.0
+
+- Log levels follow the game's own error flag. Red lines without it are warnings (`log_warnings`
+  in a scenario report) and no longer fail a scenario.
+- Errors logged while a scenario's round ends are counted for that scenario
+  (`teardown_log_errors`). Errors from ending a round that an earlier scenario left running are
+  reported as `previous_round_log_errors` and not counted.
+- `${name}` inside a string is replaced by the entity id, so console commands can name entities.
+- `round_start`: `jobs` and `lock_sub`.
+- `world_set`, `world_remove`: `filter` with `match: "all"` and a cap.
+- `world_get` shows a bot's objectives with C# type, priority and whether each is an order; new
+  computed properties `ObjectiveType`, `ObjectiveIsOrder`, `ActiveObjective`,
+  `ActiveObjectiveType`, `Objectives`, `ObjectiveTypes`, `DelayedObjectives`, `Job`, and `Speed`
+  for submarines.
+- New tools: `mods_settings_get`, `mods_settings_set`, `scenario_start`, `scenario_status`.
+- A scenario without `setup.round` no longer starts a round: it runs in the round that is
+  running, or in the lobby. (0.1.0 documented this but started a default round.)
+- `console_exec` fails on an unknown command and marks red output lines as `warning`.
 
 ## Layout
 

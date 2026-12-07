@@ -1,0 +1,128 @@
+{
+  "name": "vanilla: set and remove several entities with one call",
+  "description": "world_set and world_remove take a filter with match=all instead of one id. A filter that matches more entities than max changes nothing.",
+  "setup": {
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Dugong",
+      "level_seed": "baroremote",
+      "bots": 1,
+      "difficulty": 0
+    }
+  },
+  "steps": [
+    {
+      "call": "world_list",
+      "args": {
+        "kind": "item",
+        "prefab": "mediumsteelcabinet"
+      },
+      "ref": "cabinet"
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "weldingfueltank",
+        "inventory": "$cabinet"
+      }
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "weldingfueltank",
+        "inventory": "$cabinet"
+      }
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "weldingfueltank",
+        "inventory": "$cabinet"
+      }
+    },
+    {
+      "call": "world_set",
+      "args": {
+        "filter": {
+          "kind": "item",
+          "prefab": "weldingfueltank",
+          "container": "$cabinet"
+        },
+        "match": "all",
+        "property": "Condition",
+        "value": 10
+      }
+    },
+    {
+      "call": "world_set",
+      "expect_error": true,
+      "comment": "More than two match, max is 2: refused, nothing changes.",
+      "args": {
+        "filter": {
+          "kind": "item",
+          "prefab": "weldingfueltank",
+          "container": "$cabinet"
+        },
+        "match": "all",
+        "max": 2,
+        "property": "Condition",
+        "value": 90
+      }
+    },
+    {
+      "wait_until": {
+        "all": [
+          {
+            "exists": {
+              "kind": "item",
+              "prefab": "weldingfueltank",
+              "container": "$cabinet"
+            },
+            "min": 3
+          },
+          {
+            "property": "Condition",
+            "of": {
+              "kind": "item",
+              "prefab": "weldingfueltank",
+              "container": "$cabinet"
+            },
+            "match": "all",
+            "value": 10,
+            "tolerance": 0.5
+          }
+        ]
+      },
+      "timeout": 5
+    },
+    {
+      "call": "world_remove",
+      "args": {
+        "filter": {
+          "kind": "item",
+          "prefab": "weldingfueltank",
+          "container": "$cabinet"
+        },
+        "match": "all"
+      }
+    }
+  ],
+  "assert": [
+    {
+      "exists": {
+        "kind": "item",
+        "prefab": "weldingfueltank",
+        "container": "$cabinet"
+      },
+      "count": 0
+    },
+    {
+      "exists": {
+        "id": "$cabinet"
+      }
+    }
+  ]
+}

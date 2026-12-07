@@ -12,11 +12,19 @@ public static class Instructions
         - State and world: game_state, world_list, world_get, world_set, world_spawn, world_remove, character_order, console_exec.
         - Time: game_tick (let N simulated seconds pass), wait_until (wait for a condition). The game runs in real time. Nothing happens between calls unless time passes, so tick or wait before you assert.
         - Observation: events_poll (round, character and death events), logs_tail (the debug console: errors, exceptions, mod load failures). Both use cursors: pass next_cursor back to get only what is new.
-        - Mods: mods_list, mods_set_enabled, mods_reload (outside a round only).
-        - Tests: scenario_run runs a JSON scenario (setup, steps, assert; pass the content of the file) and returns pass/fail with a per-assertion diff and the errors logged during the run.
+        - Mods: mods_list, mods_set_enabled, mods_reload (outside a round only), mods_settings_get, mods_settings_set (plugin settings of another mod).
+        - Tests: scenario_run runs a JSON scenario (setup, steps, assert; pass the content of the file) and returns pass/fail with a per-assertion diff and the errors logged during the run. scenario_start runs the same in the background; scenario_status reports progress and the result.
+
+        Call length
+        - Many MCP clients, Claude Code among them, give up on a tool call after about 60 s. The server would finish the call, but you would not see the answer. Keep every call under about 50 s.
+        - game_tick and wait_until: use at most 50 s per call and call again.
+        - A scenario usually takes longer: use scenario_start, then scenario_status with wait=50 until state is finished. Do not use scenario_run from such a client. From a shell, mods/BaroRemote/tools/barotest.sh has no such limit.
 
         Conventions
-        - Entities are addressed by numeric id. Ids are only valid within one round: look them up again after round_start.
+        - Entities are addressed by numeric id. Ids are only valid within one round: look them up again after round_start. The game reuses the id of a removed entity for a later spawn, so drop an id once its entity is gone.
+        - world_set and world_remove take one id, or a filter with match=all for several entities at once (capped).
+        - In the logs, "error" means the game flagged the line as an error. A line that is only printed in red is a warning.
+        - A submarine without a helmsman drifts. Pass lock_sub to round_start when positions matter. Pass jobs to round_start to choose the bots' jobs.
         - Positions are world units, 100 units = 1 m. Hulls are the rooms of a submarine.
         - A failed tool call returns isError with a message that says what to do. "game not ready" means the game loop is loading or paused: call game_state for the reason.
         - Mutating tools are logged in the game console with the [BaroRemote] prefix and are disabled while real players are connected, unless the host allowed them.

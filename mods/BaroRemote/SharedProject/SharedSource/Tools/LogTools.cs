@@ -13,7 +13,9 @@ public static class LogTools
             "command output, including what was logged before this server started (mod load failures). " +
             "Without since_cursor it returns the newest entries; with since_cursor it returns entries from that cursor " +
             "on, oldest first. Pass the returned next_cursor to the next call to read only what is new. " +
-            "Use min_level=error after loading or reloading a mod, and after a test step, to see what broke.",
+            "Use min_level=error after loading or reloading a mod, and after a test step, to see what broke. " +
+            "Levels: error = the game flagged the line as an error (exceptions, ThrowError); warning = \"WARNING:\" lines and " +
+            "lines printed in red, orange or yellow without that flag (those in red carry red=true); info = the rest.",
             """
             {"type":"object","properties":{
               "since_cursor":{"type":"integer","minimum":0,"description":"Return entries with this cursor or a later one. Omit for the newest entries."},

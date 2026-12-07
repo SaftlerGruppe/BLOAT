@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Barotrauma;
 using Barotrauma.Networking;
+using HarmonyLib;
 
 namespace BaroRemote.Tools;
 
@@ -16,7 +17,31 @@ public static partial class RoundTools
     /// </remarks>
     private static bool holdEmptyRound;
 
-    private static partial void BeginStart(JsonObject args)
+    /// <summary>Jobs the next crew's first bots get, set by round_start for the round it starts.</summary>
+    private static IReadOnlyList<JobPrefab> requestedJobs = [];
+
+    /// <summary>
+    /// The server gives its bots jobs in <c>GameServer.AssignBotJobs</c>, inside the coroutine that
+    /// loads the round, and offers no setting or hook to choose them. This runs right after it and
+    /// replaces the jobs of the first bots the same way vanilla set them.
+    /// </summary>
+    [HarmonyPatch(typeof(GameServer), nameof(GameServer.AssignBotJobs))]
+    private static class AssignBotJobsPatch
+    {
+        private static void Postfix(List<CharacterInfo> bots, bool isPvP)
+        {
+            // Only for a round that round_start is starting, never for one a host starts by hand.
+            if (!holdEmptyRound || requestedJobs.Count == 0) { return; }
+
+            for (int i = 0; i < bots.Count && i < requestedJobs.Count; i++)
+            {
+                JobPrefab job = requestedJobs[i];
+                bots[i].Job = new Job(job, isPvP, Rand.RandSync.Unsynced, Rand.Range(0, job.Variants));
+            }
+        }
+    }
+
+    private static partial void BeginStart(JsonObject args, IReadOnlyList<JobPrefab> jobs)
     {
         if (GameMain.Server is not { } server || GameMain.NetLobbyScreen is not { } lobby)
         {
@@ -48,12 +73,16 @@ public static partial class RoundTools
         settings.BotSpawnMode = BotSpawnMode.Normal;
         if (Args.Num(args, "difficulty") is { } difficulty) { settings.SelectedLevelDifficulty = (float)Math.Clamp(difficulty, 0, 100); }
 
+        // Set before the call: the loading coroutine may reach the job assignment within it.
+        requestedJobs = jobs;
+        holdEmptyRound = true;
         GameServer.TryStartGameResult result = server.TryStartGame();
         if (result != GameServer.TryStartGameResult.Success)
         {
+            requestedJobs = [];
+            holdEmptyRound = false;
             throw new ToolException($"The server refused to start the round: {result}.");
         }
-        holdEmptyRound = true;
     }
 
     private static partial string? StartFailure()
@@ -68,6 +97,7 @@ public static partial class RoundTools
     private static partial void BeginEnd()
     {
         holdEmptyRound = false;
+        requestedJobs = [];
         GameMain.Server?.EndGame();
     }
 
@@ -80,7 +110,11 @@ public static partial class RoundTools
         if (!holdEmptyRound || GameMain.Server is not { } server) { return; }
         if (!server.GameStarted)
         {
-            if (!server.initiatedStartGame) { holdEmptyRound = false; }
+            if (!server.initiatedStartGame)
+            {
+                holdEmptyRound = false;
+                requestedJobs = [];
+            }
             return;
         }
         // Held slightly above zero: at zero the server announces "round ends in 120 seconds" in chat every update.

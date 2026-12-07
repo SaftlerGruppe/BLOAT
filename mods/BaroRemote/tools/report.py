@@ -95,8 +95,16 @@ def scenario():
             print(line)
     if not report.get("assertions_checked", True):
         print("        (assertions not checked: setup or a step failed)")
-    for text in report.get("log_errors", [])[:8]:
-        print("        ! log error: " + text.strip().replace("\n", "\n          ")[:1200])
+    for key, label in (("log_errors", "log error"), ("teardown_log_errors", "log error while the round ended")):
+        for text in report.get(key, [])[:8]:
+            print(f"        ! {label}: " + text.strip().replace("\n", "\n          ")[:1200])
+    warnings = report.get("log_warnings", [])
+    if warnings:
+        print(f"        note: {len(warnings)} red console line(s), not counted (first: {first_line(warnings[0], 120)})")
+    previous = report.get("previous_round_log_errors", [])
+    if previous:
+        print(f"        note: {len(previous)} error(s) logged while setup ended the previous round, not counted "
+              f"(first: {first_line(previous[0], 120)})")
     return 0 if passed else 1
 
 
