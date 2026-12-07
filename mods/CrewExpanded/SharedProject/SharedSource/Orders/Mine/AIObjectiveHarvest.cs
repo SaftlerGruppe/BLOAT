@@ -89,6 +89,7 @@ public sealed class AIObjectiveHarvest : AIObjective
     private int picksStarted;
     private OrderTarget? spot;
     private bool firing;
+    private bool firedInRock;
     private float tankLogTimer;
 
     public Item Target { get; }
@@ -350,12 +351,36 @@ public sealed class AIObjectiveHarvest : AIObjective
             SetFiring(false, blockedBy);
         }
 
+        // Vanilla starts the beam at the muzzle only if nothing solid is between the shoulder and the muzzle; otherwise at
+        // the rock the muzzle is stuck in, and the beam then runs on through the rock, past the mineral (RepairTool.Use).
+        bool inRock = MuzzleInRock(cutter, out Vector2 muzzle);
+        float muzzleDistance = Vector2.Distance(muzzle, Target.WorldPosition) / 100.0f;
+        if (firing && inRock && !firedInRock)
+        {
+            MiningTrace.Log(character, $"fired with the muzzle in the rock ({muzzleDistance:0.00} m from {Target.Name})");
+        }
+        firedInRock = firing && inRock;
+
         tankLogTimer -= deltaTime;
         if (firing && tankLogTimer <= 0.0f)
         {
             tankLogTimer = TankLogInterval;
-            MiningTrace.Log(character, $"cutting {Target.Name}, tank {PlasmaCutter.TankPercentage(cutter):0} %");
+            MiningTrace.Log(character, $"cutting {Target.Name}, tank {PlasmaCutter.TankPercentage(cutter):0} %, "
+                + $"muzzle {muzzleDistance:0.00} m from it{(inRock ? ", in the rock" : "")}");
         }
+    }
+
+    /// <summary>
+    /// Where the beam starts (world position of the cutter's barrel end, as RepairTool.Use computes it), and whether vanilla
+    /// would find it blocked: a wall, level rock or blocking item between the bot's shoulder and the muzzle.
+    /// </summary>
+    private bool MuzzleInRock(Item cutter, out Vector2 muzzle)
+    {
+        RepairTool? tool = cutter.GetComponent<RepairTool>();
+        muzzle = cutter.WorldPosition + (tool?.TransformedBarrelPos ?? Vector2.Zero);
+        Vector2 shoulder = character.AnimController.AimSourceWorldPos;
+        return Submarine.PickBody(ConvertUnits.ToSimUnits(shoulder), ConvertUnits.ToSimUnits(muzzle),
+            collisionCategory: Physics.CollisionWall | Physics.CollisionLevel | Physics.CollisionItemBlocking) != null;
     }
 
     /// <summary>
