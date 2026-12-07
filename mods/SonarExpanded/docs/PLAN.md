@@ -208,7 +208,7 @@ Principles:
     **Built 2026-12-07.** The ping patch passes vanilla's wave front radii (world units) to
     `HearingModel.AddPingSweep`; a heard contact inside the band and sector, with no rock cells on its ray, not in a
     hull and not `HideInSonar`, gets `RangeFixTime`/`FixedRange`. Uncertainty and range estimate are then blended
-    from the fix (uncertainty 0.03) back to the passive guess (`RangeFixRecovery`). Not tested in game yet.
+    from the fix (uncertainty 0.03) back to the passive guess (`RangeFixRecovery`). Works in game (user, Windows, singleplayer, 2026-12-07).
     Same day (user): the corner text no longer shows a range, only bearing and class (D5).
 
 Kept from the earlier captain-ping plan: creature loudness stays vanilla (zoom clamped to at least 1 during
@@ -235,7 +235,7 @@ the 2x directional reach only affects what we display.
   - Storage and sync: campaign save/load hooks (`bloat_sonarexpanded_familiarity` element); the server broadcasts
     the book as text at most every 5 s when it changed, after a load, and to each client that joins
     (`PluginClientJoinedRoundDelegate`).
-  - Not tested in game yet.
+  - Tested 2026-12-07 (user, Windows, singleplayer): works. Multiplayer not tested yet.
 
 ### 3.7 Upgrade
 - `UpgradeModules` XML with an upgrade that changes no vanilla property; our code reads
@@ -282,9 +282,9 @@ Real Sonar**, and with LuaCs disabled.
 | M1 | Display: extended zoom 0.5, circular cap, 2x directional reach (display only). **Code done 2026-12-07**, builds for all platforms; works in game (Windows, singleplayer, with and without Real Sonar); multiplayer test pending. See the M1/M2 notes below | Zoom 0.5 works in MP without desync; creatures still react as in vanilla |
 | M2 | Wall memory with dead reckoning and drift by skill. **Code done 2026-12-07** together with M1. In game (Windows, singleplayer, with and without Real Sonar) M1 and the active-ping memory work; walls lit by passive noise were added to the memory afterwards and work too (tested 2026-12-07, also the new panel position under the sonar) | Outlines persist/drift as in the mockups; a ping corrects them |
 | M3 | Hearing core: event capture, synthetic far calls, propagation, rock check, self-noise, biome floor; contact smears and edge ticks; debug overlay. **Code done 2026-12-07** together with M4, builds for all platforms; works in game after a retune (Windows, singleplayer: mudraptor swarms and spinelings are heard before they attack); multiplayer and the < 1 ms budget not checked yet. See the M3/M4 notes below | Contacts match the design rules in test levels; < 1 ms/frame budget |
-| M4 | Waterfall: fingerprints, renderer, beam on the ring in passive, Set gain, ping scramble, skill blur. **Code done 2026-12-07** with M3; looks good in game (Windows, singleplayer). **Re-pass started 2026-12-07** (D33): even with a trained eye, telling creatures apart on it was nearly impossible. First trial built, not tested in game yet; see the waterfall notes below | Waterfall looks like the mockups for real creatures |
-| M5 | Controls overhaul (3.5): single PING button and hotkey next to the auto-ping lever, ring always usable, one bearing for pinging and the waterfall, Ctrl + click to point, rotate keys, bearing readout, server broadcast; range fix and regrowth (D29). Agreed 2026-12-07 (Q9). **Controls code done 2026-12-07** (points 1–9), builds for all platforms; not tested in game yet. Range fix and regrowth (point 10) built 2026-12-07, not tested in game yet. See the M5 notes below | Ping works in SP/MP; Real Sonar's effects still fire once per ping; the bearing can be set in both ping shapes |
-| M6 | Signatures: ~~naming, Save, suggestions~~ automatic recognition by familiarity (D37, 2026-12-07), campaign storage and sync, English texts. **Code done 2026-12-07**, builds for all six targets; not tested in game yet. See 3.6 | Names survive save/load in SP and MP |
+| M4 | Waterfall: fingerprints, renderer, beam on the ring in passive, Set gain, ping scramble, skill blur. **Code done 2026-12-07** with M3; looks good in game (Windows, singleplayer). **Re-pass started 2026-12-07** (D33): even with a trained eye, telling creatures apart on it was nearly impossible. First trial built; works in game (Windows, singleplayer, 2026-12-07); see the waterfall notes below | Waterfall looks like the mockups for real creatures |
+| M5 | Controls overhaul (3.5): single PING button and hotkey next to the auto-ping lever, ring always usable, one bearing for pinging and the waterfall, Ctrl + click to point, rotate keys, bearing readout, server broadcast; range fix and regrowth (D29). Agreed 2026-12-07 (Q9). **Controls code done 2026-12-07** (points 1–9), builds for all platforms. Range fix and regrowth (point 10) built 2026-12-07. All of it works in game (Windows, singleplayer, 2026-12-07); multiplayer not tested yet. See the M5 notes below | Ping works in SP/MP; Real Sonar's effects still fire once per ping; the bearing can be set in both ping shapes |
+| M6 | Signatures: ~~naming, Save, suggestions~~ automatic recognition by familiarity (D37, 2026-12-07), campaign storage and sync, English texts. **Code done 2026-12-07**, builds for all six targets; works in game (Windows, singleplayer, 2026-12-07); multiplayer not tested yet. See 3.6 | Names survive save/load in SP and MP |
 | M7 | Upgrade module. **Code done 2026-12-07**, builds for all six targets; not tested in game yet. See 3.7. AI gunners pre-aiming on heard contacts were dropped 2026-12-07 (user): that belongs to a crew mod such as Expanded Crew | Upgrade scales hearing only |
 | M8 | Balance pass, README, Workshop page, Release builds for Windows/Linux/macOS | Ready to publish |
 
@@ -339,8 +339,8 @@ waterfall only run while the terminal's panel is open. Tuning values are first g
 - **Continuous noise**: swimmers in the water by their AI sound range (the game's movement noise); other subs by
   the largest AI sound range of their hulls (engines and turrets push it). Characters inside any hull make no swim
   noise; their calls are damped by 10 dB.
-- **Levels** (`Acoustics`): dB above the quietest background. A sound with vanilla range R is at 0 dB at 10 R and
-  +20 dB at R (D11, spherical spreading, no high cut, D15). Rock: a ray through the level's cave cells, 12 dB for
+- **Levels** (`Acoustics`): dB above the quietest background. A sound with vanilla range R is at `DetectDb` (3 dB) at 10 R and
+  20 dB louder at R (D11, spherical spreading, no high cut, D15). Rock: a ray through the level's cave cells, 12 dB for
   the first cell, 6 dB for each further one, at most 30 dB (D16); refreshed every 0.5 s, at most 8 rays per update.
   Background per coarse band (below 250 Hz, to 1 kHz, above): a biome level (0–5 dB, D17) plus our own noise
   (`SelfNoise`: flow from speed squared, mostly low; engine throttle, reactor, pumps; crew movement in the low band
@@ -523,7 +523,7 @@ Dot when visible (D34, 2026-12-07; `Hearing/WaterfallLook.cs`, `Hearing/HearingM
   | Latcher | 422/969 -> 3000/1500 m | 257/686 -> 2183/1262 m | 163/434 -> 1391/822 m |
 
 - Own pings (D28 rework) mask contacts the same way (see below).
-- No cap for now (the user's call, to try it first); this exceeds D11's 10x vanilla for big creatures. A cap at
+- No cap for now (the user's call, to try it first); this goes beyond 10x vanilla (D11 lists the estimated real reach). A cap at
   the old rule's best case is the fallback if it plays too far. Tested in game 2026-12-07 (Windows,
   singleplayer, with the ping rework below): the user could skirt a group of mudraptors undetected and found it
   more dynamic; no cap needed so far.
@@ -563,7 +563,7 @@ Own noise band (D36, 2026-12-07; `Hearing/NoiseRing.cs`):
 - Game facts (source checked 2026-12-07): creatures hear at `dist <= SoundRange * Hearing`, or `Hearing / 2`
   without line of sight (`EnemyAIController.CanPerceive`); hull AI targets lose 1000 sound range per second; a ping
   raises the sonar's sound range with its wave (`Range * State / zoom`) and it fades over `FadeOutTime` (5 s on Real
-  Sonar's terminals). Not tested in game yet.
+  Sonar's terminals). The orange band works in game (user, Windows, singleplayer, 2026-12-07).
 
 ## 6. Questions
 
@@ -577,7 +577,7 @@ Answered 2026-12-07:
 | Q5 | Final mod name and prefix | **Sonar Expanded**, prefix `bloat_sonarexpanded_` (2026-12-07). |
 | Q6 | Hydrophones on the shuttle terminal? | **Yes.** `tags="navterminal"` covers both. |
 | Q4 | Signature matching? | **C, call sound files** (section 8). |
-| Q8 | Vanilla spawns path monsters only 90–150 m ahead, so most of the 10x hearing range is empty (section 7). | **Fix it in a separate companion mod** that spawns path monsters farther ahead. This mod works without it and recommends it. Plan: [`../../DistantSpawns/docs/PLAN.md`](../../DistantSpawns/docs/PLAN.md). |
+| Q8 | Vanilla spawns path monsters only 90–150 m ahead, so most of the hearing range is empty (section 7). | **Fix it in a separate companion mod** that spawns path monsters farther ahead. This mod works without it and recommends it. Plan: [`../../DistantSpawns/docs/PLAN.md`](../../DistantSpawns/docs/PLAN.md). |
 | Q9 | M5 controls (3.5)? | **Agreed** (2026-12-07), with one change: hearing is always all round and the ring only picks the bearing the waterfall shows (point 5). |
 
 Still open:
@@ -612,8 +612,8 @@ Checked in `Shared/Events/MonsterEvent.cs`, `EventManager.cs`, `EventSet.cs` at 
   vanilla already shows them as long-distance sonar blips out to 300 m.
 
 Consequences:
-- Nothing can be heard **before** it spawns; that is fine and keeps the event system untouched. With 10x hearing,
-  path monsters are typically heard right as they appear 90–150 m ahead: early warning, bearing only.
+- Nothing can be heard **before** it spawns; that is fine and keeps the event system untouched. With hearing out to
+  10x and more, path monsters are typically heard right as they appear 90–150 m ahead: early warning, bearing only.
 - An endworm appears at 180 m or more and stays active out to 1 km, so it is a real, moving source the whole time. Only
   creatures beyond their own freeze distance (mostly small ones, 250 m) need synthetic calls at their frozen position.
 

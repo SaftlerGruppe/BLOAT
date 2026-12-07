@@ -10,7 +10,7 @@ namespace SonarExpanded.Hearing;
 /// <remarks>
 /// Levels are linear power per coarse band, where 1 is the quietest background. Flow noise grows with the square
 /// of speed up to 20 m/s and sits mostly in the low band (D22). Machinery masks fully; crew noise is muffled by the hull to the
-/// low band (D23). Tuned to D11 and D21: stopped and silent hears near the 10x best case; cruising (about half
+/// low band (D23). Tuned to D11 and D21: stopped and silent hears close to D11's best case; cruising (about half
 /// speed with the engine running) still hears calls at about 2-4x their vanilla range; full speed hides big low
 /// sounds and leaves mostly small high ones. A first version (2026-12-07) was about four times louder and left
 /// even a coasting sub with the engine off nearly deaf beyond 20 m.
