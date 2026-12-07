@@ -10,7 +10,7 @@ namespace BaroRemote.Core;
 public static class Log
 {
     /// <summary>Mod version, reported to MCP clients. Keep in step with modversion in filelist.xml.</summary>
-    public const string ModVersion = "0.2.0";
+    public const string ModVersion = "0.3.0";
 
     public static void Info(string message, Color? color = null) => Services.DebugConsole.NewMessage(message, color);
 

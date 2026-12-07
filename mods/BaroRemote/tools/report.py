@@ -80,8 +80,11 @@ def startup(mods_file, errors_file, packages):
 def scenario():
     report = tool_result(sys.stdin.read(), "scenario_run")
     passed = report.get("passed", False)
+    pace = f", time scale {report.get('time_scale')}x" if report.get("time_scale", 1) != 1 else ""
+    if pace and "sim_speed" in report:
+        pace += f", steps ran at {report.get('sim_speed')}x"
     print(f"  {'PASS' if passed else 'FAIL'}  {report.get('name')}  "
-          f"({report.get('seconds')} s, {report.get('sim_seconds')} s simulated)")
+          f"({report.get('seconds')} s, {report.get('sim_seconds')} s simulated{pace})")
 
     for step in report.get("steps", []):
         if not step.get("ok"):

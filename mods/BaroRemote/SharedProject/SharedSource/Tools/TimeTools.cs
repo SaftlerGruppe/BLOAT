@@ -18,7 +18,8 @@ public static class TimeTools
         ToolDef.Async(
             "game_tick",
             "Lets the simulation run for a number of simulated seconds and then returns the game state. The game runs " +
-            "in real time (60 updates per second), so this takes as long as it says. Use it after a mutation and before " +
+            "in real time (60 updates per second), so this takes as long as it says, or that divided by the time scale " +
+            "(game_time_scale). Use it after a mutation and before " +
             "an assertion, so AI, physics and status effects have time to act. Fails with the reason if the game is paused. " +
             "Keep one call under about 50 s when your MCP client gives up after a minute (Claude Code does): tick again instead.",
             """{"type":"object","properties":{"seconds":{"type":"number","minimum":0,"maximum":120,"description":"Simulated seconds to wait (at most 120 per call)."}},"required":["seconds"],"additionalProperties":false}""",
@@ -38,7 +39,35 @@ public static class TimeTools
             },"required":["condition"],"additionalProperties":false}
             """,
             WaitUntil, maxSeconds: MaxTickSeconds + StallSeconds + 5),
+
+        ToolDef.Sync(
+            "game_time_scale",
+            "Sets how fast the simulation runs: 1 is real time, 8 runs eight game updates in the time of one, so a " +
+            "60 s wait takes about 8 s. Every update still simulates 1/60 s, so physics and AI behave as usual; all " +
+            "times you pass to tools and scenarios stay simulated seconds. The scale stays until it is set again or " +
+            "the plugin unloads, and falls back to 1 when players connect. game_state shows it as time_scale, next to " +
+            "sim_speed, the speed actually reached: a busy round on a slow machine stays below the scale. Timers that " +
+            "read the wall clock do not speed up (respawn and vote countdowns of the server, Stopwatch or DateTime " +
+            "timers in mods). Use it for long waits, and go back to 1 when you want to watch something happen.",
+            """{"type":"object","properties":{"scale":{"type":"integer","minimum":1,"maximum":16,"description":"Simulated seconds per real second. 1 = real time."}},"required":["scale"],"additionalProperties":false}""",
+            SetTimeScale, mutating: true),
     ];
+
+    private static JsonObject SetTimeScale(JsonObject args)
+    {
+        TimeScale.Set(ParseScale(Args.Num(args, "scale") ?? throw new ToolException("Missing required argument \"scale\".")));
+        return GameState.Capture();
+    }
+
+    /// <summary>A time scale as tools and scenarios accept it: a whole number from 1 to <see cref="TimeScale.Max"/>.</summary>
+    public static int ParseScale(double value)
+    {
+        if (value != Math.Floor(value) || value < 1 || value > TimeScale.Max)
+        {
+            throw new ToolException($"The time scale must be a whole number from 1 to {TimeScale.Max}, not {value:0.###}.");
+        }
+        return (int)value;
+    }
 
     private static IEnumerator<ToolResult?> Tick(JsonObject args)
     {
@@ -73,6 +102,10 @@ public static class TimeTools
     /// Waits for <paramref name="seconds"/> of simulated time, or until <paramref name="done"/> returns true.
     /// Each <c>MoveNext</c> is one game update. Throws if the simulation stands still.
     /// </summary>
+    /// <remarks>
+    /// The wait is counted in simulated time, so a time scale shortens it. The stall check is real
+    /// time on purpose: it asks whether the game loop is alive, whatever its pace.
+    /// </remarks>
     public static IEnumerator<bool> Wait(double seconds, Func<bool> done)
     {
         double end = MainThread.SimTime + seconds;

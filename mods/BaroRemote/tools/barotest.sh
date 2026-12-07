@@ -22,6 +22,8 @@ Options:
   --enable NAME     Enable a package that is already in LocalMods, without building it. Repeatable.
   --no-build        Do not build or deploy anything, use what is in LocalMods.
   --keep-running    Leave the server running afterwards (for the MCP hot-reload loop).
+  --time-scale N    Run the scenarios N times faster than real time (1 to 16). A scenario that
+                    sets "time_scale" itself keeps its own value.
   --game-dir DIR    Barotrauma install folder. Default: $BAROTRAUMA_DIR, else the parent of
                     ModDeployDir in mods/BaroRemote/UserBuildData.props.
   --port N          BaroRemote port to talk to. Default: $BAROREMOTE_PORT or 15702.
@@ -56,6 +58,7 @@ ENABLE=()
 SCENARIOS=()
 BUILD=1
 KEEP_RUNNING=0
+TIME_SCALE=""
 GAME_DIR="${BAROTRAUMA_DIR:-}"
 PORT="${BAROREMOTE_PORT:-15702}"
 TOKEN="${BAROREMOTE_TOKEN:-}"
@@ -72,6 +75,7 @@ while [ $# -gt 0 ]; do
         --enable) ENABLE+=("$2"); shift 2 ;;
         --no-build) BUILD=0; shift ;;
         --keep-running) KEEP_RUNNING=1; shift ;;
+        --time-scale) TIME_SCALE="$2"; shift 2 ;;
         --game-dir) GAME_DIR="$2"; shift 2 ;;
         --port) PORT="$2"; shift 2 ;;
         --token) TOKEN="$2"; shift 2 ;;
@@ -86,6 +90,11 @@ done
 
 say() { echo "[barotest] $*"; }
 die() { echo "[barotest] ERROR: $*" >&2; exit 2; }
+
+case "$TIME_SCALE" in
+    ""|[1-9]|1[0-6]) ;;
+    *) die "--time-scale must be a whole number from 1 to 16, not \"$TIME_SCALE\"." ;;
+esac
 
 for tool in curl python3; do
     command -v "$tool" >/dev/null || die "$tool is required."
@@ -426,13 +435,16 @@ for scenario in "${SCENARIOS[@]}"; do
     result_file="$RUN_DIR/$(basename "$scenario" .json).result.json"
     # The scenario is sent in the request: the plugin reads no files.
     request_file="$RUN_DIR/$(basename "$scenario" .json).request.json"
-    if ! python3 - "$scenario_path" > "$request_file" <<'PY'
+    if ! python3 - "$scenario_path" "$TIME_SCALE" > "$request_file" <<'PY'
 import json, sys
 try:
     with open(sys.argv[1], encoding="utf-8") as f:
         scenario = json.load(f)
 except (OSError, ValueError) as e:
     sys.exit(f"[barotest] {sys.argv[1]} is not valid JSON: {e}")
+# --time-scale is a default: a scenario that names its own time scale needs that one.
+if sys.argv[2] and isinstance(scenario, dict):
+    scenario.setdefault("time_scale", int(sys.argv[2]))
 json.dump({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
            "params": {"name": "scenario_run", "arguments": {"scenario": scenario}}}, sys.stdout)
 PY
