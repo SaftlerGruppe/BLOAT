@@ -268,6 +268,12 @@ human spawned with `world_spawn` and `"team": "None"` or `"Team2"` (or a crawler
 only sets serializable properties: `AllowStealing` is one, `SpawnedInNonPlayerOutpostOrSubmarine` isn't, so the theft
 test marks an item with a cheat-only mod command instead. Version: the next minor release after the features before it.
 
+**Time scale:** scenarios run faster than real time, `tools/barotest.sh --time-scale 8` (up to 16), with 1x only as a
+fallback when a scenario fails at speed. Every timer in this feature counts simulated time (the 60 s skip of an item with
+no storage, AI search intervals, vanilla's corpse despawn timer, which adds `deltaTime`), so no scenario below needs 1x.
+Timeouts are written in simulated seconds with room to spare. The only step that is wall-clock bound is the two-client
+test in L4, which is done by hand in game, not as a scenario.
+
 **L0 — Probes** (no feature code; answers LQ2 and LQ4)
 - ☐ A debug command makes a bot take an item off a dead hostile human and off a dead crawler (`TakeItem` through the
   body's inventory): works on the server, the item leaves the body (`Container` changes), no errors.
@@ -304,7 +310,8 @@ test marks an item with a cheat-only mod command instead. Version: the next mino
 - ☐ Dedicated server with two clients: the items leave the body for everyone, no errors.
 - ☐ Dismissal mid-carry: the item goes to storage (shared put-away).
 - ☐ Round end mid-loot and plugin unload; then vanilla Cleanup Items still works.
-- ☐ A corpse that despawns mid-loot: the bot abandons cleanly (LQ5).
+- ☐ A corpse that despawns mid-loot: the bot abandons cleanly (LQ5). Uses the `despawn` console command or a forced
+  despawn rather than waiting out `CorpseDespawnDelay`; if it has to wait, run it at 16x.
 
 **Test helpers (cheat-only):** `bloat_crewexpanded_markstolen <id>` (marks an item as outpost property, for the theft
 test), `bloat_crewexpanded_lootables` lists lootable bodies and items with the reason any is
