@@ -22,11 +22,11 @@ Sources: the game source (`FakeFishGames/Barotrauma`, `master` at d0f6921, match
 | L2 | What counts as an enemy | **Hostile, not crew** (decided 2026-12-07): every dead character the looting bot isn't friendly with (`HumanAIController.IsFriendly(bot, body)` is false): pirates and bandits, outpost NPCs who turned hostile, husks (husked humans included), and monsters that carry items (alien blood, swim bladders and so on). Dead crewmates, friendly NPCs and pets are left alone |
 | L3 | Which bodies | **Dead only** (decided 2026-12-07): `IsDead`. Unconscious, stunned or paralysed enemies keep their items: they may wake up, and disarming them belongs to combat and arrests |
 | L4 | What is taken | **Everything, worn gear included** (decided 2026-12-07): hands, pockets, bag, clothes, suits, armour, helmets and headsets, each together with what it holds (a tank in a suit, a magazine in a gun). **Not taken:** the ID card (no use to us), the health-interface and prosthetic slots, and items vanilla's cleanup also skips (`DontCleanUp`). An item with no storage that has room stays on the body |
-| L5 | Theft | **Illegitimate items are skipped** (decided 2026-12-07), as vanilla's Cleanup Items skips them (`character.IsOnPlayerTeam && item.Illegitimate`). Outpost NPCs' gear is illegitimate unless that outpost allows stealing (2.4); pirates' gear isn't. So a dead outpost guard in our sub keeps their gear, a dead pirate doesn't |
+| L5 | Theft | **Illegitimate items are skipped, and no looting while docked at an outpost** (decided 2026-12-07), as vanilla's Cleanup Items skips them (`character.IsOnPlayerTeam && item.Illegitimate`). Outpost NPCs' gear is illegitimate unless that outpost allows stealing (2.4); pirates' gear isn't. So a dead outpost guard in our sub keeps their gear, a dead pirate doesn't |
 | L6 | The bodies | **Left where they lie** (decided 2026-12-07). Nobody drags, ejects or deconstructs them; vanilla despawns corpses later (2.5) |
 | L7 | Where items go | **`Destinations.FindStorage`**, as in every other order of the mod: the best-ranked container with room, claimed before the bot takes the item, so it's never dropped on the floor on purpose |
 | L8 | Sort Storage's T8 | **A narrow exception** (decided 2026-12-07). T8 ("bots never take items out of another character's inventory") stays for every living character and for the crew, dead or alive. Looting is the only exception: dead enemy bodies (L2, L3), only through Cleanup Items or idle looting. Sort Storage keeps ignoring bodies. Looted items go through `FindStorage`, which ranks containers like Sort Storage (T7), so Sort Storage never has to move them again |
-| L9 | Idle looting | **Yes, with settings** (decided 2026-12-07): idle bots loot enemy bodies on their own, through a **hidden** order `bloat_crewexpanded_lootbodies` used only as an autonomous entry (4.4), so vanilla's idle tidying is not widened. Settings like idle cleaning (Clean Stains S4): on/off (default on), preferred jobs (default `assistant`), any idle bot when none of those is free (default on). Only the player crew, never at outposts |
+| L9 | Idle looting | **Yes, with an on/off setting** (decided 2026-12-07): idle bots loot enemy bodies on their own, through a **hidden** order `bloat_crewexpanded_lootbodies` used only as an autonomous entry (4.4), so vanilla's idle tidying is not widened. *Proposed, not yet confirmed by the user:* default on, and the same extra settings as idle cleaning (Clean Stains S4): preferred jobs (default `assistant`) and any idle bot when none of those is free (default on). Only the player crew, never at outposts |
 
 ---
 
@@ -41,9 +41,11 @@ Sources: the game source (`FakeFishGames/Barotrauma`, `master` at d0f6921, match
 - `AIObjectiveCleanupItems : AIObjectiveLoop<Item>`, public and not sealed. `GetList()` is `Item.CleanableItems`;
   `IsValidTarget`, `GetList`, `ObjectiveConstructor`, `OnObjectiveCompleted` and `GetTargetPriority` are protected
   overrides; `MaxTargets` is 100. As an order it always finds targets (`RequireReports` false).
-- `Item.CleanableItems` holds pickable, unattached items with preferred containers that are loose or in an
-  `allowcleanup` container (`Item.CheckCleanable`). **Items in a character's inventory are never in it**, and the static
-  `IsValidTarget` refuses them too (`ParentInventory != null && Container == null` → "in a character inventory").
+- `Item.CleanableItems` holds pickable, unattached items with preferred containers whose `Container` (parent item) is
+  null or `allowcleanup` (`Item.CheckCleanable`, rerun when `Container` changes). An item in a character's inventory has
+  no parent item, so **items on characters with preferred containers are already in the list**; what keeps vanilla away
+  from them is the static `IsValidTarget` (`ParentInventory != null && Container == null` → "in a character inventory",
+  refused). Items inside items on a body (a tank in a suit) are not in the list unless that item is `allowcleanup`.
 - Static `IsValidTarget(item, character, …)` also refuses: `DontCleanUp`; `Illegitimate` items for player-team bots;
   for non-player NPCs in outposts, items that didn't spawn there; items marked for deconstruction; no access; outside a
   valid sub (`IsItemInsideValidSubmarine`: has a hull and a sub, `IsAllowedToInteractWithItemsOnSub`, sub connected to
@@ -103,8 +105,11 @@ Sources: the game source (`FakeFishGames/Barotrauma`, `master` at d0f6921, match
   flag set, ID cards tagged); outpost items (`Submarine.cs` ~line 1944); event-spawned NPCs when the event says
   `LootingIsStealing` (`SpawnAction.cs` ~line 300); friendly-NPC encounter subs (`SubmarineEncounterMission.DisallowStealingIfNeeded`);
   cargo mission items (`CargoMission.cs`).
-- **Not set for hostile pirate or bandit gear** (encounter missions with a hostile team), monsters' loot, or anything
-  else. So L5 skips outpost and friendly-sub property and loots real enemies.
+- **Not set for hostile pirate or bandit gear:** mission humans get their items in `Mission.cs` (~line 1350,
+  `humanPrefab.GiveItems`) with no flag, and `SubmarineEncounterMission` sets it only when the encounter's team is
+  `FriendlyNPC`. The `Submarine.cs` loop runs only for outposts (`info.IsOutpost`). Wreck corpses (`Level.cs` ~line
+  5405) and monsters' loot aren't flagged either. That is every assignment in the source (the client only copies the
+  server's values, the tutorial clears them). So L5 skips outpost and friendly-sub property and loots real enemies.
 - `CampaignMode.End` (~line 1033): at an outpost level, `SpawnedInNonPlayerOutpostOrSubmarine` items that left the
   outpost are registered as taken; items still on a **living** outpost NPC are not (`!ownerCharacter.IsDead`).
 
@@ -174,17 +179,24 @@ The factory registers `cleanupitems` and builds `AIObjectiveCleanupAndLoot` with
 vanilla** (2.1): crate target → its contents prioritised, item target → that item, no target → everything. The
 subclass:
 
-- `GetList()`: vanilla's `Item.CleanableItems`, **plus** the lootable items `LootTargets` finds on bodies — only when
-  the bot may loot (below). Loot items are listed first, so a body's few items aren't cut off by `MaxTargets` (100) in a
-  messy sub.
+- `GetList()`: the top-level items of lootable bodies (`LootTargets`, only when the bot may loot, below), then vanilla's
+  `Item.CleanableItems`. The list from bodies is built from the bodies' inventories, not filtered out of
+  `CleanableItems`, because items without preferred containers (much monster loot) aren't in it (2.1). Loot items come
+  first so a body's few items aren't cut off by `MaxTargets` (100) in a messy sub; duplicates are skipped.
 - `IsValidTarget(item)`: a loot item → `LootTargets.IsLootableItem(item, character)` plus vanilla's hull rules (no fire,
   no active hostile in the hull); every other item → `base.IsValidTarget`, unchanged.
+- **A loot target stays valid while it has an objective.** Once the bot has taken the item it's no longer on a body, so
+  `IsLootableItem` fails; like vanilla (which keeps a picked-up target if `Objectives.ContainsKey(target)`), the
+  subclass keeps any target it remembers as loot while its `AIObjectiveLootItem` runs, so the loop doesn't drop it
+  mid-carry or hand it to vanilla's put-away (which has `DropIfFails`).
 - `ObjectiveConstructor(item)`: a loot item → `AIObjectiveLootItem`; every other item → `base.ObjectiveConstructor`,
   vanilla's `AIObjectiveCleanupItem`.
 - Everything else is vanilla's: priority, `OnDeselected` (vanilla's drop-on-deselect only affects its own sub-objectives),
   `RemoveTargets` reporting, and the type checks in 2.1.
 
-**Who may loot:** only player-team bots (`IsOnPlayerTeam`), never in outpost levels' outposts. For any other character
+**Who may loot:** only player-team bots (`IsOnPlayerTeam`), and **never while the bot's sub is docked to an outpost or
+the body lies in one** (part of the user's L5 choice). Vanilla's order is already ignored at outposts
+(`ignoreatoutpost`), but a player can still give it there; this rule holds anyway. For any other character
 (outpost NPCs, the hidden jobs `farmer` and `structuredefender`) the subclass adds nothing and behaves exactly like
 vanilla's objective. That is what makes the takeover safe for characters this feature isn't about.
 
@@ -212,8 +224,10 @@ trip.
 
 ### 4.4 Idle looting (L9)
 
-- A **hidden order** `bloat_crewexpanded_lootbodies` in `Content/Orders.xml` (`hidden="true"`, `Order.Hidden`; not shown
-  in the command menu, LQ1), `ignoreatoutpost="true"`. `AutonomousObjectives.AddToAllJobs` adds it to every job; the
+- A **hidden order** `bloat_crewexpanded_lootbodies` in `Content/Orders.xml` (`hidden="true"`, `OrderPrefab.Hidden`; the
+  command UI leaves hidden orders out, `CrewManager.IsOrderAvailable` in `BarotraumaClient`), `ignoreatoutpost="true"`.
+  An order prefab is needed: `AIObjectiveManager.CreateAutonomousObjectives` looks every autonomous entry up in
+  `OrderPrefab.Prefabs` and throws if it's missing. `AutonomousObjectives.AddToAllJobs` adds it to every job; the
   factory builds `AIObjectiveLootBodies`, an `AIObjectiveLoop<Item>` over loot items only (same `LootTargets` and
   `AIObjectiveLootItem`). Vanilla's idle tidying and Cleanup Items stay as they are.
 - `AutonomousLooting.MayLoot` (like `AutonomousCleaning`): setting on, player team, preferred job or no preferred-job bot
@@ -227,8 +241,9 @@ trip.
 
 - What the bot carries when the order is dismissed goes to the shared put-away (`OrderWatcher`, Clean Stains 4.4).
 - Plugin unload: the factory and the hidden order go with the plugin; vanilla builds its own `AIObjectiveCleanupItems`
-  for the next order. Uninstalling: a campaign saved with the hidden order on a bot logs one load error for it and skips
-  it (`CharacterInfo.LoadOrders`), as for the mod's other orders; saved `cleanupitems` orders keep working with vanilla.
+  for the next order. Autonomous entries aren't saved with a
+  campaign (only given orders are), so the hidden order leaves nothing behind; saved `cleanupitems` orders keep working
+  with vanilla.
 
 ---
 
@@ -248,13 +263,16 @@ trip.
 ## 6. Milestones and acceptance tests
 
 Tested with BaroRemote scenarios on a dedicated server (`tests/loot_*.json`) and in singleplayer. A hostile body is a
-human spawned with `team` other than `Team1` (or a crawler), items spawned into its inventory (`"inventory": "$enemy"`),
-then killed (`console_exec` `kill`). Version: the next minor release after the features before it.
+human spawned with `world_spawn` and `"team": "None"` or `"Team2"` (or a crawler), items spawned into its inventory
+(`"inventory": "$enemy"`), then killed with vanilla's `kill [character]` (`console_exec`). BaroRemote's `world_set`
+only sets serializable properties: `AllowStealing` is one, `SpawnedInNonPlayerOutpostOrSubmarine` isn't, so the theft
+test marks an item with a cheat-only mod command instead. Version: the next minor release after the features before it.
 
 **L0 — Probes** (no feature code; answers LQ2 and LQ4)
 - ☐ A debug command makes a bot take an item off a dead hostile human and off a dead crawler (`TakeItem` through the
   body's inventory): works on the server, the item leaves the body (`Container` changes), no errors.
 - ☐ The hidden order is accepted as an autonomous entry and doesn't show in the command menu *(menu: in game)*.
+- ☐ `markstolen` makes `Illegitimate` true for a player-team bot's check.
 
 **L1 — Takeover with no change** (factory, subclass that only calls vanilla)
 - ☐ `loot_vanilla_floor.json`: an ordered assistant puts loose floor items away, as with vanilla.
@@ -268,8 +286,8 @@ then killed (`console_exec` `kill`). Version: the next minor release after the f
 - ☐ `loot_crawler.json`: a dead crawler's alien blood goes to storage.
 - ☐ `loot_crewmate.json`: a dead crewmate's items stay on the body; a living hostile stays untouched; an unconscious
   hostile (stunned, `IsUnconscious`) keeps its items.
-- ☐ `loot_illegitimate.json`: an item set illegitimate (`SpawnedInNonPlayerOutpostOrSubmarine`, `AllowStealing` false,
-  via `world_set`) stays on the dead enemy; its other items are taken.
+- ☐ `loot_illegitimate.json`: an item marked illegitimate (`bloat_crewexpanded_markstolen <id>`: sets
+  `SpawnedInNonPlayerOutpostOrSubmarine`, `AllowStealing` false) stays on the dead enemy; its other items are taken.
 - ☐ `loot_no_room.json`: all storage full: the items stay on the body, nothing is dropped.
 - ☐ `loot_hostile_in_hull.json`: a living hostile in the body's room: the bot waits until it's gone.
 - ☐ Floor items and bodies in one order: both get cleaned up; two ordered bots never take the same item.
@@ -288,7 +306,8 @@ then killed (`console_exec` `kill`). Version: the next minor release after the f
 - ☐ Round end mid-loot and plugin unload; then vanilla Cleanup Items still works.
 - ☐ A corpse that despawns mid-loot: the bot abandons cleanly (LQ5).
 
-**Test helpers (cheat-only):** `bloat_crewexpanded_lootables` lists lootable bodies and items with the reason any is
+**Test helpers (cheat-only):** `bloat_crewexpanded_markstolen <id>` (marks an item as outpost property, for the theft
+test), `bloat_crewexpanded_lootables` lists lootable bodies and items with the reason any is
 skipped (friendly, alive, illegitimate, no room), and `bloat_crewexpanded_loottrace [on|off]`.
 
 ---
@@ -297,7 +316,7 @@ skipped (friendly, alive, illegitimate, no room), and `bloat_crewexpanded_loottr
 
 | # | Question | How we find out |
 |---|---|---|
-| LQ1 | Does `hidden="true"` keep an order out of every menu (command wheel, context menu) while autonomous entries still work? | L0 probe, in game |
+| LQ1 | `hidden="true"` keeps the order out of the command UI (`IsOrderAvailable`); does it also stay out of the context menu and the order report list, and does it show in a bot's order icon while it loots idly? | L0 probe, in game |
 | LQ2 | Can a bot reach every body: monsters whose collider is large or whose body is half in a wall, bodies in water? | L0 probe; `loot_crawler.json` |
 | LQ3 | A husked crewmate (now a `Humanhusk`, hostile to us): loot it as an enemy (its gear is ours), or treat it as crew? | Ask the user when L2 is built; default: loot (it's an enemy by L2) |
 | LQ4 | Do some worn items refuse to come off a corpse (e.g. items with no `Any` slot whose take fails), and does `TakeItem` with `wear: false` move suits into pockets or hands? | L0 probe with a diving suit and a helmet |
