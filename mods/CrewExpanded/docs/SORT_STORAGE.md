@@ -4,9 +4,9 @@ Status: **Planned 2026-12-07.** Sixth feature of CrewExpanded, after Restock Equ
 ([MINE_NEARBY.md](MINE_NEARBY.md)), Clean Stains ([CLEAN_STAINS.md](CLEAN_STAINS.md)), the Deconstruct overhaul
 ([DECONSTRUCT.md](DECONSTRUCT.md)) and Recycle ([RECYCLE.md](RECYCLE.md)). Target game version **1.15.34.1**.
 
-A new order for inventory management: bots move stored items into the containers they belong in, and unpack cargo
-crates, until every item is in the best container that has room for it. Items on the floor are left to vanilla's
-*Cleanup Items*. Nothing in vanilla moves items from one container to another.
+A new order for inventory management: bots move stored items into the containers they belong in, unpack cargo
+crates and empty their own pockets of things they don't need, until every item is in the best container that has room
+for it. Items on the floor are left to vanilla's *Cleanup Items*. Nothing in vanilla moves items from one container to another.
 
 Sources: the game source (`FakeFishGames/Barotrauma`, `master` at d0f6921, matching 1.15.34.1) and the installed game's
 `Content/` XML. Paths are relative to `Barotrauma/BarotraumaShared/SharedSource/` unless stated otherwise.
@@ -24,6 +24,7 @@ Sources: the game source (`FakeFishGames/Barotrauma`, `master` at d0f6921, match
 | T5 | Floor items | **Left alone**: that's vanilla's *Cleanup Items* |
 | T6 | Order | A **new order**, `bloat_crewexpanded_sortstorage`, *Sort Storage*, category Maintenance, no options |
 | T7 | Shared storage search | `Destinations.FindStorage`, which every order of the mod uses to put things away, ranks containers **the same way** (4.2), so the other orders store things where this one would put them, and this order never undoes their work |
+| T8 | Bots' pockets | **Included** (decided 2026-12-07): the ordered bot first puts away what it carries but doesn't need (3.3). Only its **own** inventory: bots never take items out of another character's inventory, player or bot. Worn gear, the ID card, the headset, job items (TQ5) and items another objective is using stay |
 
 ---
 
@@ -83,7 +84,7 @@ SharedSource/
 | 3 | Primary for the item |
 | 2 | Secondary for the item |
 | 1 | Plain storage, the item states no preference |
-| 0 | Crates, and storage the item has preferences against: anything here may move up |
+| 0 | Crates, the ordered bot's own pockets (T8), and storage the item has preferences against: anything here may move up |
 
 A crate ranks 0 even if it's the item's cargo container, so unpacking always counts as an upgrade (T2). An item is
 **misplaced** when some reachable container ranks strictly higher and has a free slot (or a stack to join) that no other
@@ -93,14 +94,21 @@ bot has claimed.
 
 - **Sources:** items directly inside plain storage or crates in the sub (`ItemQueries.IsPlainStorage`, `IsInUsableSub`),
   including crates standing in a crate rack (`cargocontainer`). Not loose crates on the floor (T2).
-- **Never:** items on the floor (T5); items on a character; items inside other items (tanks in suits, ammo in guns, cells
-  in devices: Restock's job); machines (loaders, chargers, refillers, fabricators, deconstructors) and their contents;
+- **The ordered bot's own pockets (T8):** items in its free inventory slots (`InvSlotType.Any`) and in its hands. Kept:
+  - worn gear (any item in a slot other than `Any`: clothes, suit, headgear, headset, ID card) and what is inside it;
+  - job items, the items its job spawns it with (`JobPrefab` item sets; how to tell them apart is TQ5);
+  - an item another of its objectives is using or has claimed (a weapon it is fighting with, a tool it is repairing with);
+  - items inside items it carries (a tank in its welder, a cell in its tool): Restock's job, as in storage.
+- **Never:** items on the floor (T5); items on another character, player or bot (T8); items inside other items (tanks
+  in suits, ammo in guns, cells in devices: Restock's job); machines (loaders, chargers, refillers, fabricators, deconstructors) and their contents;
   `crewcab` containers, either way (T4); the respawn container; `donttakeitems` and secure/sealed crates; items vanilla's
   cleanup would also skip (`DontCleanUp`, illegitimate, wired); items marked for deconstruction.
 - **Destinations:** `Destinations.FindStorage` with the ranking; never a crate, never `crewcab`.
 
 ### 3.4 The order
 
+0. Empty its own pockets first (T8): each item it doesn't need goes to `Destinations.FindStorage` like any other source.
+   An item with no container that has room stays in the pocket; the bot doesn't drop it on the floor.
 1. Find the misplaced item with the biggest rank gain, nearest first (searched every few seconds, like Mine Nearby).
 2. Claim it and its destination slot, carry it there (`AIObjectiveDeliver`).
 3. Repeat until nothing is misplaced; then say "storage is sorted" once and wait, checking again every 30 s (new purchases,
@@ -120,10 +128,11 @@ What the bot carries at dismissal goes to the shared put-away (Clean Stains 4.4)
 
 1. **Strict upgrades only**: never a move to an equal or lower rank.
 2. **Never `crewcab`**, never machines, never items inside items, never the floor.
-3. **Respect player restrictions** on containers.
-4. **One bot per item and per slot** (claims). Vanilla objectives don't check our claims; the worst case is a bot
+3. **Only the bot's own pockets**: never another character's inventory, never worn gear, job items or items in use (T8).
+4. **Respect player restrictions** on containers.
+5. **One bot per item and per slot** (claims). Vanilla objectives don't check our claims; the worst case is a bot
    finding the item gone, which `AIObjectiveDeliver` already recovers from.
-5. **Loose crates are Cleanup Items' job** (T2).
+6. **Loose crates are Cleanup Items' job** (T2).
 
 ---
 
@@ -143,6 +152,9 @@ Tested in singleplayer and on a dedicated server. Version: the next minor releas
 - ☐ A primary container full: the item stays (or moves to a secondary one if it was in plain storage).
 - ☐ Run twice: the second run moves nothing.
 - ☐ Personal lockers untouched; floor items untouched.
+- ☐ Pockets (T8): a bot carrying a spare medkit and a few minerals puts both away first; its suit, ID card, headset, job
+  items and the weapon in its hand stay. A second bot's pockets and a player's inventory are untouched. A pocket item
+  with no room anywhere stays in the pocket.
 - ☐ A container a player restricted keeps what fits its restriction.
 
 **T2 — Crates and several bots**
@@ -164,3 +176,4 @@ container and rank, and a trace like the mining one.
 | TQ2 | Does T7 (ranking in `FindStorage`) change where Restock puts tanks and cells in a way players notice? | Rerun the Restock tests after T1 |
 | TQ3 | Should a stack-merge pass join partial stacks in the same container? | After T1 |
 | TQ4 | Are there modded containers that look like plain storage but hold equipment on purpose (e.g. weapon racks)? | Playtesting with popular container mods |
+| TQ5 | How does a bot tell its job items from items it picked up later? Vanilla gives job items no lasting mark, and a saved campaign keeps only the inventory | Read `JobPrefab` item sets and `CharacterInfo` saving; if nothing marks them, keep every item whose identifier is in the job's item set |
