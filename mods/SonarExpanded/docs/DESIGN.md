@@ -44,7 +44,7 @@ differ, the in-game scenes (`ingame_*.png`, `fix_sequence.png`) are current.
 
 | # | Decision |
 |---|---|
-| D11 | Base hydrophone range is **10× the vanilla audible range** of a sound. That is the best case: quiet, open water, nothing in the way. Normal cruising in tunnels ends up around 2–4×. |
+| D11 | The level scale is set so that a sound at **10× its vanilla audible range** sits just above the quietest background (3 dB, `HearingFactor`). That is the scale's anchor, not a cap: since D34 a call shows once it stands 3 dB above the background on the waterfall, where calls are drawn 3× stronger than their true level. Estimated from the formulas (2026-12-07, not measured in game), a call's real reach is **about 15–25×** in the best case (stopped, everything off, quiet biome, open water): about 9–18× for low calls, 11–22× for mid and 13–26× for high ones. Stopped with the reactor running it is about 5–8× for low calls, 9–15× for mid and 16–26× for high ones, and the full upgrade (M7) adds 30 %. Moving costs most of it; normal cruising was tuned to about 2–4× (D21, not re-checked). |
 | D12 | Our own upgrade in the vanilla "monitors" category adds **+10% range per level**. It does not narrow the listening beam. It also appears on the sonar and status monitors (that category lists them); accepted. |
 | D13 | Contacts heard beyond the display edge show as **very faint edge ticks** on the rim, clearly different from active returns. |
 | D14 | Creatures hidden on vanilla sonar (`hideinsonar`, e.g. black moloch, shadow whale) still show on the hydrophones. |

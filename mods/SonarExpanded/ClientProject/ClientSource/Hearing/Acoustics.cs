@@ -11,14 +11,17 @@ namespace SonarExpanded.Hearing;
 /// </summary>
 internal static class Acoustics
 {
-    /// <summary>D11: the hydrophones hear a sound out to 10x its vanilla audible range in the best case.</summary>
+    /// <summary>
+    /// D11: the level scale's anchor. A sound at this multiple of its vanilla audible range sits
+    /// <see cref="HearingModel.DetectDb"/> above the quietest background. Not a cap: calls are drawn stronger on the
+    /// waterfall and only need to stand 3 dB above the background there (D34), so they reach about 15-25x in the best case.
+    /// </summary>
     public const float HearingFactor = 10.0f;
 
     /// <summary>
     /// Level of a sound at <paramref name="distance"/>, for the loudest band of the sound. D11: a sound with
-    /// vanilla range R is just heard at 10 R in the best case, so at 10 R it sits exactly the detection margin
-    /// (<see cref="HearingModel.DetectDb"/>) above the quietest background; it is 20 dB louder at R (spherical
-    /// spreading). D15: distance only changes the loudness, never the spectrum.
+    /// vanilla range R sits exactly the detection margin (<see cref="HearingModel.DetectDb"/>) above the quietest
+    /// background at 10 R; it is 20 dB louder at R (spherical spreading). D15: distance only changes the loudness, never the spectrum.
     /// </summary>
     public static float ReceivedDb(float range, float volume, float distance)
     {

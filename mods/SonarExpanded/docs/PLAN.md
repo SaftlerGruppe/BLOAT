@@ -339,8 +339,8 @@ waterfall only run while the terminal's panel is open. Tuning values are first g
 - **Continuous noise**: swimmers in the water by their AI sound range (the game's movement noise); other subs by
   the largest AI sound range of their hulls (engines and turrets push it). Characters inside any hull make no swim
   noise; their calls are damped by 10 dB.
-- **Levels** (`Acoustics`): dB above the quietest background. A sound with vanilla range R is at 0 dB at 10 R and
-  +20 dB at R (D11, spherical spreading, no high cut, D15). Rock: a ray through the level's cave cells, 12 dB for
+- **Levels** (`Acoustics`): dB above the quietest background. A sound with vanilla range R is at `DetectDb` (3 dB) at 10 R and
+  20 dB louder at R (D11, spherical spreading, no high cut, D15). Rock: a ray through the level's cave cells, 12 dB for
   the first cell, 6 dB for each further one, at most 30 dB (D16); refreshed every 0.5 s, at most 8 rays per update.
   Background per coarse band (below 250 Hz, to 1 kHz, above): a biome level (0–5 dB, D17) plus our own noise
   (`SelfNoise`: flow from speed squared, mostly low; engine throttle, reactor, pumps; crew movement in the low band
@@ -523,7 +523,7 @@ Dot when visible (D34, 2026-12-07; `Hearing/WaterfallLook.cs`, `Hearing/HearingM
   | Latcher | 422/969 -> 3000/1500 m | 257/686 -> 2183/1262 m | 163/434 -> 1391/822 m |
 
 - Own pings (D28 rework) mask contacts the same way (see below).
-- No cap for now (the user's call, to try it first); this exceeds D11's 10x vanilla for big creatures. A cap at
+- No cap for now (the user's call, to try it first); this goes beyond 10x vanilla (D11 lists the estimated real reach). A cap at
   the old rule's best case is the fallback if it plays too far. Tested in game 2026-12-07 (Windows,
   singleplayer, with the ping rework below): the user could skirt a group of mudraptors undetected and found it
   more dynamic; no cap needed so far.
@@ -577,7 +577,7 @@ Answered 2026-12-07:
 | Q5 | Final mod name and prefix | **Sonar Expanded**, prefix `bloat_sonarexpanded_` (2026-12-07). |
 | Q6 | Hydrophones on the shuttle terminal? | **Yes.** `tags="navterminal"` covers both. |
 | Q4 | Signature matching? | **C, call sound files** (section 8). |
-| Q8 | Vanilla spawns path monsters only 90–150 m ahead, so most of the 10x hearing range is empty (section 7). | **Fix it in a separate companion mod** that spawns path monsters farther ahead. This mod works without it and recommends it. Plan: [`../../DistantSpawns/docs/PLAN.md`](../../DistantSpawns/docs/PLAN.md). |
+| Q8 | Vanilla spawns path monsters only 90–150 m ahead, so most of the hearing range is empty (section 7). | **Fix it in a separate companion mod** that spawns path monsters farther ahead. This mod works without it and recommends it. Plan: [`../../DistantSpawns/docs/PLAN.md`](../../DistantSpawns/docs/PLAN.md). |
 | Q9 | M5 controls (3.5)? | **Agreed** (2026-12-07), with one change: hearing is always all round and the ring only picks the bearing the waterfall shows (point 5). |
 
 Still open:
@@ -612,8 +612,8 @@ Checked in `Shared/Events/MonsterEvent.cs`, `EventManager.cs`, `EventSet.cs` at 
   vanilla already shows them as long-distance sonar blips out to 300 m.
 
 Consequences:
-- Nothing can be heard **before** it spawns; that is fine and keeps the event system untouched. With 10x hearing,
-  path monsters are typically heard right as they appear 90–150 m ahead: early warning, bearing only.
+- Nothing can be heard **before** it spawns; that is fine and keeps the event system untouched. With hearing out to
+  10x and more, path monsters are typically heard right as they appear 90–150 m ahead: early warning, bearing only.
 - An endworm appears at 180 m or more and stays active out to 1 km, so it is a real, moving source the whole time. Only
   creatures beyond their own freeze distance (mostly small ones, 250 m) need synthetic calls at their frozen position.
 
