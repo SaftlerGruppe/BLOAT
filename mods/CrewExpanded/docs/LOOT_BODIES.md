@@ -310,8 +310,8 @@ test in L4, which is done by hand in game, not as a scenario.
 - ☐ Dedicated server with two clients: the items leave the body for everyone, no errors.
 - ☐ Dismissal mid-carry: the item goes to storage (shared put-away).
 - ☐ Round end mid-loot and plugin unload; then vanilla Cleanup Items still works.
-- ☐ A corpse that despawns mid-loot: the bot abandons cleanly (LQ5). Uses the `despawn` console command or a forced
-  despawn rather than waiting out `CorpseDespawnDelay`; if it has to wait, run it at 16x.
+- ☐ A corpse that despawns mid-loot: the bot abandons cleanly (LQ5). Uses vanilla's `despawnnow [character]` console command
+  (duffel bag and all) rather than waiting out `CorpseDespawnDelay`, so it runs at 8x like the rest.
 
 **Test helpers (cheat-only):** `bloat_crewexpanded_markstolen <id>` (marks an item as outpost property, for the theft
 test), `bloat_crewexpanded_lootables` lists lootable bodies and items with the reason any is
