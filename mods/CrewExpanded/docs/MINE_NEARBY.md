@@ -285,6 +285,16 @@ had returned the cleared result, so a trip ended after two plants). Then the who
     friendly or sub wall on the line, as vanilla's leak welding. Once the mineral comes loose: take it in the same
     update (instant pick when detached), or follow it for up to 10 s. The cutter goes back to a pocket on every exit.
   - A give-up caused by the cutter (gone, empty, can't hold it) doesn't count against the mineral.
+  - Simple physics (fixed after M9): vanilla disables a bot's limbs ("simple physics", `AICharacter.Update`) when it's
+    more than about 100 m outdoors from every player (server: closest client; singleplayer: controlled character or
+    camera), and then the held cutter can't aim: it fires, but the mineral never comes loose. The order's range is
+    200 m, and on a server without clients every bot is always that far. `FullPhysics` keeps the bot in full physics
+    from closing in on a mineral until the cut ends, by raising the bot's own `Params.SimplePhysicsDistance*` (a
+    per-character instance, so nobody else is affected; vanilla re-decides the mode every frame before the AI runs, so
+    setting `SimplePhysicsEnabled` directly would flip it every frame). The hold is renewed every update and lapses
+    0.5 s after the bot stops cutting; dead and incapacitated bots are never held. Swimming, picking plants, taking a
+    freed mineral and the way back don't need limbs (positions and `CanInteractWith` use the collider), so they stay
+    as vanilla decides. Tested by `tests/mine_minerals_cut_far_from_players.json`.
 - Facts checked for M7: the cutter's beam hits sensors (`RepairTool.Repair`, `ignoreSensors: false`), so it reaches the
   mineral's trigger body; a swimming, aiming bot turns towards the cursor by itself (`HumanoidAnimController`); the AI
   clears all inputs at the start of each update, so a bot pulled off a cut stops firing; vanilla only puts away held items

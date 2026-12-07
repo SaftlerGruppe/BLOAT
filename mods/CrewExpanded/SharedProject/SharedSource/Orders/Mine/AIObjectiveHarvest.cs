@@ -28,7 +28,8 @@ namespace CrewExpanded.Orders.Mine;
 /// Shoot inputs make the game use the held cutter (Character.Control), and each hit on an attached mineral adds to its
 /// deattach timer (RepairTool.FixBody). The beam fires only when the cutter points at the mineral and no friendly or
 /// sub wall is in the way, like vanilla's leak welding (RepairTool.CrewAIOperate). The animation turns a swimming,
-/// aiming bot towards the cursor by itself.</item>
+/// aiming bot towards the cursor by itself. From closing in until the cut ends, the bot is kept out of simple physics
+/// (<see cref="FullPhysics"/>): far from players vanilla disables its limbs, and the cutter then can't aim.</item>
 /// <item><b>Take (minerals):</b> the mineral came loose; take it straight away (an instant pick once detached), or
 /// follow it if it drifted out of reach.</item>
 /// </list>
@@ -231,6 +232,13 @@ public sealed class AIObjectiveHarvest : AIObjective
             case Phase.Take:
                 Take();
                 break;
+        }
+
+        // Aiming the cutter needs the limbs, which simple physics disables far from players. Held from closing in on,
+        // so the limbs have settled and IsInWorkingReach (it reads the aim source) is right by the time the bot cuts.
+        if (Kind == ResourceKind.Mineral && phase is Phase.CloseIn or Phase.Cut && !Abandon && !IsCompleted)
+        {
+            FullPhysics.Hold(character);
         }
     }
 
@@ -515,6 +523,7 @@ public sealed class AIObjectiveHarvest : AIObjective
     /// </summary>
     public void Pause()
     {
+        FullPhysics.Release(character);
         character.AIController.SteeringManager.Reset();
         StowCutter();
         firing = false;
