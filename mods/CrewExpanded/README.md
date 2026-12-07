@@ -6,7 +6,7 @@
 
 ## What It Does
 
-> **Status:** version 1.1.0. The Load Items takeover and autonomous restocking are tested in singleplayer and on a dedicated server. Mine Nearby is tested in singleplayer and on a dedicated server ([docs/MINE_NEARBY.md](docs/MINE_NEARBY.md)).
+> **Status:** version 1.1.1 (fixes an error logged at round end on servers after a crew bot was removed). The Load Items takeover and autonomous restocking are tested in singleplayer and on a dedicated server. Mine Nearby is tested in singleplayer and on a dedicated server ([docs/MINE_NEARBY.md](docs/MINE_NEARBY.md)).
 
 ### Load Items, rewritten
 
