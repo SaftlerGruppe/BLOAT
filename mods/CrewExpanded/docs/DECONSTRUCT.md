@@ -1,6 +1,6 @@
 # CrewExpanded — Deconstruct Plan
 
-Status: **Planned 2026-12-07.** Fourth feature of CrewExpanded, after Restock Equipment ([PLAN.md](PLAN.md)), Mine Nearby
+Status: **X1 and X3 done on a dedicated server 2026-12-07** (singleplayer and X2 outposts still open). Fourth feature of CrewExpanded, after Restock Equipment ([PLAN.md](PLAN.md)), Mine Nearby
 ([MINE_NEARBY.md](MINE_NEARBY.md)) and Clean Stains ([CLEAN_STAINS.md](CLEAN_STAINS.md)). Target game version **1.15.34.1**.
 
 Vanilla's *Deconstruct* order, taken over like Load Items: bots still put the marked items into a deconstructor, but now
@@ -22,6 +22,12 @@ Sources: the game source (`FakeFishGames/Barotrauma`, `master` at d0f6921, match
 | X3 | Order | **Take over vanilla's `deconstructitems`** (decided 2026-12-07), as Restock took over `loaditems`: the vanilla button runs our behaviour. *Deconstruct this* and *Don't deconstruct* (which only mark items) stay vanilla |
 | X4 | Idle deconstructing | **None, as in vanilla** (2026-12-07, see the note below). Vanilla bots only deconstruct on order |
 | X5 | Reused logic | Vanilla's way of feeding the deconstructor (`AIObjectiveMoveItem` into `Deconstructor.InputContainer`, `SetActive`), Restock's `AIObjectiveDeliver` and `Destinations` for the output |
+| X6 | Carrying | **Several items per trip, both ways** (asked by the user, option A decided 2026-12-07): a **load** of marked items is what one deconstructor's input takes now (3 slots, a stack takes one) and what its output can take the yield of (rule 3); the bot picks it all up, feeds it in one go and starts the machine. The output is collected once the deconstructor is done (earlier only to keep it from spilling) and carried off in one go. Both use the bot's free pockets, then free hands; what the bot already holds stays where it is |
+
+**Note on X6:** the rejected option B was to fill every pocket and hand with marked items, wait at the
+deconstructor and top it up as slots free. Fewer walks to the marked items, but the bot's pockets stay full while it
+waits, so it can't take the output meanwhile: the output would pile up and spill, against rules 3 and 5. With A the
+input is the limit, and the bot carries away the output of one load while the next can already be gathered.
 
 **Note on X4:** the question offered "keep idle deconstructing", based on a wrong premise. Vanilla has no autonomous
 deconstruct entry in any job (`Jobs.xml`); the objective only exists while ordered (`AIObjectiveManager.cs` ~line 710).
@@ -48,7 +54,9 @@ So "same behaviour" means order only. Idle deconstructing would be a new feature
 
 ### 2.2 The deconstructor (`Items/Components/Machines/Deconstructor.cs`, `Content/Items/Fabricators/fabricators.xml`)
 
-- Input 3 slots, output 5 slots. Output is spawned into the output container (combining stacks), then pushed into
+- Input 3 slots, output 5 slots. A stackable item stacks in an input slot. A regular deconstructor works through its
+  input one item at a time (the last slot first) and stays active until the input is empty (`Update`, `MoveInputQueue`).
+  Output is spawned into the output container (combining stacks), then pushed into
   **linked containers** if the deconstructor is linked to any (`PutItemsToLinkedContainer`). When the output is full,
   items are **dropped on the floor** (`tryPutInOutputSlots`).
 - **Linked to a fabricator:** many subs link the deconstructor to the fabricator. `PutItemsToLinkedContainer` skips
@@ -88,7 +96,8 @@ SharedSource/Orders/Deconstruct/
 ├── DeconstructOrder.cs              # identifiers
 ├── AIObjectiveDeconstruct.cs        # the order: feed deconstructors, empty their output
 ├── DeconstructorQueries.cs          # usable deconstructors, output to collect
-└── DeconstructDebugCommands.cs      # cheat-only test commands
+├── DeconstructDebugCommands.cs      # cheat-only test commands
+└── DeconstructTrace.cs              # the decision trace (bloat_crewexpanded_deconstructtrace)
 ```
 
 ### 4.2 The order
@@ -96,15 +105,21 @@ SharedSource/Orders/Deconstruct/
 `AIObjectiveDeconstruct` replaces `AIObjectiveDeconstructItems` for the `deconstructitems` order. Each update it picks
 one step, in this order:
 
+0. **Finish the load** under way (X6): pick up the marked items still missing, walk to the deconstructor, put in all
+   that fits and start it. Items that don't fit (a player filled a slot meanwhile) stay in hand for the next load.
 1. **Empty the output** of a deconstructor the bot may use (own sub or friendly connected outpost) when it holds
-   anything that isn't being worked on by another bot (claims per item): deliver each item with `AIObjectiveDeliver` to
-   `Destinations.FindStorage`. Output first, so the five slots never fill up and spill.
+   anything that isn't being worked on by another bot (claims per item): take as much as free pockets and hands hold,
+   then deliver each item with `AIObjectiveDeliver` to `Destinations.FindStorage`. A running deconstructor is emptied
+   only when its output couldn't take the rest of its input; otherwise the bot waits for the whole output (X6).
    **A deconstructor linked to a fabricator** (2.2) keeps its output: bots only take items out when the output can't
    take what the next deconstruction yields (so nothing spills), and then only as much as needed, the least useful
    for fabrication first (most of a stack the fabricator has plenty of).
-2. **Feed a deconstructor:** the nearest marked item that's a valid target (vanilla's rules, 2.1), into the nearest
-   deconstructor with room, as vanilla does (`AIObjectiveMoveItem`, start it). At an outpost, set
-   `RelocateOutputToMainSub` as vanilla does.
+2. **Plan a load (X6):** the nearest marked item that's a valid target (vanilla's rules, 2.1; those the bot already
+   holds first) and the nearest deconstructor with an empty input slot that no other bot is loading. Then more marked
+   items, each time the nearest to the last one, as long as the input has the slots and the output can take the yield
+   (rule 3). All of them are claimed. How much the bot can carry is found out while picking them up: when pockets and
+   hands are full, it goes with what it has. With not even one free pocket or hand, it falls back to vanilla's one
+   item at a time (`AIObjectiveMoveItem`). At an outpost, set `RelocateOutputToMainSub` as vanilla does.
 3. **Wait for the output** while a deconstructor the bot started is still running and nothing else is to be done: stay
    near it (so the next item is collected as soon as it appears) rather than ending the order.
 4. **Nothing left** (no marked items, no output, nothing running): say so once, as vanilla's order does when it runs out,
@@ -116,16 +131,20 @@ vanilla's *Cleanup Items*.
 
 ### 4.3 Dismissal and unloading
 
-- Dismissed: the item in the bot's hands goes to the shared put-away (Core `OrderWatcher`, from Clean Stains 4.4).
-- Round end and `Dispose`: claims and the watcher cleared, objectives removed (`ObjectiveTracker`). The takeover ends with
-  the plugin: vanilla's own objective runs the order again, so uninstalling needs nothing (unlike a new order).
+- Dismissed: everything the bot carries for the order (collected output, the marked items of a load) goes to the
+  shared put-away (Core `OrderWatcher`, from Clean Stains 4.4). Marked items stay marked for the next order.
+- Round end and `Dispose`: claims and the watcher cleared, objectives removed (`ObjectiveTracker`). On `Dispose` the
+  Deconstruct orders are removed from bots too, like Load Items (the order's objective is ours). Given again without
+  the mod, vanilla's own objective runs it; a saved campaign with the order loads as in vanilla, since the order is
+  vanilla's.
 
 ---
 
 ## 5. Rules
 
 1. **Never into an outpost's storage**, and never anything that would count as stolen.
-2. **One bot per output item and per input item** (claims), and never two bots feeding the same input slot.
+2. **One bot per output item and per input item** (claims), and **one bot loading a deconstructor at a time**: its
+   load may take the whole input (X6).
 3. **Output before input**: a deconstructor never gets fed while its output can't take more.
 4. **Never the research station** or other deconstructors vanilla bots don't use.
 5. **Never starve a linked fabricator**: the output of a deconstructor linked to a fabricator stays, except to prevent
@@ -139,20 +158,35 @@ Tested in singleplayer and on a dedicated server, like the other features. Versi
 features before it.
 
 **X1 — Takeover and output**
-- ☐ The *Deconstruct* button runs our order; marked items are deconstructed as before.
-- ☐ The output ends up in storage in the sub; the output slots are empty when the bot is done.
-- ☐ More than five outputs in a row: nothing is dropped on the floor.
-- ☐ A deconstructor linked to a cabinet: vanilla fills the cabinet, the bot only takes what's left.
-- ☐ A deconstructor linked to the fabricator: the output stays (the fabricator can use it) until it would spill; then
-  only enough is stored to make room.
-- ☐ Two ordered bots: no item handled twice, no collisions at the deconstructor.
+- ☑ The *Deconstruct* button runs our order; marked items are deconstructed as before. *(dedicated server: `deconstruct_output_to_storage.json`)*
+- ☑ The output ends up in storage in the sub; the output slots are empty when the bot is done. *(dedicated server: `deconstruct_output_to_storage.json`)*
+- ☑ More than five outputs in a row: nothing is dropped on the floor. *(dedicated server: `deconstruct_no_spill.json`)*
+- ☑ A deconstructor linked to a cabinet: vanilla fills the cabinet, the bot only takes what's left. *(dedicated server: `deconstruct_linked_container.json`)*
+- ☑ A deconstructor linked to the fabricator: the output stays (the fabricator can use it) until it would spill; then
+  only enough is stored to make room. *(dedicated server: `deconstruct_linked_fabricator.json`)*
+- ☑ Two ordered bots: no item handled twice, no collisions at the deconstructor. *(dedicated server: `deconstruct_two_bots.json`)*
 
 **X2 — Outposts and hardening**
 - ☐ Docked at an outpost with a deconstructor: the bot deconstructs there and carries the output into the sub; nothing is
-  put into the outpost's storage.
-- ☐ Leaving the outpost mid-job: what's left arrives through vanilla relocation.
-- ☐ Dismissal mid-carry: the item goes to storage (shared put-away).
-- ☐ Dedicated server with two clients, unload, docs.
+  put into the outpost's storage. *Not automated: outside the campaign an outpost is only its docking module, without a
+  deconstructor. Tried in a mission round, docked with the `teleportsub endoutpost` cheat and a deconstructor placed in
+  the outpost with `bloat_crewexpanded_spawnfixture`: the bot finds it, marks it as an outpost's and picks up the ore,
+  but can't get through that cheat-made dock (the same "Can't reach" a vanilla bot gets). Open for a test in the real
+  game, at an outpost with an engineering module.*
+- ☐ Leaving the outpost mid-job: what's left arrives through vanilla relocation. *(in game: needs a real outpost, as above)*
+- ☑ Dismissal mid-carry: the item goes to storage (shared put-away). *(dedicated server: `deconstruct_dismiss_puts_output_away.json`)*
+- ☐ Dedicated server with two clients: bots carry loads and output for everyone, no errors. *(in game: BaroRemote has
+  no clients. Round end and plugin reload mid-job are covered: `deconstruct_round_end_reload.json`, dedicated server)*
+- ☐ Singleplayer: the same behaviour as on the dedicated server. *(in game: every scenario so far ran on a dedicated
+  server)*
+
+**X3 — Several items per trip (X6)**
+- ☑ Three marked items arrive in one trip and go into the input together; the whole output goes to storage in one
+  trip. *(dedicated server: `deconstruct_load_one_trip.json`)*
+- ☑ Pockets full: the bot carries in its free hands and keeps everything it held. *(dedicated server:
+  `deconstruct_load_full_pockets.json`)*
+- ☑ Dismissed while carrying a load: every marked item goes back into storage, none into the deconstructor, none left
+  with the bot. *(dedicated server: `deconstruct_load_dismissed.json`)*
 
 **Test helpers (cheat-only):** `bloat_crewexpanded_deconstructors` (each usable deconstructor, its input, output and
 who's working on it) and a trace like the mining one.
