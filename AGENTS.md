@@ -88,3 +88,21 @@ BLOAT/
   - Deploy `Publish/<ModName>/` into `Barotrauma/LocalMods/<ModName>/` (removing old `Windows/`, `Linux/`, `Mac/`, and `Content/` folders first so no stale Debug files remain).
   - When updating an **already-published** Workshop mod, **preserve `steamworkshopid="..."` in `LocalMods/<ModName>/filelist.xml`** (do not blindly overwrite that `filelist.xml` with the unlinked repo copy).
 - Because players cannot auto-download C# plugins from servers and often audit source code on GitHub before subscribing, keep each mod's source code transparent, clean, and well-documented.
+
+---
+
+## 6. Testing with BaroRemote
+
+[`mods/BaroRemote`](mods/BaroRemote/README.md) is this repository's test harness: a C# plugin that runs an MCP server inside the game (`http://127.0.0.1:15702/mcp`, localhost only), so an agent can inspect, control and test a running Barotrauma instance. **Use it to verify every mod change yourself** instead of handing the user a manual in-game test list.
+
+- **Write a scenario for every behaviour change** in `mods/<ModName>/tests/` (format: [`mods/BaroRemote/docs/SCENARIOS.md`](mods/BaroRemote/docs/SCENARIOS.md)). Make sure it fails without your change: vanilla AI (e.g. *Cleanup Items*) can make a weak scenario pass.
+- **Run scenarios with `tools/barotest.sh`** from `mods/BaroRemote/`. It builds and deploys the mod, starts a headless dedicated server, runs the scenarios, stops the server and returns the result as its exit code:
+  ```bash
+  tools/barotest.sh --time-scale 8 --mod <ModName> ../<ModName>/tests/*.json
+  ```
+- **Always run faster than real time where possible: `--time-scale 8`** (1 to 16; a scenario can also set `"time_scale"`, and an agent can use the `game_time_scale` tool). Times in scenarios stay simulated seconds. Fall back to 1x only when the speed-up may be the cause: a scenario close to its timeout, mod timers built on `DateTime`/`Stopwatch` instead of `Timing.TotalTime`, work on other threads, or the server's wall-clock countdowns. Rerun a failure at 1x before calling it a mod bug, and state in the PR which scale the runs used.
+- **One game folder runs one test at a time.** `barotest.sh` holds a lock per game folder (under `~/.cache/barotest/`) and other runs wait for it. Run long suites in the background. Use the MCP tools only against a server you started yourself (`--keep-running`, then `barotest.sh stop`), never against one another agent or the user is using.
+- **Code mods need a fresh process** (`barotest.sh` handles that); XML-only changes can be hot-reloaded with `barotest.sh deploy <ModName>` and the `mods_reload` tool outside a round.
+- **After every load or reload, check `logs_tail` with `min_level=error`**: a broken mod shows up there.
+- **Known limits:** a headless server has no players, so bots run in simple physics and monsters stay inactive far from players; behaviour that depends on a client nearby can't be fully tested headless. MCP tool calls time out after about 60 s on the client side, so put long waits in scenarios run through `barotest.sh`. BaroRemote itself is young: if a scenario can't be made to work, it may be a BaroRemote bug; report it to the user.
+- BaroRemote is a **development tool**: never add it as a dependency of another mod.
