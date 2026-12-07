@@ -19,8 +19,8 @@ differ, the in-game scenes (`ingame_*.png`, `fix_sequence.png`) are current.
 | # | Decision |
 |---|---|
 | D1 | Helm and sonar are the same person at the nav terminal. No separate sonar operator. |
-| D2 | The ping is a captain action: button and hotkey, with a cooldown. |
-| D3 | The listening screen lives **inside the nav terminal**, not on a separate monitor item. It shows a waterfall (spectrogram) for the bearing chosen with vanilla's movable directional-ping ring. |
+| D2 | The ping is a captain action: button and hotkey, with a cooldown. Vanilla's continuous Active mode (auto-ping every 2 s) stays available as an option (2026-12-07). |
+| D3 | The listening screen lives **inside the nav terminal** (main and shuttle terminals), not on a separate monitor item. It shows a waterfall (spectrogram) for the bearing chosen with vanilla's movable directional-ping ring. |
 | D4 | One **"Set gain"** button sets the waterfall level once when pressed. It is not continuous automatic gain and not a manual knob. Loud creatures (charybdis, endworm, latcher) would otherwise saturate it. |
 | D5 | **No labels on the sonar map** (objective markers already crowd it). The suspected ID and a range guess appear only in a small text box in the corner of the waterfall, for the contact under the listening beam. Examples: `Crawler?  ~35 m`, `Crawler?  33 m` right after a ping, `Hammerhead?  >100 m` for a contact beyond the display. |
 
@@ -32,6 +32,7 @@ differ, the in-game scenes (`ingame_*.png`, `fix_sequence.png`) are current.
 | D7 | From a Helm skill threshold, saved signatures auto-suggest an ID (shown with a `?`). |
 | D8 | A firm ID or suggestion needs an actual **call** (idle or attack sound). Swim noise alone only tells size and creature vs machine. |
 | D9 | Saved signatures are stored for the **whole campaign**, not per sub. |
+| D9a | Signatures match by **call sound files** (2026-12-07): a saved name remembers which call files were heard; a later call with one of those files suggests that name. Creatures that share a call are suggested together (e.g. `Hammerhead / Golden Hammerhead?`). |
 | D10 | Signatures come from each creature's own sound files and movement data, not a hand-made vanilla table, so creature mods (e.g. Barotraumatic, Workshop 2518816103) work too. |
 
 ### 1.3 Passive hearing
@@ -39,7 +40,7 @@ differ, the in-game scenes (`ingame_*.png`, `fix_sequence.png`) are current.
 | # | Decision |
 |---|---|
 | D11 | Base hydrophone range is **10× the vanilla audible range** of a sound. That is the best case: quiet, open water, nothing in the way. Normal cruising in tunnels ends up around 2–4×. |
-| D12 | Our own upgrade in the vanilla "monitors" category adds **+10% range per level**. It does not narrow the listening beam. |
+| D12 | Our own upgrade in the vanilla "monitors" category adds **+10% range per level**. It does not narrow the listening beam. It also appears on the sonar and status monitors (that category lists them); accepted. |
 | D13 | Contacts heard beyond the display edge show as **very faint edge ticks** on the rim, clearly different from active returns. |
 | D14 | Creatures hidden on vanilla sonar (`hideinsonar`, e.g. black moloch, shadow whale) still show on the hydrophones. |
 | D15 | Distance only changes **loudness**; high frequencies are not cut (realistic at game ranges). |
@@ -63,7 +64,7 @@ differ, the in-game scenes (`ingame_*.png`, `fix_sequence.png`) are current.
 |---|---|
 | D24 | Active sonar stays roughly vanilla. The mod mainly makes passive more useful. |
 | D25 | All ranges use each terminal's **actual runtime sonar Range**, not a fixed 10000. Real Sonar sets nav 12000, shuttle 10000, sonar monitor 8000. |
-| D26 | Circular ping = the terminal's Range (exactly vanilla). Directional ping reaches **2×** the Range (realistic for the same energy in a 30° cone). The user accepts that this also extends Real Sonar's damage in the cone (only its Lua path follows the reach). |
+| D26 | Circular ping = the terminal's Range (exactly vanilla). Directional ping reaches **2×** the Range (realistic for the same energy in a 30° cone). The 2x reach is display-only and `Range` is never changed, so Real Sonar's damage keeps its normal reach (accepted 2026-12-07 as simpler and safer). |
 | D27 | The zoom slider goes further out, down to 0.5 (shows 2× Range), no further. The circular ping stays capped at its normal reach when zoomed out. |
 | D28 | A ping **scrambles the hydrophone** in the pinged direction until its echoes stop, then it clears over a few seconds. Longer and wider in tight caves. Directional pings scramble only their sector. This affects listening only, so it does not weaken active sonar. Higher skill gives sharper lines. |
 | D29 | **Range fix:** a ping echo landing inside a heard contact's smear collapses it to a sharp blip with a measured range. After that, the bearing keeps following what is heard, but the range smears out again: back to a full passive smear in about **3 s at Helm 0 up to about 20 s at Helm 100**, faster for loud or fast swimmers. Always shorter than the wall memory. If the contact goes silent, its mark fades. |
