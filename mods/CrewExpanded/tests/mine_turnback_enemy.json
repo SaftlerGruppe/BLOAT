@@ -1,6 +1,6 @@
 {
   "name": "CrewExpanded: Mine Nearby turns back when a monster comes close outside",
-  "description": "MINE_NEARBY.md M8, turn-back rule 'enemy nearby' (a hostile, conscious creature outside within 15 m of the bot). Once the bot is outside, a crawler is spawned next to the test plants. The position is fixed: with level seed baroremote and the sub locked right after the round starts, bloat_crewexpanded_spawnresources puts its resources at about x 24300, y 57000 (measured). If the level or the helper changes, update the position. The bot must turn back naming the crawler.",
+  "description": "MINE_NEARBY.md M8, turn-back rule 'enemy nearby' (a hostile, conscious creature outside within 15 m of the bot). When the bot reaches its first plant, a crawler is spawned at that spot: with level seed baroremote, the sub locked at round start and bloat_crewexpanded_spawnresources, the bot arrives at about x 24510, y 57368 (measured with a probe), which is open water. A spot inside the rock kills the crawler at once, so the scenario checks that it lives. The bot must then turn back with the trace '<creature> nearby' (the name isn't checked, it's the species' display name).",
   "setup": {
     "mods": ["CrewExpanded"],
     "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 1, "difficulty": 0, "lock_sub": true }
@@ -11,8 +11,11 @@
     { "call": "console_exec", "args": { "command": "bloat_crewexpanded_spawnresources plants 3" } },
     { "call": "character_order", "args": { "character": "$crew1", "action": "order", "order": "bloat_crewexpanded_minenearby", "option": "plants" } },
     { "wait_until": { "property": "Hull", "of": { "id": "$crew1" }, "value": 0 }, "timeout": 180 },
-    { "call": "world_spawn", "args": { "kind": "character", "prefab": "crawler", "at": { "x": 24700, "y": 57100 } }, "ref": "crawler" },
-    { "wait_until": { "log": "turning back: Crawler nearby" }, "timeout": 90 }
+    { "comment": "The first plant's spot is open water at about this point (seed baroremote, the helper's plants).", "wait_until": { "log": "swim arrived" }, "timeout": 120 },
+    { "call": "world_spawn", "args": { "kind": "character", "prefab": "crawler", "at": { "x": 24510, "y": 57368 } }, "ref": "crawler" },
+    { "wait_until": { "property": "IsDead", "of": { "id": "$crawler" }, "value": false }, "timeout": 2 },
+    { "wait_until": { "log": "nearby" }, "timeout": 20 },
+    { "wait_until": { "log": "turning back: " }, "timeout": 1 }
   ],
   "assert": [
     { "log": "turning back: tank", "max": 0 }

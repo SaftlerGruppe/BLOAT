@@ -55,6 +55,9 @@ tools/barotest.sh --mod CrewExpanded ../CrewExpanded/tests/*.json
 | `mine_low_spare_tank_stays_inside.json` | Every tank aboard low: the bot stays in and the trace says why |
 | `mine_three_bots_spread.json` | Three bots, three plants: each collects, none gives up on a shared target |
 | `mine_death_releases_claim.json` | A bot killed outside leaves no claim: another bot picks the same single plant |
+| `mine_minerals_cut_far_from_players.json` | Minerals with no player nearby: `FullPhysics` keeps the cutting bot out of simple physics, the mineral comes loose and is collected |
+| `mine_minerals_welding_fuel_swapped.json` | Minerals: welding fuel comes out of the cutter and an oxygen tank goes in before the first shot |
+| `mine_all_without_cutter_picks_plants.json` | All, with no plasma cutter aboard: plants only, no cutter fired, no mineral carried |
 
 ## Things to know
 
@@ -66,10 +69,10 @@ tools/barotest.sh --mod CrewExpanded ../CrewExpanded/tests/*.json
 - **Mine Nearby needs a still sub.** A sandbox sub without a crew at the helm drifts, and the order waits for the sub
   to stop. New scenarios use `"lock_sub": true` in `round`; older ones still lock it with the vanilla `locky` and
   `lockx` cheats as their first steps, which does the same.
-- **Minerals can't be cut on a headless server.** With no client connected, vanilla's `AICharacter.Update` puts every
-  bot into simple physics (the distance to the closest player is `float.MaxValue`), which disables its limbs, so the
-  plasma cutter never aims at the mineral. The haul scenarios therefore use plants, and the mineral items stay
-  manual-only (docs/MINE_NEARBY.md).
+- **Minerals need full physics.** With no client connected, vanilla's `AICharacter.Update` puts every bot into simple
+  physics (the distance to the closest player is `float.MaxValue`), which disables its limbs. Since 1.2.1 the order
+  keeps a cutting bot in full physics (`FullPhysics`), so mineral scenarios work headless; before that the cutter fired
+  but never cut anything (`mine_minerals_cut_far_from_players`).
 - **Restocking needs room and a stored spare.** The Dugong's oxygen tank shelves start full, and restocking only
   targets refillers with a free slot, so the restock scenarios take one full tank out first. The empty tank goes into a
   cabinet: a loose one may be stored by vanilla's Cleanup Items, and the scenario would pass without our code.

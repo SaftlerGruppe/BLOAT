@@ -383,14 +383,17 @@ were tested by hand; these scenarios repeat the ones a server without clients ca
 | M8 every spare tank low: stays in | `mine_low_spare_tank_stays_inside` |
 | M8 three bots, own targets | `mine_three_bots_spread` |
 | M8 a bot dying outside leaves no claim | `mine_death_releases_claim` |
+| M7 cut a mineral free and collect it | `mine_minerals_cut_far_from_players` |
+| M7 welding fuel swapped for an oxygen tank | `mine_minerals_welding_fuel_swapped` |
+| M7 All with no cutter aboard: plants only | `mine_all_without_cutter_picks_plants` |
+| M7 the cutter fetched for the order goes back | `core_mine_dismiss_returns_cutter` |
 | M8 dismissal, put-away, re-order, option change | `core_mine_*` |
 
 Manual only:
 - **UI and texts**: the order in the command wheel, other languages, speech lines (BaroRemote sees no chat or speech;
   the trace covers the decisions behind them).
 - **Real clients** (M9): what clients see, a client giving or dismissing the order, leaving a server mid-trip.
-- **Minerals** (M7): on a server with no client every bot runs in simple physics, so the cutter can't aim and nothing
-  is cut (see tests/README.md).
+- **A low-skill bot** cutting minerals (M7): slower is a matter of degree, not a pass or fail.
 - **Too deep** (campaign levels only; BaroRemote starts sandbox and mission rounds), the airlock stagger and crowding
   (timing, not observable), the oxygen budget matching a real trip, a way back whose nearest room isn't the airlock
   (depends on the level), performance.
