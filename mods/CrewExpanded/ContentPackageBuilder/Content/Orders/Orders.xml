@@ -51,4 +51,20 @@
       <Sprite name="Command_DeconstructItems" texture="Content/UI/CommandUIAtlas.png" sourcerect="640,258,128,128" />
     </OptionSprites>
   </Order>
+
+  <!--
+    Clean Stains (docs/CLEAN_STAINS.md, decision S3): bots take a sprayer with ethanol and clean blood, vomit and other
+    stains off the walls of their own sub. No options. Vanilla's Cleanup Items (loose items) stays as it is.
+    - Must not be hidden: the server rejects hidden orders issued by clients.
+    - The name comes from Texts (OrderName); other languages fall back to English.
+    - The icon is vanilla's sprayer inventory icon.
+    - ignoreatoutpost: the order isn't offered at outposts; the bots only ever clean their own sub anyway.
+  -->
+  <Order identifier="bloat_crewexpanded_cleanstains"
+         category="maintenance"
+         appropriatejobs="assistant"
+         assignmentpriority="70"
+         ignoreatoutpost="true">
+    <Sprite name="Command_CleanStains" texture="Content/Items/InventoryIconAtlas2.png" sourcerect="128,256,64,64" origin="0.5,0.5" />
+  </Order>
 </Orders>

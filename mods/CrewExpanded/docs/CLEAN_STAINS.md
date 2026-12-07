@@ -1,6 +1,6 @@
 # CrewExpanded — Clean Stains Plan
 
-Status: **Planned 2026-12-07. Next: C1 (foundation).** Third feature of CrewExpanded, after Restock Equipment
+Status: **C1–C4 implemented 2026-12-07 and verified with BaroRemote scenarios on a dedicated server (`tests/clean_*.json`). Still to check in game: the order icon and menu, stains after loading a save, the settings, flooded or burning rooms, and the spray seen by two clients (SQ3).** Third feature of CrewExpanded, after Restock Equipment
 ([PLAN.md](PLAN.md)) and Mine Nearby ([MINE_NEARBY.md](MINE_NEARBY.md)). Target game version **1.15.34.1**.
 
 Bots take a sprayer, load it with ethanol and clean stains off the walls of the sub: blood, vomit and every other stain
@@ -187,30 +187,30 @@ Tested in singleplayer and on a dedicated server, like the other features. Versi
 
 **C1 — Foundation**
 - Order, texts, settings, factory, `AutonomousObjectives` fix, `StainRegistry` and its patch, debug commands.
-- ☐ The order shows in the Maintenance menu; giving it causes no errors.
-- ☐ `bloat_crewexpanded_stains` lists the stains in the sub with kind, hull and alpha; it matches what's on the walls,
-  also after loading a save with stains.
-- ☐ `bloat_crewexpanded_spawnstains [kind] [count]` adds test stains in the room you're in.
-- ☐ Restocking still gets its idle entry (the Core fix).
+- ☑ The order shows in the Maintenance menu; giving it causes no errors. *(giving it: scenario; the menu icon: in game)*
+- ◐ `bloat_crewexpanded_stains` lists the stains in the sub with kind, hull and alpha; it matches what's on the walls,
+  also after loading a save with stains. *(listing: scenario; after a save: in game)*
+- ☑ `bloat_crewexpanded_spawnstains [kind] [count]` adds test stains in the room you're in.
+- ☑ Restocking still gets its idle entry (the Core fix).
 
 **C2 — Cleaning on order**
-- ☐ An ordered bot fetches a sprayer and ethanol, walks to each stain and cleans it; the stain disappears.
-- ☐ Paint in the sprayer is swapped for ethanol before any spraying.
-- ☐ No sprayer or no ethanol aboard: the bot says so and waits.
-- ☐ Stains in a flooded or burning room are left alone until it's safe.
-- ☐ Dismissing the order: the sprayer goes back to storage.
+- ☑ An ordered bot fetches a sprayer and ethanol, walks to each stain and cleans it; the stain disappears.
+- ☑ Paint in the sprayer is swapped for ethanol before any spraying.
+- ☑ No sprayer or no ethanol aboard: the bot says so and waits.
+- ☐ Stains in a flooded or burning room are left alone until it's safe. *(in game: BaroRemote can't flood a room or start a fire)*
+- ☑ Dismissing the order: the sprayer goes back to storage.
 
 **C3 — Idle cleaning and several bots**
-- ☐ An idle assistant cleans on its own and puts the sprayer back afterwards; it says nothing.
-- ☐ The settings turn it off and change the jobs.
-- ☐ Two bots never clean the same stain.
-- ☐ Orders, emergencies and repairs always come first.
-- ☐ With only the reserve of ethanol aboard, idle bots don't clean; the order still does.
+- ☑ An idle assistant cleans on its own and puts the sprayer back afterwards; it says nothing.
+- ☐ The settings turn it off and change the jobs. *(in game: BaroRemote can't change mod settings; the preferred job is tested)*
+- ☑ Two bots never clean the same stain.
+- ◐ Orders, emergencies and repairs always come first. *(orders: `clean_idle_yields_to_order.json`; the rest follows from the priority below every order)*
+- ☑ With only the reserve of ethanol aboard, idle bots don't clean; the order still does.
 
 **C4 — Hardening and release**
 - ☐ Dedicated server with two clients: the spray shows, stains disappear for everyone, no errors.
-- ☐ Mine Nearby's dismissal tests pass again (shared watcher).
-- ☐ Unload mid-cleaning; performance with many stains; docs; version 1.2.0.
+- ☑ Mine Nearby's dismissal tests pass again (shared watcher).
+- ◐ Unload mid-cleaning (`clean_round_end_mid_cleaning.json`: plugins unload only between rounds), performance with many stains (`clean_many_stains.json`: 20 stains, no slowdown) and docs are done; the version is set at merge.
 
 **Test helpers (cheat-only):** `bloat_crewexpanded_stains`, `bloat_crewexpanded_spawnstains`, and
 `bloat_crewexpanded_cleantrace [on|off]` (decisions to the console, like the mining trace).

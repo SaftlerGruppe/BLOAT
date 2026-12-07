@@ -1,6 +1,7 @@
 ﻿using Barotrauma;
 using Barotrauma.Plugins;
 using CrewExpanded.Core;
+using CrewExpanded.Orders.Clean;
 using CrewExpanded.Orders.Mine;
 using CrewExpanded.Orders.Restock;
 using Microsoft.Xna.Framework;
@@ -10,20 +11,24 @@ namespace CrewExpanded;
 public partial class Plugin : IBarotraumaPlugin
 {
     /// <summary>The mod's orders, including vanilla's Load Items which it takes over.</summary>
-    private static readonly Identifier[] OrderIdentifiers = [RestockOrder.Identifier, MineOrder.Identifier];
+    private static readonly Identifier[] OrderIdentifiers = [RestockOrder.Identifier, MineOrder.Identifier, CleanOrder.Identifier];
 
     public void Init()
     {
         ModSettings.Register();
+        CleanSettings.Register();
 
         // Takes over vanilla's Load Items order: the game asks plugin factories before its own switch.
         var factory = new OrderObjectiveFactory();
         factory.Register(RestockOrder.Identifier, CreateRestockObjective);
         factory.Register(MineOrder.Identifier, CreateMineObjective);
+        factory.Register(CleanOrder.Identifier, CreateCleanObjective);
         Services.AIObjectiveRegistrar.RegisterObjectiveFactory(factory);
 
         // Lets bots on Mine Nearby trips stay outside; the game removes the patch when the plugin unloads.
         FindSafetyPatch.Apply(Services.HarmonyProvider.GetHarmony());
+        // Records every stain for Clean Stains (docs/CLEAN_STAINS.md, S1); removed by the game too.
+        StainRegistry.Apply(Services.HarmonyProvider.GetHarmony());
 
         // The game deregisters hooks itself when the plugin unloads.
         Services.Hooks.RegisterHook<PluginRoundStartedDelegate>(OnRoundStarted);
@@ -34,6 +39,7 @@ public partial class Plugin : IBarotraumaPlugin
         CoreDebugCommands.Register();
         RestockDebugCommands.Register();
         MineDebugCommands.Register();
+        CleanDebugCommands.Register();
 
         InitProjectSpecific();
 
@@ -47,6 +53,7 @@ public partial class Plugin : IBarotraumaPlugin
         // Jobs are loaded now. Plugin settings are not (they load right after this), which is fine: whether a bot
         // acts on the entry is decided at runtime.
         AutonomousRestock.AddToJobs();
+        AutonomousCleaning.AddToJobs();
     }
 
     private static AIObjective CreateRestockObjective(AIObjectiveManager objectiveManager, Order order, Character character, float priorityModifier)
@@ -62,6 +69,16 @@ public partial class Plugin : IBarotraumaPlugin
         return new AIObjectiveMineNearby(character, objectiveManager, order.Option, priorityModifier);
     }
 
+    private static AIObjective CreateCleanObjective(AIObjectiveManager objectiveManager, Order order, Character character, float priorityModifier)
+    {
+        // As for restocking: an autonomous entry on a bot that may never clean is abandoned right away. A bot spawned
+        // without a team in its CharacterInfo (console or tool spawns) still has team None here and gets its team
+        // only after this runs, so None is kept: AutonomousCleaning.MayClean checks the team again on every run.
+        bool neverRuns = order.OrderGiver == character && !character.IsOnPlayerTeam
+            && character.TeamID != CharacterTeamType.None;
+        return new AIObjectiveCleanStains(character, objectiveManager, priorityModifier, neverRuns);
+    }
+
     private static void OnPostUpdate(float deltaTime)
     {
         OrderWatcher.Update(deltaTime);
@@ -72,7 +89,9 @@ public partial class Plugin : IBarotraumaPlugin
     {
         // Jobs loaded after OnContentLoaded (another mod enabled meanwhile) get the entry now. Bots built their
         // autonomous objectives before this hook runs, so idle player bots rebuild theirs.
-        if (!AutonomousRestock.AddToJobs()) { return; }
+        // Both run: no short-circuit.
+        bool added = AutonomousRestock.AddToJobs() | AutonomousCleaning.AddToJobs();
+        if (!added) { return; }
         foreach (Character character in Character.CharacterList)
         {
             if (character.IsDead || !character.IsBot || !character.IsOnPlayerTeam) { continue; }
@@ -90,6 +109,7 @@ public partial class Plugin : IBarotraumaPlugin
         ObjectiveTracker.RemoveAll(OrderIdentifiers, removeOrders: false);
         TargetReservations.Clear();
         AutonomousRestock.ClearCache();
+        AutonomousCleaning.ClearCache();
     }
 
     /// <summary>State shared between bots that references characters and items.</summary>
@@ -98,6 +118,8 @@ public partial class Plugin : IBarotraumaPlugin
         OrderWatcher.Clear();
         MiningSafety.Clear();
         AIObjectiveMineNearby.ClearShared();
+        // The hulls go with the round; the next round records the stains it loads (Hull.Load) itself.
+        StainRegistry.Clear();
     }
 
     public void Dispose()
@@ -108,7 +130,10 @@ public partial class Plugin : IBarotraumaPlugin
         TargetReservations.Clear();
         AutonomousRestock.ClearCache();
         MiningTargets.ClearCache();
+        SprayerTools.ClearCache();
+        AutonomousCleaning.ClearCache();
         ModSettings.ReleaseGameReferences();
+        CleanSettings.ReleaseGameReferences();
         Services.DebugConsole.NewMessage("[CrewExpanded] Plugin unloaded.", Color.Red);
     }
 }

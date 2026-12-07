@@ -1,0 +1,220 @@
+{
+  "name": "CrewExpanded Clean Stains C3: an order interrupts idle cleaning; after the order, idle cleaning carries on with the same sprayer",
+  "description": "Orders come first, and the idle path of OrderWatcher. An idle assistant starts cleaning many stains. Once it has the sprayer, it is ordered to wait: its objective must switch to the order. When the order is dismissed, vanilla rebuilds the idle objectives (CreateAutonomousObjectives): the old idle entry counts as dropped and its sprayer is handed over to the new one, which finishes the stains. Fails without the mod's code: nobody cleans.",
+  "setup": {
+    "mods": [
+      "CrewExpanded"
+    ],
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Dugong",
+      "level_seed": "baroremote",
+      "bots": 0,
+      "difficulty": 0
+    },
+    "refs": {
+      "room": {
+        "kind": "hull",
+        "name": "crew"
+      },
+      "cabinet": {
+        "kind": "item",
+        "prefab": "mediumsteelcabinet"
+      },
+      "supplies": {
+        "kind": "item",
+        "prefab": "suppliescabinet"
+      }
+    }
+  },
+  "steps": [
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "enablecheats"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_crewexpanded_cleantrace on"
+      }
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "character",
+        "prefab": "human",
+        "job": "assistant",
+        "name": "Ada"
+      },
+      "ref": "ada"
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "sprayer",
+        "inventory": "$cabinet"
+      },
+      "ref": "sprayer"
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "ethanol",
+        "inventory": "$supplies"
+      }
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "ethanol",
+        "inventory": "$supplies"
+      }
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "ethanol",
+        "inventory": "$supplies"
+      }
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "ethanol",
+        "inventory": "$supplies"
+      }
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "ethanol",
+        "inventory": "$supplies"
+      }
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "steel",
+        "hull": "$room"
+      }
+    },
+    {
+      "tick": 1
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_crewexpanded_spawnstains blood 6 steel"
+      }
+    },
+    {
+      "wait_until": {
+        "log": "Ada: got a sprayer"
+      },
+      "timeout": 120
+    },
+    {
+      "call": "character_order",
+      "args": {
+        "character": "$ada",
+        "action": "order",
+        "order": "wait"
+      }
+    },
+    {
+      "wait_until": {
+        "property": "Objective",
+        "of": {
+          "id": "$ada"
+        },
+        "op": "contains",
+        "value": "wait"
+      },
+      "timeout": 10
+    },
+    {
+      "tick": 5
+    },
+    {
+      "call": "character_order",
+      "args": {
+        "character": "$ada",
+        "action": "dismiss"
+      }
+    },
+    {
+      "wait_until": {
+        "log": "Ada: idle cleaning dropped: the sprayer to put away"
+      },
+      "timeout": 10
+    },
+    {
+      "wait_until": {
+        "log": "Ada: took over the sprayer"
+      },
+      "timeout": 30
+    },
+    {
+      "comment": "Neighbouring stains overlap: spraying one also clears the others, so not every stain gets its own 'cleaned' line. Count what is left instead.",
+      "wait_until": {
+        "log": "Ada: cleaned blood in",
+        "min": 2
+      },
+      "timeout": 300
+    },
+    {
+      "comment": "Long enough for a skipped stain's 60 s back-off and a second trip.",
+      "tick": 150
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_crewexpanded_stains"
+      }
+    },
+    {
+      "wait_until": {
+        "log": "count=0, cleanable=0."
+      },
+      "timeout": 5
+    },
+    {
+      "wait_until": {
+        "all": [
+          {
+            "property": "Container",
+            "of": {
+              "id": "$sprayer"
+            },
+            "op": "ne",
+            "value": 0
+          },
+          {
+            "property": "Container",
+            "of": {
+              "id": "$sprayer"
+            },
+            "op": "ne",
+            "value": "$ada"
+          }
+        ]
+      },
+      "timeout": 120
+    }
+  ],
+  "assert": [
+    {
+      "log": "Ada: says",
+      "max": 0
+    }
+  ]
+}
