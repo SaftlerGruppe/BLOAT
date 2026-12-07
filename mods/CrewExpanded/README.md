@@ -6,7 +6,7 @@
 
 ## What It Does
 
-> **Status:** version 1.2.1 (Mine Nearby bots can cut minerals far from every player). The Load Items takeover and autonomous restocking are tested in singleplayer and on a dedicated server. Mine Nearby is tested in singleplayer and on a dedicated server ([docs/MINE_NEARBY.md](docs/MINE_NEARBY.md)). Clean Stains is tested on a dedicated server; checks in the real game are still open ([docs/CLEAN_STAINS.md](docs/CLEAN_STAINS.md)).
+> **Status:** version 1.2.2 (Mine Nearby turns back in the middle of a harvest when a rule says so; automated scenarios for Restock and Mine Nearby). The Load Items takeover and autonomous restocking are tested in singleplayer and on a dedicated server. Mine Nearby is tested in singleplayer and on a dedicated server ([docs/MINE_NEARBY.md](docs/MINE_NEARBY.md)). Clean Stains is tested on a dedicated server; checks in the real game are still open ([docs/CLEAN_STAINS.md](docs/CLEAN_STAINS.md)).
 
 ### Load Items, rewritten
 
