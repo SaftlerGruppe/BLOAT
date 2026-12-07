@@ -81,6 +81,7 @@ Cheat commands (enable cheats first) for repeatable tests:
 
 1. **Load Items / Restock** *(In-Sub Logistics)*: done, version 1.0.0.
 2. **Mine Nearby** *(EVA)*: done, version 1.1.0 ([docs/MINE_NEARBY.md](docs/MINE_NEARBY.md)).
+6. **Sort Storage** *(Maintenance)*: bots move stored items into the containers they belong in and unpack cargo crates; floor items stay for Cleanup Items. Planned in [docs/SORT_STORAGE.md](docs/SORT_STORAGE.md).
 
 See [docs/PLAN.md](docs/PLAN.md) for the development plan.
 
