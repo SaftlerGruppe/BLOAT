@@ -33,7 +33,7 @@ public static class MineDebugCommands
 
         DebugCommands.Register(SpawnCommand,
             $"{SpawnCommand} [minerals|plants] [count]: Attaches up to {MaxSpawnCount} minerals or plants (default 3) to "
-            + "the level wall nearest to your submarine, within the mining range. Singleplayer only. For testing the "
+            + "the level wall nearest to your submarine, within the mining range. Singleplayer or a server without players. For testing the "
             + "Mine Nearby order without depending on the level.",
             SpawnResources, getValidArgs: static () => [KindNames, CountExamples]);
 
@@ -58,7 +58,7 @@ public static class MineDebugCommands
             reply($"Unknown option \"{optionName}\". Use one of: {string.Join(", ", OptionNames)}.");
             return;
         }
-        if (MiningTargets.HomeSub(null) is not Submarine sub)
+        if (ItemQueries.HomeSub(null) is not Submarine sub)
         {
             reply("No submarine is loaded.");
             return;
@@ -89,14 +89,14 @@ public static class MineDebugCommands
     /// the wall's normal, rotated to face away from it, then attached.
     /// </summary>
     /// <remarks>
-    /// Singleplayer only: the spawn reaches clients, but the attached state doesn't (level generation attaches its
-    /// resources on every machine itself), so clients would see a loose item.
+    /// Singleplayer only, or a server nobody has joined (automated tests): the spawn reaches clients, but the attached
+    /// state doesn't (level generation attaches its resources on every machine itself), so clients would see a loose item.
     /// </remarks>
     private static void SpawnResources(string[] args, Action<string> reply)
     {
-        if (GameMain.NetworkMember != null)
+        if (!NoClientsToSync())
         {
-            reply($"{SpawnCommand} only works in singleplayer.");
+            reply($"{SpawnCommand} only works in singleplayer or on a server without players.");
             return;
         }
         string kindName = args.Length > 0 ? args[0].ToLowerInvariant() : "minerals";
@@ -112,7 +112,7 @@ public static class MineDebugCommands
             reply($"\"{args[1]}\" is not a count from 1 to {MaxSpawnCount}.");
             return;
         }
-        if (MiningTargets.HomeSub(null) is not Submarine sub || Level.Loaded == null || Entity.Spawner == null)
+        if (ItemQueries.HomeSub(null) is not Submarine sub || Level.Loaded == null || Entity.Spawner == null)
         {
             reply("No level is loaded.");
             return;
@@ -144,6 +144,16 @@ public static class MineDebugCommands
             placed++;
         }
         reply($"Placed {placed} {kindName} on the wall nearest to {sub.Info.DisplayName}.");
+    }
+
+    private static bool NoClientsToSync()
+    {
+        if (GameMain.NetworkMember == null) { return true; }
+#if SERVER
+        return GameMain.Server != null && GameMain.Server.ConnectedClients.Count == 0;
+#else
+        return false;
+#endif
     }
 
     /// <summary>The direction (radians) in which a level wall is closest to <paramref name="center"/>, if any is in range.</summary>
