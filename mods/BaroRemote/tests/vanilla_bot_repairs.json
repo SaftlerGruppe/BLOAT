@@ -1,0 +1,22 @@
+{
+  "name": "vanilla: an ordered mechanic repairs a damaged pump",
+  "description": "Damages a pump of the submarine, orders the mechanic to repair systems and waits until it is repaired. Shows setup refs, orders and wait_until.",
+  "setup": {
+    "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 2, "difficulty": 0 },
+    "refs": {
+      "mechanic": { "kind": "character", "job": "mechanic", "team": "Team1" },
+      "pump": { "kind": "item", "tag": "pump" }
+    },
+    "set": [
+      { "id": "$pump", "property": "Condition", "value": 20 }
+    ]
+  },
+  "steps": [
+    { "call": "character_order", "args": { "character": "$mechanic", "action": "order", "order": "repairsystems" } },
+    { "wait_until": { "property": "Condition", "of": { "id": "$pump" }, "op": "gt", "value": 80 }, "timeout": 180 }
+  ],
+  "assert": [
+    { "property": "Order", "of": { "id": "$mechanic" }, "value": "repairsystems" },
+    { "property": "Condition", "of": { "id": "$pump" }, "op": "ge", "value": 80 }
+  ]
+}

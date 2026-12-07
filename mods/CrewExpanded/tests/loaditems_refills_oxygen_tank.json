@@ -1,0 +1,24 @@
+{
+  "name": "CrewExpanded: Load Items carries an empty oxygen tank to a refiller",
+  "description": "Drops an empty oxygen tank on the floor and orders the only bot to load oxygen tanks. Passes when the bot has picked the tank up and put it into a container.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 1, "difficulty": 0 },
+    "refs": {
+      "bot": { "kind": "character", "team": "Team1" },
+      "room": { "kind": "hull", "name": "Command" }
+    }
+  },
+  "steps": [
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "oxygentank", "hull": "$room", "condition": 0 }, "ref": "tank" },
+    { "call": "character_order", "args": { "character": "$bot", "action": "order", "order": "loaditems", "option": "oxygentanks" } },
+    { "wait_until": { "all": [
+        { "property": "Container", "of": { "id": "$tank" }, "op": "ne", "value": 0 },
+        { "property": "Container", "of": { "id": "$tank" }, "op": "ne", "value": "$bot" }
+      ] }, "timeout": 120 }
+  ],
+  "assert": [
+    { "property": "Order", "of": { "id": "$bot" }, "value": "loaditems" },
+    { "property": "OrderOption", "of": { "id": "$bot" }, "value": "oxygentanks" }
+  ]
+}
