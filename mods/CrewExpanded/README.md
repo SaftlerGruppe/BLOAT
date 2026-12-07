@@ -81,6 +81,7 @@ Cheat commands (enable cheats first) for repeatable tests:
 
 1. **Load Items / Restock** *(In-Sub Logistics)*: done, version 1.0.0.
 2. **Mine Nearby** *(EVA)*: done, version 1.1.0 ([docs/MINE_NEARBY.md](docs/MINE_NEARBY.md)).
+5. **Recycle** *(Maintenance)*: bots refill empty ammo boxes, fuel tanks and the like with the fabricator's recycle recipes and store the results. Planned in [docs/RECYCLE.md](docs/RECYCLE.md).
 
 See [docs/PLAN.md](docs/PLAN.md) for the development plan.
 
