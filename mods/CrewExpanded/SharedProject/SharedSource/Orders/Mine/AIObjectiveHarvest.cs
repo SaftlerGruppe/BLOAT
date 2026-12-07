@@ -66,6 +66,11 @@ public sealed class AIObjectiveHarvest : AIObjective
     /// <summary>The beam is only fired with the mineral this far along it at most (share of the range): a margin for drift.</summary>
     private const float MaxMuzzleDistance = 0.9f;
     /// <summary>
+    /// Nor with the muzzle closer than this (share of the range): the bot backs out to the stand-off first, e.g. when the
+    /// next mineral of a cluster is right in front of it, so hands and cutter stay off the rock.
+    /// </summary>
+    private const float MinMuzzleDistance = 0.3f;
+    /// <summary>
     /// Shoulder-to-muzzle length before the cutter is in hand and can be measured: arm, grip and barrel (vanilla cutter:
     /// <c>aimpos="60,0"</c>, <c>barrelpos="55,10"</c>), plus a margin. Replaced by the measured length as soon as the bot
     /// aims the cutter.
@@ -547,7 +552,7 @@ public sealed class AIObjectiveHarvest : AIObjective
 
     /// <summary>
     /// Fire only when the beam can hit the mineral and nothing it mustn't hit is on the line: the muzzle clear of the
-    /// rock, the mineral within the beam's range and on its line, no friendly character (it burns and can sever limbs) and no sub wall (it cuts hull). The last two mirror
+    /// rock, the mineral between 0.3 and 0.9 of the beam's range and on its line, no friendly character (it burns and can sever limbs) and no sub wall (it cuts hull). The last two mirror
     /// RepairTool.CrewAIOperate. <paramref name="lineBlocked"/> says something that won't move blocks the beam from
     /// here (the muzzle in the rock, a sub wall in the way), so another stand point may be needed.
     /// </summary>
@@ -570,6 +575,11 @@ public sealed class AIObjectiveHarvest : AIObjective
         if (distance > BeamRange * MaxMuzzleDistance)
         {
             blockedBy = "out of the beam's range";
+            return false;
+        }
+        if (distance < BeamRange * MinMuzzleDistance)
+        {
+            blockedBy = "too close, backing off";
             return false;
         }
 

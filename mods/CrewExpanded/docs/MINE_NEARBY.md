@@ -235,7 +235,8 @@ wall ends it (`maxoverlappingwalldist="0"`).
 
 **When it fires** (all must hold, checked every update):
 1. The muzzle is clear: vanilla's own shoulder-to-muzzle check above finds nothing.
-2. The mineral is within 0.9 × `Range` of the muzzle.
+2. The mineral is between 0.3 × and 0.9 × `Range` from the muzzle. Closer, the bot backs out to the stand-off first
+   (it otherwise started on the next mineral of a cluster from wherever it was, muzzle a few cm from it).
 3. The beam's line passes through the mineral: along the cutter's forward direction, within half the mineral's body
    extent (at least 15 px) of its centre.
 4. No sub wall and no friendly character on the line from the muzzle to the mineral (as before, like vanilla's leak
