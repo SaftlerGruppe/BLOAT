@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  M7 (D12): hydrophone sensitivity, bought in the vanilla "monitors" category (nav terminals, sonar and status
+  monitors; it shows on all three, accepted). Each level adds 10% hearing range to the Sonar Expanded hydrophones.
+
+  It changes no vanilla property on purpose: the game only applies upgrade values to its own component types, and
+  sonar range must stay vanilla (D25). The plugin reads the upgrade's level from the nav terminal instead.
+  Price and level caps follow the vanilla engine upgrade. The store icon reuses the vanilla mineral scanner's.
+-->
+<UpgradeModules>
+  <UpgradeModule identifier="bloat_sonarexpanded_hydrophones" maxlevel="3" categories="monitors" increaseontooltip="10">
+    <Price baseprice="2000" increaselow="+0%" increasehigh="+200%"/>
+    <MaxLevel tier="1" level="1"/>
+    <MaxLevel tier="2" level="2"/>
+    <Sprite texture="Content/UI/CampaignUIAtlas2.png" sourcerect="896,896,128,128" origin="0.5,0.5"/>
+  </UpgradeModule>
+</UpgradeModules>
