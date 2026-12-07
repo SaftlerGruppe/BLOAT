@@ -46,7 +46,7 @@ differ, the in-game scenes (`ingame_*.png`, `fix_sequence.png`) are current.
 | D15 | Distance only changes **loudness**; high frequencies are not cut (realistic at game ranges). |
 | D16 | Hearing is a **straight line**. Rock between the source and the sub damps sound heavily, with some bending around corners. No sound following tunnels: levels are generated every run, so nothing may depend on knowing the map. |
 | D17 | Each biome has its own ambient noise level. |
-| D18 | Vanilla passive (noisy things lighting nearby walls and showing a blip) stays exactly as it is. "Bearing only" applies only to what the hydrophones add. |
+| D18 | Vanilla passive (noisy things lighting nearby walls and showing a blip) stays exactly as it is. "Bearing only" applies only to what the hydrophones add. The walls it lights go into the wall memory (D30) like ping echoes (added 2026-12-07 after the first M2 test). |
 | D19 | Far or faint contacts give a **bearing only**. Range comes from the bearing changing while you move, or from a ping. AI gunners get the shared contacts and pre-aim on the bearing. |
 | D20 | Yardstick: passive never tells you more than a vanilla active ping would. |
 

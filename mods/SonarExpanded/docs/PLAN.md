@@ -59,7 +59,10 @@ Principles:
   copy at runtime; patches are undone automatically on unload. Same as BotSwitcher and DeathSyncFix.
 - `Sonar`, `SonarBlip`, `SonarTransducer` are `internal`; `ActivePing` is a private nested class. We need
   `UsePublicizedAssemblies=true` (or `AccessTools` by name). Decision: **publicized assemblies** (much less reflection
-  noise; the template supports it).
+  noise; the template supports it). The publicized references only help at compile time: plugins load in a normal
+  `AssemblyLoadContext`, so the runtime still checks access. The plugin therefore declares
+  `[assembly: IgnoresAccessChecksTo("Barotrauma")]` (`"DedicatedServer"` on the server, plus `"BarotraumaCore"`),
+  which .NET honours for this assembly only (`SharedSource/Core/IgnoresAccessChecksToAttribute.cs`, added in M1).
 - Lifecycle: our Text files load before `Init()`; settings load **after** `OnContentLoaded()`; no settings change event.
 - Campaign data: official `PluginCampaignSaveDelegate` / `PluginCampaignLoadDelegate` hooks give us our own XML element
   in the save. In multiplayer only the server saves.
@@ -214,14 +217,54 @@ Real Sonar**, and with LuaCs disabled.
 | M | Content | Done when |
 |---|---|---|
 | M0 | Skeleton: project from the BLOAT template (pinned game version, publicized assemblies), `ItemExtensions` attaching the console component to nav terminals, empty panel placed next to the sonar frame. The version handshake moves to M5, with the first network messages. **Code done 2026-12-07** (component `SonarExpandedConsole`; builds for all platforms); in game (Windows, 2026-12-07) the panel shows on the nav terminal and can be dragged like the interactions panel, also with Real Sonar enabled, and adding the mod to an existing save works. Pending: shuttle terminal, clean unload, and a save made with the mod loading without it | Panel shows on nav + shuttle terminals, also with Real Sonar; clean unload; a save made with the mod loads without it |
-| M1 | Display: extended zoom 0.5, circular cap, 2x directional reach (display only) | Zoom 0.5 works in MP without desync; creatures still react as in vanilla |
-| M2 | Wall memory with dead reckoning and drift by skill | Outlines persist/drift as in the mockups; a ping corrects them |
+| M1 | Display: extended zoom 0.5, circular cap, 2x directional reach (display only). **Code done 2026-12-07**, builds for all platforms; works in game (Windows, singleplayer, with and without Real Sonar); multiplayer test pending. See the M1/M2 notes below | Zoom 0.5 works in MP without desync; creatures still react as in vanilla |
+| M2 | Wall memory with dead reckoning and drift by skill. **Code done 2026-12-07** together with M1. In game (Windows, singleplayer, with and without Real Sonar) M1 and the active-ping memory work; walls lit by passive noise were added to the memory afterwards and work too (tested 2026-12-07, also the new panel position under the sonar) | Outlines persist/drift as in the mockups; a ping corrects them |
 | M3 | Hearing core: event capture, synthetic far calls, propagation, rock check, self-noise, biome floor; contact smears and edge ticks; debug overlay | Contacts match the design rules in test levels; < 1 ms/frame budget |
 | M4 | Waterfall: fingerprints, renderer, beam on the ring in passive, Set gain, ping scramble, skill blur | Waterfall looks like the mockups for real creatures |
 | M5 | Captain ping: button, hotkey setting, cooldown, server broadcast, range fix and regrowth | Ping works in SP/MP; Real Sonar's effects still fire once per ping |
 | M6 | Signatures: naming, Save, suggestions, campaign storage and sync, English texts | Names survive save/load in SP and MP |
 | M7 | Upgrade module and AI gunner bearing contacts (after their research) | Upgrade scales hearing only; AI gunners pre-aim |
 | M8 | Balance pass, README, Workshop page, Release builds for Windows/Linux/macOS | Ready to publish |
+
+### M1/M2 implementation notes (2026-12-07)
+
+Code: `ClientProject/ClientSource/Display/` (`ExtendedZoom`, `SonarPingPatches`, `WallMemory`, `SonarDisplay`) and
+`SharedProject/SharedSource/Patches/SonarUpdatePatch.cs`. Every Sonar patch acts only on nav terminals that carry
+`SonarExpandedConsole`; the zoom slider is taken over by prefab tag `navterminal`, because `Sonar.CreateGUI` runs
+before our component exists.
+
+- **Zoom 0.5–4.** The slider's `OnMoved` delegate is replaced (mouse wheel included) and the vanilla one is put back
+  on unload. Zoom < 1 never leaves the client: `ClientEventWrite` sends 1, `ClientEventRead` keeps the local value
+  after the server's echo, and `Sonar.Update` (creature loudness, also singleplayer) runs at zoom 1.
+- **Circular ping capped.** While zoomed out, `UpdateHUDComponentSpecific` runs at zoom 1 with the zoom-1 display
+  scale, so pings, flow and disruption blips, nearby level objects, long-range blips and the docking auto-zoom
+  behave exactly as vanilla at zoom 1. Zoom changes made during the call (wheel, docking) are kept.
+- **Directional 2x.** A `Ping` prefix runs vanilla's logic at zoom 1 with a display scale for 2x the range, so the
+  wave, walls, creatures and items reach 2x Range in the same 2 seconds. A postfix adds the level cells beyond
+  vanilla's 7-cell search (only edges in the swept band and the sector). `Range`, creature loudness and Real Sonar
+  are untouched.
+- **Ping circle.** `DrawSonar` scales the current ping's `State` while drawing so the circle matches the real reach:
+  the circular ping stops halfway out at zoom 0.5 (its circle is still half bright when the ping ends), and a
+  directional ping fades out as it leaves the display at zoom ≥ 1.
+- **Wall memory.** Wall echoes of our active pings are moved out of vanilla's blip list (a sentinel blip marks where
+  each `CreateBlipsForLine` call started) into `WallMemory`, and drawn back in by inserting them into the list for the
+  duration of `DrawSonar`. Vanilla's 500-blip throttle is mimicked by counting outlines still inside their vanilla
+  lifetime. Lifetime: vanilla at Helm 0, 60 s at Helm 100 (same brightness curve, stretched). Dead reckoning: a
+  single error vector grows with distance travelled (10% → 2% by Helm skill) in a direction that wanders a little
+  each ping; each outline is shown off by the error gathered since it was captured. When a ping's wave passes a
+  place, older outlines there are dropped. Cleared on level change or a jump over 5000 units; capped at 12000.
+- **Passive echoes in the memory** (D18, added after the first test). Vanilla's passive pings (a noise source such as
+  our own sub lighting up the walls around it, about once a second while in range) are captured the same way. Each
+  new passive blip only replaces dimmer remembered blips within vanilla's own dedupe distance (200 units at zoom 1,
+  found through a 200-unit grid), so repeats do not stack but older outlines around them stay. A first version
+  cleared everything inside the echo's reach, which made known outlines blink out on every update. Passive echoes
+  do not change the drift direction.
+- **Default panel position.** All vanilla terminal UIs allow overlap, so the game does not move them apart, and the
+  old spot left of the sonar was the linked status monitor's own slot. The panel now defaults to the strip under the
+  sonar display (free with and without a status monitor and with Real Sonar), so it is wide and low: waterfall on
+  the left, title, name box and buttons on the right.
+- Helm skill comes from the character viewing the terminal (`UpdateHUDComponentSpecific`'s `character`).
+
 
 ---
 
