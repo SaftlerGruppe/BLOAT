@@ -200,15 +200,24 @@ cut without the mineral ever coming loose.
 **Why being close fails.** `RepairTool.Use` (`Items/Components/Holdable/RepairTool.cs:283-309`) starts the beam at the
 muzzle (`item.WorldPosition + TransformedBarrelPos`) only if nothing solid (`CollisionWall | CollisionLevel |
 CollisionItemBlocking`) lies between the shoulder (`AnimController.AimSourceSimPos`) and the muzzle. Otherwise the beam
-starts where that line enters the rock and runs on from there for `Range`, into the wall and past the mineral. The order
+starts where that line enters the rock and runs on from there for `Range`, so it can begin beside or past the mineral;
+the arms, pushed about by the rock, also spoil the aim. The order
 used to work from half of `RepairTool.CalculateReach` (`:870-879`), which is `Range + BarrelPos.X + ArmLength * 2`; but
 `ArmLength` is in physics units (about 0.6) and the rest in pixels, so the reach is about 205 px and the spot ended up
 about 1 m from the mineral's centre, with the body. The shoulder-to-muzzle length of an aiming bot alone is more than
 that (arm, `aimpos="60,0"`, `barrelpos="55,10"`), so the muzzle was in the rock. Level generation also sinks minerals
 up to 40 px deeper than the spawn helper did (`RandomOffsetFromWall="80"`, applied as ±half, `Level.cs:3680-3682`).
+Measured with the trace on the old code (scenario below): the bot worked with the muzzle about 0.4-0.5 m from the
+mineral's centre and fired with it in the rock on every mineral. On the test wall the protruding mineral still took
+enough hits to come loose; how often it doesn't depends on the wall's shape and the bot's arrival, which is what
+players saw.
 
 **The vanilla numbers** (`Content/Items/Tools/tools.xml`, plasma cutter): `range="150"` (the beam's length from the
 muzzle, in pixels), `barrelpos="55,10"`, no `spread` (the beam runs straight along the cutter), `repairmultiple="true"`.
+With `repairmultiple` the beam is not stopped by level rock: `FixBody` returns true for a level cell, and the hit loop
+only ends after an item or a structure (`RepairTool.Repair`, `:450-512`). An attached mineral's body is a sensor in
+`CollisionWall` with the item as user data (`LevelResource.CreateTriggerBody`), so a neighbouring mineral in front
+takes the hits and stops the beam.
 
 **Where the bot stands.**
 - The stand point is out along the wall normal (from the item's rotation, as level generation sets it). If that isn't
@@ -228,11 +237,13 @@ muzzle, in pixels), `barrelpos="55,10"`, no `spread` (the beam runs straight alo
 2. The mineral is within 0.9 × `Range` of the muzzle.
 3. The beam's line passes through the mineral: along the cutter's forward direction, within half the mineral's body
    extent (at least 15 px) of its centre.
-4. No rock between muzzle and mineral (rock within the mineral's own size of its centre is the wall it sits on).
-5. No friendly character and no sub wall on the line (as before, like vanilla's leak welding).
+4. Nothing on the line from the muzzle to the mineral that would stop the beam or mustn't be hit: another item
+   (another mineral included, sensors counted), a sub wall, a friendly character (as before, like vanilla's leak
+   welding). Level rock on the line doesn't count, since it doesn't stop the beam.
 
-**Blocked line.** If the rock (1 or 4) keeps the bot from firing for 3 s while it's at the stand point, it gives up that
-direction and works from the next open one; after 3 such moves, or with no open point left, it gives up the mineral.
+**Blocked line.** If the muzzle stays in the rock, or an item or wall stays in the way, for 3 s while the bot is at the
+stand point, it gives up that direction and works from the next open one; after 3 such moves, or with no open point
+left, it gives up the mineral.
 
 **Full physics.** Unchanged: `FullPhysics` holds the bot from closing in until the cut ends. The trace reports the
 muzzle's distance from the mineral every 2 s while cutting, and "fired with the muzzle in the rock" if that ever happens.

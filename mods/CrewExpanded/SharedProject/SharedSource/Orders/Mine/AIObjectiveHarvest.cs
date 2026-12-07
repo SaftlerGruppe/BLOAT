@@ -30,11 +30,11 @@ namespace CrewExpanded.Orders.Mine;
 /// Shoot inputs make the game use the held cutter (Character.Control), and each hit on an attached mineral adds to its
 /// deattach timer (RepairTool.FixBody). The bot keeps a stand-off: its shoulder stays one arm-and-cutter length plus
 /// half the beam's range from the mineral, so the muzzle hangs in open water in front of it. Vanilla starts the beam at
-/// the muzzle only if nothing solid is between the shoulder and the muzzle; a muzzle in the rock makes the beam start at
-/// the rock face and run on into the wall, past the mineral (RepairTool.Use). The beam fires only when its line from the
-/// muzzle passes through the mineral, the muzzle is clear of the rock, no rock lies between muzzle and mineral, and no
-/// friendly or sub wall is in the way (like vanilla's leak welding, RepairTool.CrewAIOperate). If the rock blocks the
-/// line for a while, the bot tries another stand point. From closing in until the cut ends, the bot is kept out of
+/// the muzzle only if nothing solid is between the shoulder and the muzzle; with the muzzle in the rock the beam starts
+/// where the arm entered the rock instead, which can be beside or past the mineral (RepairTool.Use). The beam fires only when its line from the
+/// muzzle passes through the mineral, the muzzle is clear of the rock, and no other item, friendly or sub wall is in
+/// the way (like vanilla's leak welding, RepairTool.CrewAIOperate); level rock doesn't stop the beam. If the line stays
+/// blocked for a while, the bot tries another stand point. From closing in until the cut ends, the bot is kept out of
 /// simple physics (<see cref="FullPhysics"/>): far from players vanilla disables its limbs, and the cutter then can't
 /// aim.</item>
 /// <item><b>Take (minerals):</b> the mineral came loose; take it straight away (an instant pick once detached), or
@@ -76,7 +76,7 @@ public sealed class AIObjectiveHarvest : AIObjective
     /// <summary>Open water a stand point needs around the bot's shoulder: sideways, and behind it for the body.</summary>
     private const float SpotClearanceSide = 40.0f;
     private const float SpotClearanceBehind = 100.0f;
-    /// <summary>How long the rock may block the beam's line before the bot moves to another stand point.</summary>
+    /// <summary>How long the beam's line may stay blocked (muzzle in the rock, an item in the way) before the bot moves to another stand point.</summary>
     private const float MaxBlockedSeconds = 3.0f;
     /// <summary>How many other stand points are tried before the mineral is given up.</summary>
     private const int MaxRespots = 3;
@@ -401,7 +401,7 @@ public sealed class AIObjectiveHarvest : AIObjective
     }
 
     /// <summary>
-    /// The rock keeps blocking the beam from this stand point: give up on its direction and work from another one, or
+    /// The beam's line stays blocked from this stand point: give up on its direction and work from another one, or
     /// give up on the mineral once <see cref="MaxRespots"/> are used or no other point is open.
     /// </summary>
     private void Respot(string why)
@@ -492,11 +492,11 @@ public sealed class AIObjectiveHarvest : AIObjective
         if (!AimCutter(cutter)) { return; }
 
         // Vanilla starts the beam at the muzzle only if nothing solid is between the shoulder and the muzzle; otherwise at
-        // the rock the muzzle is stuck in, and the beam then runs on through the rock, past the mineral (RepairTool.Use).
+        // the point where the arm entered the rock, which can be beside or past the mineral (RepairTool.Use).
         muzzleInRock = MuzzleInRock(cutter, out Vector2 muzzle);
         float muzzleDistance = Vector2.Distance(muzzle, Target.WorldPosition) / 100.0f;
 
-        bool canFire = CanFire(cutter, muzzleInRock, out string? blockedBy, out bool rockInTheWay);
+        bool canFire = CanFire(cutter, muzzleInRock, out string? blockedBy, out bool lineBlocked);
         if (canFire)
         {
             character.SetInput(InputType.Shoot, hit: false, held: true);
@@ -506,11 +506,11 @@ public sealed class AIObjectiveHarvest : AIObjective
         else
         {
             SetFiring(false, blockedBy);
-            // Only count the rock against this stand point once the bot is at it; on the way there it may still clear.
-            if (rockInTheWay && distance < HoldDeadZone * 2.0f) { blockedTime += deltaTime; }
+            // Only count a blocked line against this stand point once the bot is at it; on the way there it may clear.
+            if (lineBlocked && distance < HoldDeadZone * 2.0f) { blockedTime += deltaTime; }
             if (blockedTime > MaxBlockedSeconds)
             {
-                Respot(blockedBy ?? "rock in the way");
+                Respot(blockedBy ?? "line blocked");
                 return;
             }
         }
@@ -547,19 +547,20 @@ public sealed class AIObjectiveHarvest : AIObjective
 
     /// <summary>
     /// Fire only when the beam can hit the mineral and nothing it mustn't hit is on the line: the muzzle clear of the
-    /// rock, the mineral within the beam's range and on its line, no rock between muzzle and mineral, no friendly
+    /// rock, the mineral within the beam's range and on its line, no other item that would take the hits, no friendly
     /// character (it burns and can sever limbs) and no sub wall (it cuts hull). The last two mirror
-    /// RepairTool.CrewAIOperate. <paramref name="rockInTheWay"/> says the level itself blocks the beam from here.
+    /// RepairTool.CrewAIOperate. <paramref name="lineBlocked"/> says something that won't move blocks the beam from
+    /// here (the muzzle in the rock, an item or a wall in the way), so another stand point may be needed.
     /// </summary>
-    private bool CanFire(Item cutter, bool inRock, out string? blockedBy, out bool rockInTheWay)
+    private bool CanFire(Item cutter, bool inRock, out string? blockedBy, out bool lineBlocked)
     {
         blockedBy = null;
-        rockInTheWay = false;
+        lineBlocked = false;
         if (cutter.body == null) { return true; }
         if (inRock)
         {
             blockedBy = "muzzle in the rock";
-            rockInTheWay = true;
+            lineBlocked = true;
             return false;
         }
         Vector2 barrel = Tool?.TransformedBarrelPos ?? Vector2.Zero;
@@ -584,28 +585,31 @@ public sealed class AIObjectiveHarvest : AIObjective
             return false;
         }
 
-        // Rock between muzzle and mineral. A mineral sits partly in the wall, so rock within its own size of its centre
-        // is the wall it grows on, not in the way.
-        if (Submarine.PickBody(muzzleSim, Target.SimPosition, collisionCategory: Physics.CollisionLevel) != null
-            && Submarine.LastPickedFraction * distance < distance - radius)
-        {
-            blockedBy = "rock in the way";
-            rockInTheWay = true;
-            return false;
-        }
-
+        // What would stop the beam before the mineral, or what it mustn't hit. Level rock doesn't stop it: with
+        // repairmultiple (the vanilla cutter) the beam goes on after a level cell and only ends after an item or a
+        // structure (RepairTool.Repair), so the line is checked for those, sensors included (an attached mineral's
+        // body is a sensor: a neighbouring mineral in front would take the hits).
         var hits = Submarine.PickBodies(muzzleSim, Target.SimPosition,
-            collisionCategory: Physics.CollisionCharacter | Physics.CollisionWall);
+            collisionCategory: Physics.CollisionCharacter | Physics.CollisionWall | Physics.CollisionItem | Physics.CollisionItemBlocking,
+            ignoreSensors: false);
         foreach (var body in hits)
         {
-            if (body.UserData is Character other && other != character && HumanAIController.IsFriendly(character, other))
+            Character? other = body.UserData as Character ?? (body.UserData as Limb)?.character;
+            if (other != null && other != character && HumanAIController.IsFriendly(character, other))
             {
                 blockedBy = $"{other.Name} in the way";
                 return false;
             }
-            if (body.UserData is Structure)
+            if (body.UserData is Structure structure && !structure.IsPlatform)
             {
                 blockedBy = "a sub wall in the way";
+                lineBlocked = true;
+                return false;
+            }
+            if (body.UserData is Item item && item != Target && item != cutter && item.GetRootInventoryOwner() != character)
+            {
+                blockedBy = $"{item.Name} in the way";
+                lineBlocked = true;
                 return false;
             }
         }
