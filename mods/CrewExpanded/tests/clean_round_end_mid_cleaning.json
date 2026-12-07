@@ -1,0 +1,47 @@
+{
+  "name": "CrewExpanded Clean Stains C4: the round ends mid-cleaning, the plugin reloads, cleaning works again",
+  "description": "A bot is ordered to clean and the round is ended while it holds the spraying sprayer. The plugin is then reloaded (Dispose, Init: the AddDecal patch, the stain registry, the claims, the order watcher and the settings must all let go) and a new round started, where a freshly ordered bot must clean new stains as before. Plugins only unload between rounds, so this is the closest thing to unloading mid-cleaning. A stale patch, a stain or claim kept across rounds, or an exception in Dispose would log an error or stop the second round's cleaning. The plugin's red 'Plugin unloaded.' line is ignored, as in core_reload_restores_idle_entry.json. Fails without the mod's code: nothing is sprayed or cleaned.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 0, "difficulty": 0 },
+    "refs": {
+      "crew": { "kind": "hull", "name": "crew" },
+      "cabinet": { "kind": "item", "prefab": "mediumsteelcabinet" },
+      "supplies": { "kind": "item", "prefab": "suppliescabinet" }
+    }
+  },
+  "ignore_log_errors": ["Plugin unloaded."],
+  "steps": [
+    { "call": "console_exec", "args": { "command": "enablecheats" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_cleantrace on" } },
+    { "call": "world_spawn", "args": { "kind": "character", "prefab": "human", "job": "assistant", "name": "Ada" }, "ref": "ada" },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "sprayer", "inventory": "$cabinet" } },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "ethanol", "inventory": "$supplies" } },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "steel", "hull": "$crew" } },
+    { "tick": 1 },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_spawnstains blood 3 steel" } },
+    { "call": "character_order", "args": { "character": "$ada", "action": "order", "order": "bloat_crewexpanded_cleanstains" } },
+    { "wait_until": { "log": "Ada: sprayer in hand" }, "timeout": 120 },
+    { "call": "round_end", "args": {} },
+    { "call": "mods_reload", "args": { "package": "CrewExpanded" } },
+    { "call": "round_start", "args": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 0, "difficulty": 0 } },
+    { "comment": "Ids from before the reload are stale, and the trace setting was reset: set everything up again.", "call": "console_exec", "args": { "command": "enablecheats" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_cleantrace on" } },
+    { "call": "world_list", "args": { "kind": "hull", "name": "crew" }, "ref": "crew2" },
+    { "call": "world_list", "args": { "kind": "item", "prefab": "mediumsteelcabinet" }, "ref": "cabinet2" },
+    { "call": "world_list", "args": { "kind": "item", "prefab": "suppliescabinet" }, "ref": "supplies2" },
+    { "call": "world_spawn", "args": { "kind": "character", "prefab": "human", "job": "assistant", "name": "Eve" }, "ref": "eve" },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "sprayer", "inventory": "$cabinet2" } },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "ethanol", "inventory": "$supplies2" } },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "steel", "hull": "$crew2" } },
+    { "tick": 1 },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_spawnstains blood 2 steel" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_stains" } },
+    { "comment": "Only the new round's stains: the registry forgot the old ones.", "wait_until": { "log": "count=2, cleanable=2." }, "timeout": 5 },
+    { "call": "character_order", "args": { "character": "$eve", "action": "order", "order": "bloat_crewexpanded_cleanstains" } },
+    { "wait_until": { "log": "Eve: cleaned ", "min": 2 }, "timeout": 240 }
+  ],
+  "assert": [
+    { "log": "Eve: cleaned ", "min": 2 }
+  ]
+}

@@ -1,17 +1,12 @@
 using System.Globalization;
 using Barotrauma;
-using Barotrauma.Plugins;
 using CrewExpanded.Core;
-#if SERVER
-using Barotrauma.Networking;
-#endif
 
 namespace CrewExpanded.Orders.Restock;
 
 /// <summary>
 /// Cheat-only console commands that make the Load Items (restocking) tests repeatable (plan, section 7).
-/// They need "enablecheats" in singleplayer; in multiplayer they run on the server and need console permissions.
-/// The game removes them when the plugin unloads.
+/// Registered through <see cref="DebugCommands"/>.
 /// </summary>
 public static class RestockDebugCommands
 {
@@ -25,41 +20,21 @@ public static class RestockDebugCommands
 
     public static void Register()
     {
-        RegisterCommand(DrainCommand,
+        DebugCommands.Register(DrainCommand,
             $"{DrainCommand} [all|oxygen|batteries|ammo] [percent]: Sets spare oxygen tanks and battery cells (loose, in "
             + "cabinets, crates or toolboxes, but not in their refillers/chargers) and the ammo in turret loaders, in your "
             + "submarine, to the given percentage (default 0). For testing the Load Items order.",
             Drain, getValidArgs: static () => [OptionNames, PercentExamples]);
 
-        RegisterCommand(DrainGearCommand,
+        DebugCommands.Register(DrainGearCommand,
             $"{DrainGearCommand} [all|oxygen|batteries] [percent]: Sets the tanks in stored diving suits and masks and the "
             + "cells in stored devices (not worn or carried), in your submarine, to the given percentage (default 0). "
             + "For testing the Load Items order.",
             DrainGear, getValidArgs: static () => [GearOptionNames, PercentExamples]);
 
-        RegisterCommand(TargetsCommand,
+        DebugCommands.Register(TargetsCommand,
             $"{TargetsCommand}: Lists what every bot with a Load Items order or idle restocking is working on.",
             ListTargets);
-    }
-
-    /// <summary>
-    /// Registers a command that runs where the bots' AI runs: locally in singleplayer, on the server in
-    /// multiplayer (clients relay it there), replying to whoever typed it.
-    /// </summary>
-    private static void RegisterCommand(string name, string help, Action<string[], Action<string>> run,
-        Func<string[][]>? getValidArgs = null)
-    {
-        Action<string> replyLocal = static message => Services.DebugConsole.NewMessage(message);
-#if SERVER
-        Services.DebugConsole.RegisterCommand(name, help, CommandFlags.IsCheat,
-            onCommandExecuted: args => run(args, replyLocal),
-            onCommandExecutedByClient: (client, _, args) => run(args, message => GameMain.Server?.SendConsoleMessage(message, client)),
-            getValidArgs: getValidArgs);
-#else
-        Services.DebugConsole.RegisterCommand(name, help, CommandFlags.IsCheat,
-            onCommandExecuted: args => run(args, replyLocal),
-            getValidArgs: getValidArgs);
-#endif
     }
 
     private static void Drain(string[] args, Action<string> reply)

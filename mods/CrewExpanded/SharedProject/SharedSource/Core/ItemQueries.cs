@@ -63,6 +63,16 @@ public static class ItemQueries
         return AIObjectiveCleanupItems.IsItemInsideValidSubmarine(root, character) && !IsInOutpost(root);
     }
 
+    /// <summary>The character's home: its team's main sub, else the main sub.</summary>
+    public static Submarine? HomeSub(Character? character)
+    {
+        if (character != null && Submarine.MainSubs.FirstOrDefault(sub => sub?.TeamID == character.TeamID) is Submarine own)
+        {
+            return own;
+        }
+        return Submarine.MainSub;
+    }
+
     public static bool IsInOutpost(Item item) => (item.RootContainer ?? item).Submarine?.Info?.IsOutpost ?? false;
 
     /// <summary>The character stands in an outpost (friendly or the players' own), not aboard a sub.</summary>

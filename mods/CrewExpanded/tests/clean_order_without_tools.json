@@ -1,0 +1,149 @@
+{
+  "name": "CrewExpanded Clean Stains C2: no sprayer or no ethanol aboard, the ordered bot says so and waits",
+  "description": "Stains but no sprayer: the ordered bot must say it can't find one (the trace logs what it says). A sprayer without ethanol is then put into a cabinet: after its one-minute retry the bot fetches it and says it has no ethanol. Nothing gets cleaned. Fails without the mod's code: nothing says these lines.",
+  "setup": {
+    "mods": [
+      "CrewExpanded"
+    ],
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Dugong",
+      "level_seed": "baroremote",
+      "bots": 1,
+      "difficulty": 0
+    },
+    "refs": {
+      "room": {
+        "kind": "hull",
+        "name": "crew"
+      },
+      "cabinet": {
+        "kind": "item",
+        "prefab": "mediumsteelcabinet"
+      }
+    }
+  },
+  "steps": [
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "enablecheats"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_crewexpanded_cleantrace on"
+      }
+    },
+    {
+      "comment": "The sandbox round stocks two bottles of ethanol of its own: remove them so the counts below are exact.",
+      "call": "world_list",
+      "args": {
+        "kind": "item",
+        "prefab": "ethanol"
+      },
+      "ref": "stock1"
+    },
+    {
+      "call": "world_remove",
+      "args": {
+        "id": "$stock1"
+      }
+    },
+    {
+      "call": "world_list",
+      "args": {
+        "kind": "item",
+        "prefab": "ethanol"
+      },
+      "ref": "stock2"
+    },
+    {
+      "call": "world_remove",
+      "args": {
+        "id": "$stock2"
+      }
+    },
+    {
+      "wait_until": {
+        "not": {
+          "exists": {
+            "kind": "item",
+            "prefab": "ethanol"
+          }
+        }
+      },
+      "timeout": 5
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "steel",
+        "hull": "$room"
+      },
+      "ref": "marker"
+    },
+    {
+      "tick": 1
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_crewexpanded_spawnstains blood 2 steel"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_crewexpanded_stains"
+      }
+    },
+    {
+      "wait_until": {
+        "log": "Placed 2 blood stain(s)"
+      },
+      "timeout": 5
+    },
+    {
+      "call": "character_order",
+      "args": {
+        "character": "$crew1",
+        "action": "order",
+        "order": "bloat_crewexpanded_cleanstains"
+      }
+    },
+    {
+      "wait_until": {
+        "log": "says bloat_crewexpanded_clean_nosprayer"
+      },
+      "timeout": 20
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "sprayer",
+        "inventory": "$cabinet"
+      },
+      "ref": "sprayer"
+    },
+    {
+      "wait_until": {
+        "log": "says bloat_crewexpanded_clean_noethanol"
+      },
+      "timeout": 150
+    }
+  ],
+  "assert": [
+    {
+      "log": "cleaned blood in",
+      "max": 0
+    },
+    {
+      "log": "no ethanol to be had",
+      "min": 1
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "name": "vanilla: chosen bot jobs and a submarine that stays put",
+  "description": "round_start gives the bots the jobs named in \"jobs\", in crew order, and lock_sub holds the submarine in place. Without the lock the Dugong drifts upwards as soon as the round starts.",
+  "setup": {
+    "round": {
+      "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "difficulty": 0,
+      "jobs": ["mechanic", "engineer", "medicaldoctor"],
+      "lock_sub": true
+    },
+    "refs": {
+      "sub": { "kind": "submarine", "name": "Dugong" }
+    }
+  },
+  "steps": [
+    { "tick": 15 }
+  ],
+  "assert": [
+    { "property": "Job", "of": { "id": "$crew1" }, "value": "mechanic" },
+    { "property": "Job", "of": { "id": "$crew2" }, "value": "engineer" },
+    { "property": "Job", "of": { "id": "$crew3" }, "value": "medicaldoctor" },
+    { "exists": { "kind": "character", "team": "Team1" }, "count": 3 },
+    { "property": "Speed", "of": { "id": "$sub" }, "op": "le", "value": 0.01 }
+  ]
+}

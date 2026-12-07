@@ -31,4 +31,40 @@
       </OptionSprites>
     </Order>
   </Override>
+
+  <!--
+    Mine Nearby (docs/MINE_NEARBY.md): bots swim out to collect minerals and plants near the sub.
+    - Must not be hidden: the server rejects hidden orders issued by clients.
+    - Names come from Texts (OrderName / OrderOptions); other languages fall back to English.
+    - Option sprites are matched to options by position (minerals, plants, all). Icons reuse vanilla's for now.
+    - Not ignored at outposts: outpost levels have no resources, so the order simply finds nothing there.
+  -->
+  <Order identifier="bloat_crewexpanded_minenearby"
+         category="maintenance"
+         options="minerals,plants,all"
+         appropriatejobs="mechanic,assistant"
+         assignmentpriority="80">
+    <Sprite name="Command_DeconstructItems" texture="Content/UI/CommandUIAtlas.png" sourcerect="640,258,128,128" />
+    <OptionSprites>
+      <Sprite name="Command_RepairMechanical" texture="Content/UI/CommandUIAtlas.png" sourcerect="384,128,128,128" />
+      <Sprite name="Command_Garden" texture="Content/UI/CampaignUIAtlas2.png" sourcerect="1024,640,128,128" />
+      <Sprite name="Command_DeconstructItems" texture="Content/UI/CommandUIAtlas.png" sourcerect="640,258,128,128" />
+    </OptionSprites>
+  </Order>
+
+  <!--
+    Clean Stains (docs/CLEAN_STAINS.md, decision S3): bots take a sprayer with ethanol and clean blood, vomit and other
+    stains off the walls of their own sub. No options. Vanilla's Cleanup Items (loose items) stays as it is.
+    - Must not be hidden: the server rejects hidden orders issued by clients.
+    - The name comes from Texts (OrderName); other languages fall back to English.
+    - The icon is vanilla's sprayer inventory icon.
+    - ignoreatoutpost: the order isn't offered at outposts; the bots only ever clean their own sub anyway.
+  -->
+  <Order identifier="bloat_crewexpanded_cleanstains"
+         category="maintenance"
+         appropriatejobs="assistant"
+         assignmentpriority="70"
+         ignoreatoutpost="true">
+    <Sprite name="Command_CleanStains" texture="Content/Items/InventoryIconAtlas2.png" sourcerect="128,256,64,64" origin="0.5,0.5" />
+  </Order>
 </Orders>

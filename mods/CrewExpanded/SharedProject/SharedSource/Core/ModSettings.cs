@@ -22,6 +22,9 @@ public static class ModSettings
     private static FloatSetting restockThreshold = null!;
     private static BooleanSetting restockStoredDivingGear = null!;
     private static BooleanSetting restockDevices = null!;
+    private static FloatSetting miningRange = null!;
+    private static FloatSetting miningReturnOxygen = null!;
+    private static FloatSetting miningMaxTripTime = null!;
 
     /// <summary>Puts the game's own delegates back on our settings (see <see cref="ReleaseGameReferences"/>).</summary>
     private static readonly List<Action> restoreGameDelegates = new();
@@ -43,6 +46,15 @@ public static class ModSettings
 
     /// <summary>Plan G2.</summary>
     public static bool RestockDevices => restockDevices.Value;
+
+    /// <summary>Mine Nearby: search radius around the sub, in meters.</summary>
+    public static float MiningRangeMeters => miningRange.Value;
+
+    /// <summary>Mine Nearby: bots outside turn back when the suit's tank drops below this fraction.</summary>
+    public static float MiningReturnOxygen => miningReturnOxygen.Value;
+
+    /// <summary>Mine Nearby: seconds outside before a bot turns back.</summary>
+    public static float MiningMaxTripTime => miningMaxTripTime.Value;
 
     public static void Register()
     {
@@ -69,9 +81,7 @@ public static class ModSettings
             StepValue = 0.05f,
             UseSlider = true,
         });
-        Func<float, string> gameLabelFunc = restockThreshold.LabelFunc;
-        restockThreshold.LabelFunc = static value => $"{MathF.Round(value * 100f)} %";
-        restoreGameDelegates.Add(() => restockThreshold.LabelFunc = gameLabelFunc);
+        SetLabelFunc(restockThreshold, static value => $"{MathF.Round(value * 100f)} %");
 
         restockStoredDivingGear = Register<BooleanSetting, bool>(new BooleanSetting("restockstoreddivinggear".ToIdentifier(), true, Label("restockstoreddivinggear"))
         {
@@ -82,6 +92,41 @@ public static class ModSettings
         {
             ToolTip = Label("restockdevices_tooltip"),
         });
+
+        miningRange = Register<FloatSetting, float>(new FloatSetting("miningrange".ToIdentifier(), 200f, Label("miningrange"))
+        {
+            ToolTip = Label("miningrange_tooltip"),
+            Range = new Vector2(50f, 400f),
+            StepValue = 10f,
+            UseSlider = true,
+        });
+        SetLabelFunc(miningRange, static value => $"{MathF.Round(value)} m");
+
+        miningReturnOxygen = Register<FloatSetting, float>(new FloatSetting("miningreturnoxygen".ToIdentifier(), 0.35f, Label("miningreturnoxygen"))
+        {
+            ToolTip = Label("miningreturnoxygen_tooltip"),
+            Range = new Vector2(0.1f, 0.9f),
+            StepValue = 0.05f,
+            UseSlider = true,
+        });
+        SetLabelFunc(miningReturnOxygen, static value => $"{MathF.Round(value * 100f)} %");
+
+        miningMaxTripTime = Register<FloatSetting, float>(new FloatSetting("miningmaxtriptime".ToIdentifier(), 150f, Label("miningmaxtriptime"))
+        {
+            ToolTip = Label("miningmaxtriptime_tooltip"),
+            Range = new Vector2(60f, 600f),
+            StepValue = 10f,
+            UseSlider = true,
+        });
+        SetLabelFunc(miningMaxTripTime, static value => $"{MathF.Round(value)} s");
+    }
+
+    /// <summary>Shows the slider value in a readable unit; the game's own label comes back on unload.</summary>
+    private static void SetLabelFunc(FloatSetting setting, Func<float, string> labelFunc)
+    {
+        Func<float, string> gameLabelFunc = setting.LabelFunc;
+        setting.LabelFunc = labelFunc;
+        restoreGameDelegates.Add(() => setting.LabelFunc = gameLabelFunc);
     }
 
     private static TSetting Register<TSetting, TValue>(TSetting setting)

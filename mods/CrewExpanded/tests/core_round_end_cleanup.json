@@ -1,0 +1,21 @@
+{
+  "name": "CrewExpanded core: a round ends cleanly while a bot mines and carries a haul",
+  "description": "Round end runs the plugin's cleanup (OrderWatcher, Mine Nearby's shared state, ObjectiveTracker) while a Mine Nearby order is active and the bot carries a plant. The round is ended as a step, so errors logged during the cleanup fail the scenario (teardown errors are not counted).",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 1, "difficulty": 0 }
+  },
+  "steps": [
+    { "call": "console_exec", "args": { "command": "enablecheats" } },
+    { "call": "console_exec", "args": { "command": "locky" } },
+    { "call": "console_exec", "args": { "command": "lockx" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_spawnresources plants 3" } },
+    { "call": "character_order", "args": { "character": "$crew1", "action": "order", "order": "bloat_crewexpanded_minenearby", "option": "plants" } },
+    { "wait_until": { "exists": { "kind": "item", "tag": "plant", "container": "$crew1" } }, "timeout": 240 },
+    { "call": "round_end", "args": {} },
+    { "tick": 1 }
+  ],
+  "assert": [
+    { "round_running": false }
+  ]
+}

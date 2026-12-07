@@ -5,6 +5,13 @@
     <orderoptions.loaditems>Recharge battery cells, Refill oxygen tanks, Reload ammo, Restock everything</orderoptions.loaditems>
   </Override>
 
+  <!-- Mine Nearby (option names in the order of Content/Orders/Orders.xml) -->
+  <ordername.bloat_crewexpanded_minenearby>Mine Nearby</ordername.bloat_crewexpanded_minenearby>
+  <orderoptions.bloat_crewexpanded_minenearby>Minerals, Plants, Minerals and plants</orderoptions.bloat_crewexpanded_minenearby>
+
+  <!-- Clean Stains -->
+  <ordername.bloat_crewexpanded_cleanstains>Clean Stains</ordername.bloat_crewexpanded_cleanstains>
+
   <!-- Settings -->
   <bloat_crewexpanded_setting_autonomousenabled>Autonomous restocking</bloat_crewexpanded_setting_autonomousenabled>
   <bloat_crewexpanded_setting_autonomousenabled_tooltip>Idle bots restock equipment on their own, without being ordered to.</bloat_crewexpanded_setting_autonomousenabled_tooltip>
@@ -18,4 +25,35 @@
   <bloat_crewexpanded_setting_restockstoreddivinggear_tooltip>Put fuller oxygen tanks into diving suits and masks that are stored, not worn. Suits in a working diving suit locker refill by themselves and are left alone.</bloat_crewexpanded_setting_restockstoreddivinggear_tooltip>
   <bloat_crewexpanded_setting_restockdevices>Restock devices</bloat_crewexpanded_setting_restockdevices>
   <bloat_crewexpanded_setting_restockdevices_tooltip>Swap low battery cells in stored devices and tools for charged ones.</bloat_crewexpanded_setting_restockdevices_tooltip>
+  <bloat_crewexpanded_setting_miningrange>Mining range</bloat_crewexpanded_setting_miningrange>
+  <bloat_crewexpanded_setting_miningrange_tooltip>How far from the submarine bots with the Mine Nearby order look for minerals and plants.</bloat_crewexpanded_setting_miningrange_tooltip>
+  <bloat_crewexpanded_setting_miningreturnoxygen>Mining: return at oxygen</bloat_crewexpanded_setting_miningreturnoxygen>
+  <bloat_crewexpanded_setting_miningreturnoxygen_tooltip>Bots outside head back when their diving suit's oxygen tank drops below this level.</bloat_crewexpanded_setting_miningreturnoxygen_tooltip>
+  <bloat_crewexpanded_setting_miningmaxtriptime>Mining: longest time outside</bloat_crewexpanded_setting_miningmaxtriptime>
+  <bloat_crewexpanded_setting_miningmaxtriptime_tooltip>Bots turn back after this long outside, counted from leaving the airlock. The swim home comes on top.</bloat_crewexpanded_setting_miningmaxtriptime_tooltip>
+  <!-- Mine Nearby: what bots say (at most once a minute) -->
+  <bloat_crewexpanded_mine_nothingnearby>Nothing to collect within [range] m of the sub.</bloat_crewexpanded_mine_nothingnearby>
+  <bloat_crewexpanded_mine_waitingforstop>Waiting for the sub to stop before I head out.</bloat_crewexpanded_mine_waitingforstop>
+  <bloat_crewexpanded_mine_notfit>I am hurt, so I am staying in for now.</bloat_crewexpanded_mine_notfit>
+  <bloat_crewexpanded_mine_lowoxygen>My suit doesn't have the oxygen for that trip and there's no fuller tank, so I am staying in.</bloat_crewexpanded_mine_lowoxygen>
+  <bloat_crewexpanded_mine_toodeep>Everything in range is deeper than my suit can take.</bloat_crewexpanded_mine_toodeep>
+  <bloat_crewexpanded_mine_enemy>Something hostile is out there, I am not going out yet.</bloat_crewexpanded_mine_enemy>
+  <bloat_crewexpanded_mine_nosuit>I can't find a diving suit, so I can't go out.</bloat_crewexpanded_mine_nosuit>
+  <bloat_crewexpanded_mine_inventoryfull>My pockets are full, I can't collect anything.</bloat_crewexpanded_mine_inventoryfull>
+  <bloat_crewexpanded_mine_nocutter>I can't get a plasma cutter with an oxygen tank ready, so I'm leaving the minerals for now.</bloat_crewexpanded_mine_nocutter>
+
+  <!-- Clean Stains: settings -->
+  <bloat_crewexpanded_setting_cleanautonomousenabled>Autonomous cleaning</bloat_crewexpanded_setting_cleanautonomousenabled>
+  <bloat_crewexpanded_setting_cleanautonomousenabled_tooltip>Idle bots clean blood, vomit and other stains off the walls of the sub on their own, without being ordered to.</bloat_crewexpanded_setting_cleanautonomousenabled_tooltip>
+  <bloat_crewexpanded_setting_cleanautonomousjobs>Preferred cleaning jobs</bloat_crewexpanded_setting_cleanautonomousjobs>
+  <bloat_crewexpanded_setting_cleanautonomousjobs_tooltip>Comma-separated job identifiers (e.g. assistant) whose bots clean stains when idle.</bloat_crewexpanded_setting_cleanautonomousjobs_tooltip>
+  <bloat_crewexpanded_setting_cleanautonomousfallback>Any bot cleans if no preferred job is available</bloat_crewexpanded_setting_cleanautonomousfallback>
+  <bloat_crewexpanded_setting_cleanautonomousfallback_tooltip>When no bot with a preferred cleaning job is alive, conscious and aboard, any idle bot cleans instead.</bloat_crewexpanded_setting_cleanautonomousfallback_tooltip>
+  <bloat_crewexpanded_setting_cleanethanolreserve>Cleaning: ethanol reserve</bloat_crewexpanded_setting_cleanethanolreserve>
+  <bloat_crewexpanded_setting_cleanethanolreserve_tooltip>Idle bots only take ethanol for cleaning while the sub keeps at least this many bottles in storage (part-used bottles count by how full they are). The Clean Stains order ignores the reserve.</bloat_crewexpanded_setting_cleanethanolreserve_tooltip>
+
+  <!-- Clean Stains: what an ordered bot says (at most once a minute; idle bots stay silent) -->
+  <bloat_crewexpanded_clean_nothing>There's nothing to clean right now.</bloat_crewexpanded_clean_nothing>
+  <bloat_crewexpanded_clean_nosprayer>I can't find a sprayer to clean with.</bloat_crewexpanded_clean_nosprayer>
+  <bloat_crewexpanded_clean_noethanol>I've got no ethanol for the sprayer, so I can't clean.</bloat_crewexpanded_clean_noethanol>
 </infotexts>

@@ -1,0 +1,18 @@
+{
+  "name": "CrewExpanded core: a round ends cleanly after a tracked bot was removed",
+  "description": "Every player bot gets the autonomous Restock objective, so ObjectiveTracker knows its manager. One bot is removed mid-round (as a despawned body would be), then the round ends: the cleanup must reset that bot's objectives without creating a network event for the removed character. The round is ended as a step, so errors logged during the cleanup fail the scenario.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 2, "difficulty": 0 }
+  },
+  "steps": [
+    { "tick": 2 },
+    { "call": "world_remove", "args": { "id": "$crew2" } },
+    { "tick": 1 },
+    { "call": "round_end", "args": {} },
+    { "tick": 1 }
+  ],
+  "assert": [
+    { "round_running": false }
+  ]
+}

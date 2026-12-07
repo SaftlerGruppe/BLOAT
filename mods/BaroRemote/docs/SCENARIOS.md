@@ -1,0 +1,217 @@
+# Scenario files
+
+A scenario is a JSON file that sets up a round, does things in it and checks the outcome.
+Scenarios live in the `tests/` folder of the mod they test. They are run by the `scenario_run`
+tool, or from the shell by `tools/barotest.sh`.
+
+The file is plain JSON. `scenario_run` takes the content of the file as its `scenario` argument;
+the plugin itself reads no files.
+
+```json
+{
+  "name": "vanilla: an ordered mechanic repairs a damaged pump",
+  "description": "Free text for humans.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "jobs": ["mechanic", "engineer"], "lock_sub": true, "difficulty": 0 },
+    "settings": [
+      { "package": "CrewExpanded", "setting": "restockthreshold", "value": 0.5 }
+    ],
+    "spawns": [
+      { "ref": "tank", "kind": "item", "prefab": "oxygentank", "inventory": "$crew1" }
+    ],
+    "refs": {
+      "mechanic": { "kind": "character", "job": "mechanic", "team": "Team1" },
+      "pump": { "kind": "item", "tag": "pump" }
+    },
+    "set": [
+      { "id": "$pump", "property": "Condition", "value": 20 }
+    ]
+  },
+  "steps": [
+    { "call": "character_order", "args": { "character": "$mechanic", "action": "order", "order": "repairsystems" } },
+    { "tick": 2 },
+    { "wait_until": { "property": "Condition", "of": { "id": "$pump" }, "op": "gt", "value": 80 }, "timeout": 180 }
+  ],
+  "assert": [
+    { "property": "Order", "of": { "id": "$mechanic" }, "value": "repairsystems" },
+    { "property": "Condition", "of": { "id": "$pump" }, "op": "ge", "value": 80 }
+  ]
+}
+```
+
+## setup
+
+Runs in this order. The first failure stops the scenario; the assertions are then not checked.
+
+| Key | Meaning |
+| --- | --- |
+| `mods` | Package names that must be enabled. The scenario does not enable them: start the server with them (`barotest.sh --mod Name`) or call `mods_set_enabled` first. |
+| `round` | Arguments of `round_start`, among them `bots`, `jobs` (job identifiers for the bots, in crew order) and `lock_sub` (hold the submarine in place). A round that is still running is ended first. Without `round` nothing is started or ended: the scenario runs in the round that is running, or in the lobby (for mod tools, or when the steps start rounds themselves). |
+| `spawns` | A list of `world_spawn` argument objects. `ref` names the spawned entity. |
+| `refs` | Names for entities that already exist: name → filter as in `world_list`. The first match is taken; no match is a failure. |
+| `set` | A list of `world_set` argument objects: one `id`, or a `filter` with `"match": "all"`. |
+| `settings` | A list of `mods_settings_set` argument objects: plugin settings of the mod under test. They are put back when the scenario ends. |
+
+Note the order: `spawns` runs before `refs`, so a spawn cannot use a name from `refs`. Look the
+entity up in a step instead (`world_list` with `"ref"`) and spawn in a later step.
+
+After `round`, the crew members are available as `$crew1`, `$crew2`, … in the order `round_start`
+lists them. With `jobs`, `$crew1` has the first job of the list.
+
+**Use `lock_sub` when positions matter.** A submarine nobody steers drifts: the Dugong rose about
+100 m in the first minute of a sandbox round, which broke pathfinding outside the hull. The lock
+is the same as the vanilla console cheats `lockx` and `locky` and ends with the round.
+
+## References
+
+`"$name"` as a value anywhere in arguments and conditions is replaced by the entity id stored
+under that name, as a number. Entity ids change every round, so scenarios never contain literal
+ids.
+
+`${name}` inside a longer string is replaced by the id as text. This is how a console command or
+a log text names an entity:
+
+```json
+{ "call": "console_exec", "args": { "command": "somecommand ${tank} now" } }
+```
+
+An unknown `${name}` fails the step (or the assertion) and lists the known names. A whole value
+`"$name"` that is not a known name is left as it is.
+
+**Ids are reused.** When an entity is removed, the game may give its id to the next entity that
+spawns. A name keeps pointing at the id, not at the entity: after `world_remove`, give the
+replacement its own name (`"ref"` on the spawn step) and do not use the old one again.
+`{ "exists": { "id": "$name" } }` after a removal can be true for a different entity.
+
+## steps
+
+Each step is one of:
+
+| Step | Meaning |
+| --- | --- |
+| `{ "call": TOOL, "args": {...} }` | Calls any BaroRemote tool except the scenario tools. A failed call fails the scenario. With `"expect_error": true` it is the other way round. With `"ref": "name"` the entity the call returned (the spawned one, or the first of a list) is stored under that name. |
+| `{ "tick": SECONDS }` | Lets simulated time pass. |
+| `{ "wait_until": CONDITION, "timeout": SECONDS }` | Waits until the condition holds. Default timeout 30 s, at most 600 s. Not met in time: the scenario fails with the expected and the last actual value. |
+
+Any other key (`comment`, for example) is ignored. One scenario may run for at most 14 minutes.
+
+## Conditions
+
+Used by `assert`, by `wait_until` steps and by the `wait_until` tool.
+
+| Condition | Passes when |
+| --- | --- |
+| `{ "property": NAME, "of": TARGET, "op": OP, "value": V }` | The property compares as stated. `op`: `eq` (default), `ne`, `lt`, `le`, `gt`, `ge`, `contains`, `matches` (regular expression). Optional: `tolerance` for numbers, `component` for a property of an item component (`"component": "Pump"`), `match`: `first` (default), `all` or `any` when the target is a filter. |
+| `{ "exists": TARGET }` | At least one entity matches. Optional `min`, `max`, `count`. |
+| `{ "event": TYPE, "where": {...} }` | At least one such event was recorded since the scenario started. Optional `min`, `max`. Event types are listed in the description of `events_poll`. |
+| `{ "log": TEXT, "level": "error" }` | At least one console line since the scenario started contains the text. Optional `min`, `max`. |
+| `{ "round_running": true }` | A round is (or is not) running. |
+| `{ "all": [...] }`, `{ "any": [...] }`, `{ "not": {...} }` | Combinations. |
+
+`TARGET` is `{ "id": "$name" }` or a filter as in `world_list`, for example
+`{ "kind": "character", "prefab": "crawler", "alive": true }`.
+
+Property names are those `world_get` shows. On top of the game's own properties there are
+computed ones: for characters `Vitality`, `HealthPercentage`, `IsDead`, `IsUnconscious`, `Oxygen`,
+`Bleeding`, `Stun`, `Team`, `Job`, `Hull`, `Order`, `OrderOption`, `SelectedItem`,
+`InventoryCount`, `Affliction.<id>`, `Skill.<id>` and the objective properties below; for items
+`Hull`, `Container` (id of the character or item that holds it, 0 if none), `ContainedCount`,
+`ConditionPercentage`, `Prefab`; for hulls `WaterPercentage`, `FireCount`; for submarines `Speed`,
+`VelocityX`, `VelocityY` (m/s); for everything `PositionX`, `PositionY`.
+
+### What a bot is doing
+
+| Property | Value |
+| --- | --- |
+| `Objective` | Identifier of the current objective, with details in brackets for some (`operatereactor (Reactor)`). |
+| `ObjectiveType` | Its C# class, e.g. `AIObjectiveRepairItems`. |
+| `ObjectiveIsOrder` | `true` if the current objective carries out an order. |
+| `ActiveObjective`, `ActiveObjectiveType` | The deepest sub-objective: what the bot does this moment (often `AIObjectiveGoTo`). |
+| `Objectives`, `ObjectiveTypes` | All autonomous objectives the bot has, comma-separated identifiers or classes. Use `contains`. |
+| `DelayedObjectives`, `DelayedObjectiveTypes` | Objectives the game will add after a delay. |
+
+`Objective` alone does not tell an order from the bot's own idea. The game names an objective
+made from an order after the order, so a bot ordered to *Load Items* and a bot that restocks on
+its own can both show `loaditems`. Check `ObjectiveIsOrder` or `Order` as well, and
+`ObjectiveType` when two classes share an identifier. `world_get` lists every objective with
+identifier, type and priority under `ai.objectives`, the orders under `ai.orders`.
+
+## Errors in the log
+
+A scenario fails if the game logged an error while it ran, even if every assertion passed. An
+exception in a mod's code that the game catches is found this way.
+
+**What counts as an error.** A line the game itself flagged as one: everything that goes through
+`DebugConsole.ThrowError` or `LogError`, which includes caught exceptions and content-loading
+errors. The colour does not decide. A line that is printed in red without that flag (vanilla
+does this for messages like "Failed to trigger event", mods for notices like "Plugin unloaded.")
+is a warning: the report lists it under `log_warnings` and the scenario still passes.
+
+| Key (top level) | Meaning |
+| --- | --- |
+| `"allow_log_errors": true` | Logged errors are reported but do not fail the scenario, during the run and during teardown. |
+| `"ignore_log_errors": ["text", ...]` | Errors and red lines containing one of these texts are ignored. |
+| `"fail_on_log_warnings": true` | Red lines fail the scenario too. |
+
+The two red notices that follow the `enablecheats` console command are never listed.
+
+## teardown
+
+The round is ended after the scenario, and plugin settings changed by the scenario are put back.
+
+Ending a round runs mod code as well. Errors logged while the round ends are reported as
+`teardown_log_errors` and fail the scenario, like errors during the run.
+
+| Key (in `teardown`) | Meaning |
+| --- | --- |
+| `"keep_round": true` | Leaves the round running, to look around with the other tools afterwards. What that round logs when it ends is then outside this report. |
+| `"allow_log_errors": true` | Errors logged while the round ends are reported but do not fail the scenario. |
+
+When the setup of a scenario has to end a round that was left running, the errors logged by
+that are reported as `previous_round_log_errors`. They belong to the earlier round and do not
+fail the scenario that happens to come next.
+
+## The report
+
+```json
+{
+  "name": "expected failure: a wrong assertion",
+  "passed": false,
+  "failure": "assert #1: Condition of {\"id\":7244}: expected eq 100 (±0.5), was 25",
+  "seconds": 6.2,
+  "sim_seconds": 0.1,
+  "steps": [ { "phase": "setup", "step": "round_start", "ok": true } ],
+  "assertions": [ { "index": 1, "passed": false, "description": "...", "expected": "eq 100 (±0.5)", "actual": "25" } ],
+  "assertions_checked": true,
+  "log_errors": [],
+  "log_warnings": [],
+  "teardown_log_errors": [],
+  "logs_cursor": 25,
+  "events_cursor": 1
+}
+```
+
+`logs_cursor` and `events_cursor` can be passed to `logs_tail` and `events_poll` as `since_cursor` to
+read everything that happened during the run.
+
+## Running a scenario from an MCP client
+
+`scenario_run` answers when the scenario is over. An MCP client that gives up on a call after
+about a minute (Claude Code does) never sees that answer for a longer scenario. Use
+`scenario_start` with the same argument, then `scenario_status` with `"wait": 50` until `state`
+is `finished` (the report is in `report`) or `failed` (the scenario could not run at all). While
+it runs, `steps_done` shows how far it is. Only one scenario runs at a time.
+`tools/barotest.sh` has no such limit.
+
+## Examples
+
+- `tests/vanilla_item_condition.json`: spawn an item, set a property, assert.
+- `tests/vanilla_monster_dies.json`: tool calls as steps, a death event.
+- `tests/vanilla_bot_repairs.json`: refs, an order, waiting for an AI to finish a job.
+- `tests/vanilla_refs_in_strings.json`: `${name}` in a console command, a red line that is no error.
+- `tests/vanilla_round_jobs_and_lock.json`: chosen bot jobs, a submarine held in place.
+- `tests/vanilla_batch_set_and_remove.json`: `filter` with `match: "all"`, and the cap.
+- `tests/vanilla_objective_inspection.json`: telling an order from an autonomous objective.
+- `tests/failing_on_purpose.json`: fails by design; used to check that the test loop reports failures.
+- `../CrewExpanded/tests/loaditems_refills_oxygen_tank.json`: a test for a code mod of this repository.

@@ -1,0 +1,67 @@
+using System.Text.Json.Nodes;
+using Barotrauma;
+using BaroRemote.Testing;
+
+namespace BaroRemote.Tools;
+
+public static partial class RoundTools
+{
+    private static readonly string[] CrewJobs = ["captain", "engineer", "mechanic", "securityofficer", "medicaldoctor"];
+
+    /// <summary>
+    /// Starts a singleplayer sandbox round the way the game's own quick start does
+    /// (<c>MainMenuScreen.QuickStart</c>), with a chosen submarine, seed and crew size.
+    /// </summary>
+    private static partial void BeginStart(JsonObject args, IReadOnlyList<JobPrefab> jobs)
+    {
+        if (GameMain.Client != null)
+        {
+            throw new ToolException("This client is connected to a multiplayer server. Rounds are started on the server: run BaroRemote there.");
+        }
+        if (Screen.Selected != GameMain.MainMenuScreen)
+        {
+            throw new ToolException($"round_start needs the main menu, but the game shows \"{Core.GameState.ScreenName}\".");
+        }
+
+        string mode = (Args.Str(args, "mode") ?? "sandbox").ToLowerInvariant();
+        if (mode is not ("sandbox" or "devsandbox"))
+        {
+            throw new ToolException($"Singleplayer round_start supports only the sandbox mode, not \"{mode}\". Use a dedicated server for mission and pvp.");
+        }
+
+        SubmarineInfo sub = FindSubmarine(Args.Str(args, "submarine") ?? "Dugong");
+        string seed = Args.Str(args, "level_seed") is { Length: > 0 } s ? s : ToolBox.RandomSeed(8);
+        float? difficulty = (float?)Args.Num(args, "difficulty");
+        int bots = Math.Clamp(Args.Int(args, "bots", DefaultBots), 1, 16);    // singleplayer needs one character to control
+
+        var session = new GameSession(sub, GameModePreset.DevSandbox, missionPrefabs: null);
+        session.StartRound(seed, difficulty);
+        GameMain.GameScreen.Select();
+
+        for (int i = 0; i < bots; i++)
+        {
+            JobPrefab job = i < jobs.Count ? jobs[i] : JobPrefab.Get(CrewJobs[i % CrewJobs.Length].ToIdentifier());
+            var info = new CharacterInfo(CharacterPrefab.HumanSpeciesName, jobOrJobPrefab: job, variant: Rand.Range(0, job.Variants));
+            session.CrewManager!.AddCharacterInfo(info);
+            info.SetNameBasedOnJob();
+        }
+        session.CrewManager!.InitSinglePlayerRound();
+    }
+
+    // The singleplayer round is loaded synchronously inside BeginStart.
+    private static partial string? StartFailure() => "the round was not running after loading.";
+
+    private static partial void BeginEnd()
+    {
+        long cursor = GameEvents.NextCursor;
+        GameMain.QuitToMainMenu(save: false);
+
+        // Quitting to the menu does not go through GameSession.EndRound, so the hook does not fire.
+        if (GameEvents.Since(cursor).All(e => e.Type != "round_ended"))
+        {
+            GameEvents.Add("round_ended", new JsonObject { ["reason"] = "quit_to_main_menu" });
+        }
+    }
+
+    private static partial bool EndFinished() => Screen.Selected == GameMain.MainMenuScreen;
+}

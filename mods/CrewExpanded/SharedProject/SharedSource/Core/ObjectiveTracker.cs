@@ -1,5 +1,6 @@
 using System.Reflection;
 using Barotrauma;
+using HarmonyLib;
 
 namespace CrewExpanded.Core;
 
@@ -25,10 +26,11 @@ public static class ObjectiveTracker
     /// left alone.
     /// </summary>
     /// <param name="removeOrders">
-    /// Also remove every order with <paramref name="orderIdentifier"/> (the order the mod takes over) from the bots
-    /// and their characters. Only when unloading: at the end of a round the orders must stay, the campaign saves them.
+    /// Also remove every order in <paramref name="orderIdentifiers"/> (the mod's orders, including the one it takes
+    /// over) from the bots and their characters. Only when unloading: at the end of a round the orders must stay, the
+    /// campaign saves them.
     /// </param>
-    public static void RemoveAll(Identifier orderIdentifier, bool removeOrders)
+    public static void RemoveAll(IReadOnlyCollection<Identifier> orderIdentifiers, bool removeOrders)
     {
         foreach (Character character in Character.CharacterList)
         {
@@ -44,16 +46,16 @@ public static class ObjectiveTracker
                 manager.DelayedObjectives.Remove(objective);
             }
             manager.Objectives.RemoveAll(IsOurs);
-            manager.CurrentOrders.RemoveAll(order => IsOurs(order.Objective) || (removeOrders && order.Identifier == orderIdentifier));
+            manager.CurrentOrders.RemoveAll(order => IsOurs(order.Objective) || (removeOrders && orderIdentifiers.Contains(order.Identifier)));
             Resort(manager, character);
         }
 
         if (removeOrders)
         {
-            // Without the mod the "all" option doesn't exist, and vanilla wouldn't rebuild the objective anyway.
+            // Without the mod our orders and the "all" option don't exist, and vanilla wouldn't rebuild the objectives anyway.
             foreach (Character character in Character.CharacterList)
             {
-                character.Info?.CurrentOrders.RemoveAll(order => order.Identifier == orderIdentifier);
+                character.Info?.CurrentOrders.RemoveAll(order => orderIdentifiers.Contains(order.Identifier));
             }
         }
 
@@ -66,12 +68,14 @@ public static class ObjectiveTracker
     /// </summary>
     /// <remarks>
     /// Sorting recalculates the priority of every remaining (vanilla) objective, and some of those throw for a
-    /// character whose round is ending or that has been removed. Such a bot will never act again, so its objectives
-    /// and orders are simply cleared; sorting empty lists recalculates nothing and resets both references.
+    /// character whose round is ending. Such a bot will never act again, so its objectives and orders are simply
+    /// cleared; sorting empty lists recalculates nothing and resets both references. A character that's already removed
+    /// when the cleanup runs isn't sorted at all, see <see cref="Reset"/>.
     /// </remarks>
     private static void Resort(AIObjectiveManager manager, Character character)
     {
-        if (!character.Removed)
+        bool removed = character.Removed || character.IdFreed;
+        if (!removed)
         {
             try
             {
@@ -86,6 +90,7 @@ public static class ObjectiveTracker
 
         manager.Objectives.Clear();
         manager.CurrentOrders.Clear();
+        if (removed && Reset(manager)) { return; }
         try
         {
             manager.SortObjectives();
@@ -94,6 +99,54 @@ public static class ObjectiveTracker
         {
             // Only a vanilla forced order is left to recalculate here; the rest of the cleanup must still run.
             Services.DebugConsole.NewMessage($"[CrewExpanded] Couldn't reset a bot's objectives after cleanup: {e.Message}", Microsoft.Xna.Framework.Color.Orange);
+        }
+    }
+
+    // Reflection, on purpose: vanilla has no public way to clear these two references without a network event (see Reset).
+    private static readonly Action<AIObjectiveManager, AIObjective?>? setCurrentObjective = FindSetter(nameof(AIObjectiveManager.CurrentObjective));
+    private static readonly Action<AIObjectiveManager, AIObjective?>? setCurrentOrder = FindSetter(nameof(AIObjectiveManager.CurrentOrder));
+    private static bool warnedNoSetters;
+
+    /// <summary>
+    /// Resets a removed character's current objective and current order to null without sorting, which is the state
+    /// sorting its emptied lists would leave behind.
+    /// </summary>
+    /// <remarks>
+    /// Sorting can't be used here: whenever the current objective changes, vanilla's
+    /// <c>AIObjectiveManager.GetCurrentObjective</c> sends a network event for the character, and on a server that
+    /// logs "Can't create an entity event ... the entity has been removed". The game offers no public way to clear
+    /// either reference, so both private setters are called directly. That's the only reflection here: two property
+    /// setters of one vanilla type, on managers that got our objectives. If the game renames them, this returns false
+    /// and the caller falls back to sorting (the old behavior: an error in the log, but no leaked reference).
+    /// </remarks>
+    /// <returns>Whether both references were reset.</returns>
+    private static bool Reset(AIObjectiveManager manager)
+    {
+        if (setCurrentObjective == null || setCurrentOrder == null)
+        {
+            if (!warnedNoSetters)
+            {
+                warnedNoSetters = true;
+                Services.DebugConsole.NewMessage("[CrewExpanded] Couldn't find AIObjectiveManager's CurrentObjective/CurrentOrder "
+                    + "setters; resetting removed bots by sorting instead.", Microsoft.Xna.Framework.Color.Orange);
+            }
+            return false;
+        }
+        setCurrentObjective(manager, null);
+        setCurrentOrder(manager, null);
+        return true;
+    }
+
+    private static Action<AIObjectiveManager, AIObjective?>? FindSetter(string property)
+    {
+        try
+        {
+            return AccessTools.PropertySetter(typeof(AIObjectiveManager), property)?.CreateDelegate<Action<AIObjectiveManager, AIObjective?>>();
+        }
+        catch (ArgumentException)
+        {
+            // The setter's signature changed: treated like a missing setter.
+            return null;
         }
     }
 

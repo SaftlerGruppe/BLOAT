@@ -15,4 +15,5 @@ public static class Services
     public static readonly ISettingsService Settings = PluginServiceProvider.GetService<ISettingsService>();
     public static readonly IAIObjectiveRegistrar AIObjectiveRegistrar = PluginServiceProvider.GetService<IAIObjectiveRegistrar>();
     public static readonly ISimpleHookService Hooks = PluginServiceProvider.GetService<ISimpleHookService>();
+    public static readonly IHarmonyProvider HarmonyProvider = PluginServiceProvider.GetService<IHarmonyProvider>();
 }

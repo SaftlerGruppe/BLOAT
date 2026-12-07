@@ -26,8 +26,9 @@ public static class Destinations
     }
 
     /// <summary>
-    /// The nearest plain storage (cabinet, shelf, crate, toolbox) with a free slot that accepts the item, preferring
-    /// containers meant for it, like vanilla's put-away does.
+    /// The nearest plain storage (cabinet, shelf, toolbox, crate) with a free slot that accepts the item, preferring
+    /// containers meant for it, like vanilla's put-away does (<see cref="StorageRank"/>). Crates only when nothing
+    /// else has room.
     /// </summary>
     public static ContainerSlot? FindStorage(Item item, Character character, IReadOnlyCollection<Item>? exclude = null)
     {
@@ -41,15 +42,44 @@ public static class Destinations
             if (!candidate.HasAccess(character) || !ItemQueries.IsInUsableSub(candidate, character)) { return 0; }
 
             ItemContainer container = candidate.GetComponent<ItemContainer>()!;
-            // Respects what players have restricted the container to.
-            if (!container.ShouldBeContained(item, out bool restrictionsDefined)) { return 0; }
-            if (restrictionsDefined) { return 4; }
-            if (item.IsContainerPreferred(container, out bool preferencesDefined, out bool isSecondary))
-            {
-                return !preferencesDefined ? 1 : isSecondary ? 2 : 3;
-            }
-            return preferencesDefined ? 0 : 1;
+            int rank = StorageRank(item, container);
+            // Shifted by one so crates stay usable as a last resort; refused and disfavoured containers never are.
+            if (rank > 0) { return rank + 1; }
+            return rank == 0 && IsCrate(candidate) && !IsDisfavoured(item, container) ? 1 : 0;
         });
+    }
+
+    /// <summary>
+    /// How well <paramref name="container"/> suits <paramref name="item"/>, highest first (docs/SORT_STORAGE.md 3.2):
+    /// 4 restricted by a player to items like this one, 3 primary, 2 secondary, 1 plain storage the item states no
+    /// preference for, 0 crates and storage the item has preferences against, -1 restricted to other items.
+    /// </summary>
+    /// <remarks>
+    /// Only about preference: access, room and which sub are the caller's checks. Shared by <see cref="FindStorage"/>
+    /// and Sort Storage, which also ranks the container an item is in now.
+    /// </remarks>
+    public static int StorageRank(Item item, ItemContainer container)
+    {
+        // Respects what players have restricted the container to.
+        if (!container.ShouldBeContained(item, out bool restrictionsDefined)) { return -1; }
+        if (restrictionsDefined) { return 4; }
+        // A crate is for transport, even when it's the item's cargo container: anything in one may move up.
+        if (IsCrate(container.Item)) { return 0; }
+        if (item.IsContainerPreferred(container, out bool preferencesDefined, out bool isSecondary))
+        {
+            return !preferencesDefined ? 1 : isSecondary ? 2 : 3;
+        }
+        return preferencesDefined ? 0 : 1;
+    }
+
+    private static readonly Identifier CrateTag = "crate".ToIdentifier();
+
+    private static bool IsCrate(Item container) => container.HasTag(CrateTag);
+
+    /// <summary>The item names preferred containers, and this isn't one of them.</summary>
+    private static bool IsDisfavoured(Item item, ItemContainer container)
+    {
+        return !item.IsContainerPreferred(container, out bool preferencesDefined, out _) && preferencesDefined;
     }
 
     /// <summary>A refiller or charger if there is one with room, else storage.</summary>

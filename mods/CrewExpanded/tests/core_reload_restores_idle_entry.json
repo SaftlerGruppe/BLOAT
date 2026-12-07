@@ -1,0 +1,26 @@
+{
+  "name": "CrewExpanded core: after a plugin reload, idle restocking works again",
+  "ignore_log_errors": ["Plugin unloaded."],
+  "description": "Reloading the package runs Dispose (AutonomousObjectives.RemoveAll, ObjectiveTracker) and Init/OnContentLoaded (the per-job, per-order entries are added again). In the next round an idle bot must restock on its own, as in restock_idle_refills_oxygen_tank.json. The plugin's red 'Plugin unloaded.' console line counts as an error for BaroRemote and is ignored.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 1, "difficulty": 0 }
+  },
+  "steps": [
+    { "call": "round_end", "args": {} },
+    { "call": "mods_reload", "args": { "package": "CrewExpanded" } },
+    { "call": "round_start", "args": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 1, "difficulty": 0 } },
+    { "comment": "Ids from before the reload are stale: look everything up again.",
+      "call": "world_list", "args": { "kind": "character", "team": "Team1" }, "ref": "bot" },
+    { "call": "world_list", "args": { "kind": "item", "prefab": "mediumsteelcabinet" }, "ref": "cabinet" },
+    { "call": "world_list", "args": { "kind": "item", "prefab": "oxygentankshelf2" }, "ref": "shelf" },
+    { "call": "world_list", "args": { "kind": "item", "prefab": "oxygentank", "container": "$shelf" }, "ref": "full" },
+    { "call": "world_remove", "args": { "id": "$full" } },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "oxygentank", "inventory": "$cabinet", "condition": 0 }, "ref": "tank" },
+    { "wait_until": { "property": "Objective", "of": { "id": "$bot" }, "op": "contains", "value": "loaditems" }, "timeout": 120 },
+    { "wait_until": { "property": "Container", "of": { "id": "$tank" }, "value": "$shelf" }, "timeout": 300 }
+  ],
+  "assert": [
+    { "property": "Order", "of": { "id": "$bot" }, "op": "ne", "value": "loaditems" }
+  ]
+}
