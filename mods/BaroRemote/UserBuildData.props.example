@@ -1,0 +1,9 @@
+<Project>
+  <PropertyGroup>
+    <!--
+      Where local test builds are deployed. Point this at your Barotrauma LocalMods folder.
+      The default builds into LocalMods/ next to this file (ignored by Git).
+    -->
+    <ModDeployDir>$(MSBuildThisFileDirectory)LocalMods</ModDeployDir>
+  </PropertyGroup>
+</Project>

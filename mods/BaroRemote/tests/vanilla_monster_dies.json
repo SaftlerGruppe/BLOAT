@@ -1,0 +1,19 @@
+{
+  "name": "vanilla: a killed monster produces a death event",
+  "description": "Spawns a crawler inside the submarine, kills it with a console command and waits for the character_died event.",
+  "setup": {
+    "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 0, "difficulty": 0 }
+  },
+  "steps": [
+    { "call": "world_list", "args": { "kind": "hull", "name": "Command" }, "comment": "only to show a read-only call as a step" },
+    { "call": "world_spawn", "args": { "kind": "character", "prefab": "crawler" }, "ref": "crawler" },
+    { "tick": 1 },
+    { "call": "console_exec", "args": { "command": "enablecheats" } },
+    { "call": "console_exec", "args": { "command": "killmonsters" } },
+    { "wait_until": { "event": "character_died", "where": { "id": "$crawler" } }, "timeout": 10 }
+  ],
+  "assert": [
+    { "property": "IsDead", "of": { "id": "$crawler" }, "value": true },
+    { "exists": { "kind": "character", "prefab": "crawler", "alive": true }, "count": 0 }
+  ]
+}

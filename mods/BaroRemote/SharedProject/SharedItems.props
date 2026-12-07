@@ -1,0 +1,69 @@
+﻿<Project>
+  <PropertyGroup>
+    <!--
+      Pinned so builds are reproducible and compile against a known game API.
+      The package version is not the game version: check the "Detected Barotrauma version"
+      build message against filelist.xml's gameversion when bumping this.
+    -->
+    <BarotraumaReferenceVersion>1.15.36.1</BarotraumaReferenceVersion>
+
+    <!--
+      BuildData.props' RepositoryURL is also MSBuild's RepositoryUrl (names ignore case),
+      so the SDK would add a second RepositoryUrl metadata attribute. The ReadGameVersion
+      target below already adds it.
+    -->
+    <GenerateRepositoryUrlAttribute>false</GenerateRepositoryUrlAttribute>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(UsePublicizedAssemblies)' != 'true'">
+    <PackageReference Include="Barotrauma.ReferenceAssemblies.Vanilla" GeneratePathProperty="true" Version="$(BarotraumaReferenceVersion)" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(UsePublicizedAssemblies)' == 'true'">
+    <PackageReference Include="Barotrauma.ReferenceAssemblies.Vanilla.Publicized" GeneratePathProperty="true" Version="$(BarotraumaReferenceVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Barotrauma.ReferenceAssemblies.Libraries" Version="$(BarotraumaReferenceVersion)" />
+    <PackageReference Include="HarmonyX" Version="2.16.0" />
+
+    <ProjectReference Include="..\ContentPackageBuilder\ContentPackageBuilder.csproj">
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+    </ProjectReference>
+  </ItemGroup>
+
+  <Import Project="..\References.props" />
+
+  <PropertyGroup>
+    <BarotraumaPackageAssembly Condition="'$(UsePublicizedAssemblies)' != 'true'">$(PkgBarotrauma_ReferenceAssemblies_Vanilla)</BarotraumaPackageAssembly>
+    <BarotraumaPackageAssembly Condition="'$(UsePublicizedAssemblies)' == 'true'">$(PkgBarotrauma_ReferenceAssemblies_Vanilla_Publicized)</BarotraumaPackageAssembly>
+  </PropertyGroup>
+
+  <Target Name="ReadGameVersion" AfterTargets="ResolveReferences"
+    BeforeTargets="GenerateAssemblyInfo">
+    <GetAssemblyIdentity AssemblyFiles="$(BarotraumaPackageAssembly)\assemblies\Windows\Barotrauma.dll">
+      <Output TaskParameter="Assemblies" ItemName="GameAssemblyIdentity" />
+    </GetAssemblyIdentity>
+
+    <PropertyGroup>
+      <GameVersion>@(GameAssemblyIdentity->'%(Version)')</GameVersion>
+    </PropertyGroup>
+
+    <Message Importance="High" Text="Detected Barotrauma version: $(GameVersion)" />
+
+    <ItemGroup Label="BarotraumaMetadata">
+      <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+        <_Parameter1>RepositoryUrl</_Parameter1>
+        <_Parameter2>$(RepositoryURL)</_Parameter2>
+      </AssemblyAttribute>
+      <!--
+        The game's PluginLoader reads this and refuses plugins built for a version below
+        its minimum supported version, so stamp the version actually compiled against.
+      -->
+      <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+        <_Parameter1>GameVersion</_Parameter1>
+        <_Parameter2>$(GameVersion)</_Parameter2>
+      </AssemblyAttribute>
+    </ItemGroup>
+  </Target>
+</Project>
