@@ -18,6 +18,7 @@ public partial class Plugin : IBarotraumaPlugin
 
     private static void OnPreUpdate(float deltaTime)
     {
+        TimeScale.BeforeUpdate();
         ModTools.RunDeferred();
 #if SERVER
         RoundTools.KeepEmptyRoundAlive();
@@ -85,6 +86,7 @@ public partial class Plugin : IBarotraumaPlugin
 
         Services.Hooks.DeregisterHook(onPreUpdate);
         DisposeProjectSpecific();
+        TimeScale.Set(1);
         RoundTools.ReleaseSubLock();
         ModSettingsTools.Restore(0);
         GameEvents.Stop();

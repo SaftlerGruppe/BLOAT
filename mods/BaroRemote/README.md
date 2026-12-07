@@ -8,21 +8,23 @@ changed, built, started and tested without a human clicking through menus.
 > Built exclusively with Barotrauma's official C# Plugin API (`IBarotraumaPlugin`). **No LuaCs
 > required.** Nothing but the mod is installed: the plugin itself is the server.
 
-**Status:** version 0.2.0. Tested on a Linux dedicated server (game 1.15.34.1). The client build
-compiles but has not been run. Not on the Steam Workshop. Version 0.2.0 closes the gaps found
-while writing the first real scenario suite (CrewExpanded); see [What changed in 0.2.0](#what-changed-in-020).
+**Status:** version 0.3.0. Tested on a Linux dedicated server (game 1.15.34.1). The client build
+compiles but has not been run. Not on the Steam Workshop. Version 0.3.0 adds a time scale, so
+scenarios run faster than real time; see [What changed in 0.3.0](#what-changed-in-030).
+Version 0.2.0 closed the gaps found while writing the first real scenario suite (CrewExpanded);
+see [What changed in 0.2.0](#what-changed-in-020).
 
 **This mod is for development machines.** It gives whoever can reach its port on your computer
 control over the running game. It listens on localhost only; see [Safety](#safety).
 
 ## What it does
 
-- Hosts `http://127.0.0.1:15702/mcp` while the mod is enabled. 22 tools:
+- Hosts `http://127.0.0.1:15702/mcp` while the mod is enabled. 23 tools:
 
   | Area | Tools |
   | --- | --- |
   | State and world | `game_state`, `world_list`, `world_get`, `world_set`, `world_spawn`, `world_remove`, `character_order`, `console_exec` |
-  | Rounds and time | `round_start`, `round_end`, `game_tick`, `wait_until` |
+  | Rounds and time | `round_start`, `round_end`, `game_tick`, `wait_until`, `game_time_scale` |
   | Observation | `events_poll`, `logs_tail` |
   | Mods | `mods_list`, `mods_set_enabled`, `mods_reload`, `mods_settings_get`, `mods_settings_set` |
   | Tests | `scenario_run`, `scenario_start`, `scenario_status` |
@@ -129,6 +131,17 @@ about 7 s until the server is ready, 16 s for a whole run with one short scenari
 
 A dedicated server loads code mods without the approval prompt, so no click is needed.
 
+### Faster than real time
+
+```bash
+tools/barotest.sh --time-scale 8 --mod CrewExpanded ../CrewExpanded/tests/*.json
+```
+
+runs every scenario at eight simulated seconds per real second (1 to 16). A scenario can ask for
+its own scale with `"time_scale"`, and an agent sets it with the `game_time_scale` tool. Each game
+update still simulates 1/60 s, there are only more of them per second. What it does not speed up
+is listed under [Things to know](#things-to-know).
+
 ### What the script changes, and puts back
 
 - `config_player.xml` (the enabled mods) and `serversettings.xml` in the game folder are backed
@@ -233,11 +246,33 @@ server it has no effect, because the server never asks.
   the reply says the change is server-side only.
 - **Empty server:** a round on a server without players would end after two minutes. BaroRemote
   keeps rounds it started alive.
+- **Time scale:** `game_time_scale`, `"time_scale"` in a scenario or `barotest.sh --time-scale`
+  make the game run 1 to 16 times as many updates per real second. All times you pass stay
+  simulated seconds. `game_state` shows `time_scale` and `sim_speed` (the speed reached: a busy
+  round on a slow machine stays below the scale). Caveats:
+  - Timers that read the wall clock do not speed up: the server's respawn, shuttle and vote
+    countdowns, and mod timers built on `DateTime` or `Stopwatch`.
+  - Work a mod does on another thread takes the same real time, so more simulated time passes
+    before it is done. The vanilla simulation runs on the main thread and is not affected.
+  - The run is not the same run, only faster: a scenario close to its timeout at 1x can
+    fail at 8x, and the other way round.
+  - The scale goes back to 1 when a player connects (not tested with a real client) and when
+    the plugin unloads. When a scenario ends, the scale from before the scenario is put back.
 - **Client:** the simulation stops while the console is open, in the pause menu, or when the
   window is not focused (`pauseonfocuslost`). The time tools report that instead of hanging.
 - Mod changes made through the tools last until the game exits. They are not written to the
   game's config.
 - There is no screenshot tool.
+
+## What changed in 0.3.0
+
+- Time scale: the new tool `game_time_scale`, the scenario key `time_scale` and
+  `barotest.sh --time-scale N` run the simulation 1 to 16 times faster than real time.
+- `game_state` shows `time_scale` and `sim_speed`; a scenario report shows `time_scale` and, for
+  the steps, `sim_speed`.
+- Measured on a dedicated server without clients: scenarios with 47 to 94 simulated seconds took
+  50 to 100 s at 1x and 10 to 17 s at 8x. Loading a round takes as long as before.
+- `tests/vanilla_bot_repairs.json` asks for its bot jobs instead of hoping for a mechanic.
 
 ## What changed in 0.2.0
 

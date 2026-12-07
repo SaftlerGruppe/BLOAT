@@ -40,6 +40,47 @@ the plugin itself reads no files.
 }
 ```
 
+## Top-level keys
+
+| Key | Meaning |
+| --- | --- |
+| `name`, `description` | For the report and for humans. |
+| `time_scale` | A whole number from 1 to 16: how many simulated seconds pass per real second while the scenario runs. Default: the scale that is set when the scenario starts (1 unless `game_time_scale` or `barotest.sh --time-scale` changed it). See [Time scale](#time-scale). |
+| `setup`, `steps`, `assert`, `teardown` | Described below. |
+| `allow_log_errors`, `ignore_log_errors`, `fail_on_log_warnings` | See [Errors in the log](#errors-in-the-log). |
+
+## Time scale
+
+All times in a scenario (`tick`, `timeout`, the properties of the game) are simulated seconds. With
+`"time_scale": 8` the game runs eight of its updates in the time of one, so the same scenario
+needs about an eighth of the waiting time. Each update still simulates 1/60 s: physics, AI and
+status effects compute exactly what they compute at 1x. Loading a round takes as long as before.
+
+```bash
+tools/barotest.sh --time-scale 8 tests/vanilla_*.json     # for every scenario that does not set its own
+```
+
+- The scale ends with the scenario: the value from before is put back, also when the scenario
+  fails or is abandoned.
+- A step can change it on the way (`{ "call": "game_time_scale", "args": { "scale": 1 } }`), for
+  example to slow down for the part under test.
+- The report shows `time_scale` and `sim_speed`, the speed the steps really ran at. A busy round
+  on a slow machine stays below the scale; the scenario is still correct, only slower.
+- **Not the same run, only a faster one.** Two runs of a scenario differ from each other at 1x
+  too, and a time scale is one more difference. A scenario that passes at 1x and fails at 8x was usually close to its timeout or depends on
+  something below.
+- **What does not speed up:** anything that reads the wall clock. In the game that is the
+  server's respawn and shuttle countdowns, votes and the network update interval (they use
+  `DateTime.Now`). In mods it is every timer built on `DateTime` or `Stopwatch`; a mod
+  timer built on `Timing.TotalTime` or on `deltaTime` speeds up with the game. Give a scenario
+  that waits for such a timer `"time_scale": 1`.
+- **Work on other threads** finishes after more simulated time than at 1x, because it takes the
+  same real time. The simulation itself (AI, pathfinding, physics) runs on the main thread and is
+  not affected; mod loading, Workshop and network transfers are, and so is a mod's own
+  background task.
+- The scale falls back to 1 when a player connects, and cannot be set while players are
+  connected (it is a mutating tool).
+
 ## setup
 
 Runs in this order. The first failure stops the scenario; the assertions are then not checked.
@@ -91,7 +132,7 @@ Each step is one of:
 | Step | Meaning |
 | --- | --- |
 | `{ "call": TOOL, "args": {...} }` | Calls any BaroRemote tool except the scenario tools. A failed call fails the scenario. With `"expect_error": true` it is the other way round. With `"ref": "name"` the entity the call returned (the spawned one, or the first of a list) is stored under that name. |
-| `{ "tick": SECONDS }` | Lets simulated time pass. |
+| `{ "tick": SECONDS }` | Lets simulated time pass (at most 600 s). |
 | `{ "wait_until": CONDITION, "timeout": SECONDS }` | Waits until the condition holds. Default timeout 30 s, at most 600 s. Not met in time: the scenario fails with the expected and the last actual value. |
 
 Any other key (`comment`, for example) is ignored. One scenario may run for at most 14 minutes.
@@ -181,6 +222,7 @@ fail the scenario that happens to come next.
   "failure": "assert #1: Condition of {\"id\":7244}: expected eq 100 (±0.5), was 25",
   "seconds": 6.2,
   "sim_seconds": 0.1,
+  "time_scale": 1,
   "steps": [ { "phase": "setup", "step": "round_start", "ok": true } ],
   "assertions": [ { "index": 1, "passed": false, "description": "...", "expected": "eq 100 (±0.5)", "actual": "25" } ],
   "assertions_checked": true,
@@ -191,6 +233,10 @@ fail the scenario that happens to come next.
   "events_cursor": 1
 }
 ```
+
+`seconds` is real time and includes loading the round; `sim_seconds` is simulated time. When the
+steps took at least a second, `sim_speed` is the simulated seconds per real second they ran at:
+about the `time_scale`, less if the machine could not keep up.
 
 `logs_cursor` and `events_cursor` can be passed to `logs_tail` and `events_poll` as `since_cursor` to
 read everything that happened during the run.
@@ -213,5 +259,6 @@ it runs, `steps_done` shows how far it is. Only one scenario runs at a time.
 - `tests/vanilla_round_jobs_and_lock.json`: chosen bot jobs, a submarine held in place.
 - `tests/vanilla_batch_set_and_remove.json`: `filter` with `match: "all"`, and the cap.
 - `tests/vanilla_objective_inspection.json`: telling an order from an autonomous objective.
+- `tests/vanilla_time_scale.json`: a time scale for the whole scenario, changed by a step.
 - `tests/failing_on_purpose.json`: fails by design; used to check that the test loop reports failures.
 - `../CrewExpanded/tests/loaditems_refills_oxygen_tank.json`: a test for a code mod of this repository.

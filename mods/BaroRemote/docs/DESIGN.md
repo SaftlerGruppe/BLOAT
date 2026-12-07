@@ -58,7 +58,7 @@ process, started by `tools/barotest.sh`.
 ### 4. Does the simulation tick?
 
 - **Server:** the pre-update hook runs at 60 Hz all the time, in the lobby too. Simulated time
-  is real time.
+  is real time, unless a time scale is set (finding 10).
 - A round on a server without clients ends itself after 120 s, because "the whole crew is down"
   is true for an empty crew. While a round started by BaroRemote has no clients, BaroRemote keeps
   the server's end-of-round timer from running out. Verified: round still alive after 141 s.
@@ -140,6 +140,61 @@ Decisions:
   nobody waiting on it and `scenario_status` reads its progress and outcome, optionally waiting
   up to 50 s. The `instructions` and the tool descriptions tell agents to keep a call under 50 s.
 
+### 10. Running faster than real time
+
+Read in `BarotraumaServer/ServerSource/GameMain.cs` (`Run`) and
+`BarotraumaClient/ClientSource/GameMain.cs` (`Update`):
+
+- Both loops add the real time of a frame to `Timing.Accumulator`, cut it down to one step if it
+  is above `Timing.AccumulatorMax` (0.25 s), and then run one fixed update of `Timing.Step`
+  (1/60 s) per step in the accumulator. The plugin pre-update hook runs inside that inner loop,
+  once per fixed update.
+- **Decision:** `TimeScale` adds time to the accumulator from the pre-update hook, so the game's
+  own loop runs more of its own updates. `Timing.Step` is a constant and stays what it is, so no
+  system sees a longer step. No Harmony patch is needed.
+- **The obvious version hangs the game.** Adding `(scale - 1) * Step` in every hook call also adds
+  it in the updates that were added, and each update takes only one step out: from scale 2 on the
+  inner loop never ends. So only an update the game paid for with real time adds `scale - 1` more,
+  and a counter lets those pass without adding again.
+- **The 0.25 s cut does not drop added updates.** It is checked once per frame, before the inner
+  loop, when the accumulator holds less than one step plus the real time of the last frame. It
+  does limit the speed: when `scale` updates take longer than a frame should, frames grow until
+  the cut drops real time, and the game runs as fast as the machine allows. That is why the
+  report has `sim_speed` next to `time_scale`.
+- **The server's "Running slowly" warning** compares updates per real second with 60 x 0.98.
+  Added updates count, so a time scale raises that number and does not trigger the warning. It
+  would be a warning (yellow), not an error, and would not fail a scenario.
+- **Once per frame, not per update:** `CrossThread.ProcessTasks` and the server's command line.
+  At scale N they run N times less often per simulated second.
+- **Wall-clock timers do not scale:** `RespawnManager` (respawn, shuttle return and despawn
+  times), `Voting`, the server's network update interval and master-server refresh in
+  `GameServer.Update` use `DateTime.Now`. The simulation uses `deltaTime` and `Timing.TotalTime`,
+  which do scale.
+- **Threads:** the simulation is single-threaded. `PathFinder` has no thread or task; the physics
+  thread in `GameScreen` is behind `RUN_PHYSICS_IN_SEPARATE_THREAD`, which is commented out.
+  `TaskPool` is used for content packages, Workshop, mod transfer and the Lidgren peer, not for
+  the round. So background work that falls behind the simulation is a concern for mods, not for
+  vanilla rounds.
+- **Real time on purpose:** the stall check of `game_tick`/`wait_until` (5 s without a simulated
+  second passing), the 14 minute limit of a scenario, the `wait` of `scenario_status` and the
+  timeouts of `round_start`/`round_end`. They ask whether the process is alive or how long a
+  client waits, not how far the round is.
+- **Players:** the scale is a mutating tool, and it falls back to 1 on the first update after a
+  player connects (on a client: when it is in multiplayer), unless the host allowed mutations
+  with players.
+- **Client (read in source, not run):** the loop has the same shape, with the hook inside the
+  inner loop and the cut before it, so the same code should work. Each added update also runs
+  input, GUI and sound updates, and `GameMain.ResetFrameTime` sets the accumulator to 0 after
+  loading, which only drops added updates.
+- **Measured** (Linux dedicated server, no clients, Dugong, one to three bots): at scale 8 the
+  steps of a scenario ran at 7.7 to 8.0 simulated seconds per real second. A scenario with 60 s
+  at scale 8 and 30 s at scale 16 ran its steps at 9.5x (computed: 9.6x).
+  Three CrewExpanded scenarios took 99.8, 49.6 and 91.5 s at 1x and 17.4, 9.9 and 13.7 s at 8x,
+  round loading included. Their steps and assertions passed in all six runs; three runs (one at
+  1x, two at 8x) were failed by an error CrewExpanded logged while the round ended, which also
+  happens at 1x. Three runs per speed do not show whether the scale makes it more likely. No "Running slowly" warning in any log. Loading a round (3 to 6 s) is
+  not shortened, so short scenarios gain little.
+
 ## Architecture
 
 ```text
@@ -173,7 +228,7 @@ agent ── HTTP ──> HttpListener (127.0.0.1) ──> McpHandler ──> jo
   that advance one step per game update. Debug builds assert that tool code runs on the main
   thread.
 - **Lifecycle:** the listener starts in `Init()` and stops in `Dispose()`, which also removes
-  the hook and the Harmony patch and fails pending jobs.
+  the hook and the Harmony patch, sets the time scale back to 1 and fails pending jobs.
 - **Access to game internals:** the mod builds against the game's publicized reference
   assemblies and declares `IgnoresAccessChecksTo`, the method the official plugin documentation
   describes. One Harmony patch (postfix on `Character.Kill`) provides death events, for which
@@ -201,5 +256,6 @@ agent ── HTTP ──> HttpListener (127.0.0.1) ──> McpHandler ──> jo
 - **Client target:** compiles for all platforms, never run. Everything client-specific in this
   note is from reading the source.
 - **Real players:** the guard for mutating tools was not tested with a connected client, and
-  neither was the sync of `mods_settings_set` to clients.
+  neither was the sync of `mods_settings_set` to clients, nor the time scale falling back to 1
+  when a player connects.
 - Windows and macOS builds compile but were not run.

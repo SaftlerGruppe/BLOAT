@@ -43,6 +43,15 @@ public static class MainThread
     /// <summary>Seconds of simulated game time since the plugin loaded. Stands still while the game is paused.</summary>
     public static double SimTime { get; private set; }
 
+    /// <summary>
+    /// Simulated seconds that passed per real second, measured over the last second or so.
+    /// About 1 at the game's own pace, about the time scale when one is set, 0 while paused.
+    /// </summary>
+    public static double SimSpeed { get; private set; } = 1;
+
+    private static long speedWindowStart;
+    private static double speedWindowSimTime;
+
     /// <summary>Number of game updates seen since the plugin loaded.</summary>
     public static long UpdateCount { get; private set; }
 
@@ -80,6 +89,18 @@ public static class MainThread
     {
         UpdateCount++;
         if (!GameState.IsPaused) { SimTime += deltaTime; }
+
+        if (speedWindowStart == 0)
+        {
+            speedWindowStart = Stopwatch.GetTimestamp();
+            speedWindowSimTime = SimTime;
+        }
+        else if (Stopwatch.GetElapsedTime(speedWindowStart).TotalSeconds is >= 1 and var window)
+        {
+            SimSpeed = (SimTime - speedWindowSimTime) / window;
+            speedWindowStart = Stopwatch.GetTimestamp();
+            speedWindowSimTime = SimTime;
+        }
 
         if (--snapshotCountdown <= 0)
         {
@@ -159,5 +180,6 @@ public static class MainThread
         }
         Running.Clear();
         Interlocked.Exchange(ref lastPumpTimestamp, 0);
+        speedWindowStart = 0;
     }
 }

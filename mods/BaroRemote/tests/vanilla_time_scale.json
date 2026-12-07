@@ -1,0 +1,18 @@
+{
+  "name": "vanilla: a scenario at eight times real time",
+  "description": "Runs 60 simulated seconds at time scale 8, then 30 at 16 set by a step. The report shows the speed that was reached as sim_speed: about 9.5 here, 1 if the time scale did nothing. Also shows that a scale that is not a whole number from 1 to 16 is refused. The scale from before the scenario is put back when it ends.",
+  "time_scale": 8,
+  "setup": {
+    "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 2, "lock_sub": true, "difficulty": 0 }
+  },
+  "steps": [
+    { "tick": 60 },
+    { "call": "game_time_scale", "args": { "scale": 99 }, "expect_error": true },
+    { "call": "game_time_scale", "args": { "scale": 2.5 }, "expect_error": true },
+    { "call": "game_time_scale", "args": { "scale": 16 } },
+    { "tick": 30 }
+  ],
+  "assert": [
+    { "exists": { "kind": "character", "team": "Team1" }, "min": 2 }
+  ]
+}
