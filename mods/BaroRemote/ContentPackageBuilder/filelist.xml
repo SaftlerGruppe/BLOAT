@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<ContentPackage name="%ModName%" modversion="0.3.0" gameversion="1.15.34.1" corepackage="false">
+<ContentPackage name="%ModName%" modversion="0.4.0" gameversion="1.15.34.1" corepackage="false">
   <PluginInfo file="%ModDir%/PluginInfo.xml" />
 </ContentPackage>
