@@ -146,6 +146,7 @@ Cheat commands (enable cheats first) for repeatable tests:
 - `bloat_crewexpanded_storage [item id or identifier] [character id]`: prints where a bot would put an item away, and that container's storage rank.
 - `bloat_crewexpanded_misplaced [character id]`: lists what a Sort Storage bot would move now (its own pockets first), with each item's current and best container and their ranks.
 - `bloat_crewexpanded_sorttrace [on|off]`: prints what Sort Storage bots decide (which item goes where, what they give up on) to the console.
+- `bloat_crewexpanded_hold [item id] [character id]`: puts an item into a character's hands, for scenarios that need a held item (such as the held-weapon rule).
 
 Automated scenarios for [BaroRemote](../BaroRemote/README.md) are in [tests/](tests/README.md).
 
