@@ -209,8 +209,11 @@ the others) and a trace like the mining one (`bloat_crewexpanded_recycletrace`).
   moves what the job held into the order's own list, which is put away before the next job, and stops the job's claims.
   A fabricator left running finishes on its own; its refilled item is then collected by plan step 4.2.1, which takes
   refilled items the option covers out of idle fabricators nobody else uses or claims (other output stays where it is).
+  Known gap: after an interruption, a tank that came from a tool goes to storage, not back into the tool (R7 only holds
+  within one uninterrupted job).
 - **A screen opened mid-job.** The bot waits at the fabricator before it puts anything into the input, not only before
-  the start (4.3), and goes on once the screen is closed.
+  the start (4.3), and goes on once the screen is closed. A fabricator that is *running* something else is still only
+  waited for after loading (a player's leftovers in the input are moved out first, so nothing mixes).
 - **Input capacity.** A recipe fits when the input has a slot per *requirement* (as `Fabricator` checks it), since
   several items of one kind stack; counting single items refused the 6-item flak cannon boxes on a 5-slot input.
 - **"The last X aboard" with two bots.** An ingredient another bot has claimed doesn't count as aboard, so two bots

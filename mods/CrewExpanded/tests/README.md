@@ -82,6 +82,7 @@ tools/barotest.sh --mod CrewExpanded ../CrewExpanded/tests/*.json
 | `recycle_dismiss_mid_job.json` | Recycle 4.3: dismissed while carrying the tank or the ethanol, the bot stores what it holds; the fabricator isn't started |
 | `recycle_interrupted_while_carrying.json` | Recycle 4.3: a Wait order pulls the bot away while it carries the ingredients; afterwards it puts them away and refills the tank |
 | `recycle_interrupted_while_running.json` | Recycle 4.2 step 1: a Wait order pulls the bot away while the fabricator runs; afterwards it collects the refilled tank from the output |
+| `recycle_ammo_flak_box_six_items.json` | Recycle R2: a flak cannon box (five requirements, six items) fits the five-slot input and is refilled |
 | `recycle_waits_for_player_mid_job.json` | Recycle 4.3: someone opens the fabricator mid-job; the bot loads nothing until they close it, then refills the tank |
 
 ## Known failing

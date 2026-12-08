@@ -1,0 +1,208 @@
+{
+  "name": "CrewExpanded Recycle: a flak cannon box (five requirements, six items) is refilled on the five-slot fabricator",
+  "description": "RECYCLE.md R2 and finding 'input capacity'. The directional flak ammo box recipe has five requirements but six items (two jacket bars). The fabricator's input has five slots; vanilla allows a recipe with a slot per requirement, since the two bars stack. The bot with Recycle (Ammo) must refill the empty box. Counting single items (the first version) refused the recipe and the bot said it had no fabricator it could use.",
+  "setup": {
+    "mods": [
+      "CrewExpanded"
+    ],
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Humpback",
+      "level_seed": "baroremote",
+      "bots": 1,
+      "jobs": [
+        "mechanic"
+      ],
+      "difficulty": 0,
+      "lock_sub": true
+    },
+    "refs": {
+      "fabricator": {
+        "kind": "item",
+        "prefab": "fabricator"
+      },
+      "supplies": {
+        "kind": "item",
+        "prefab": "suppliescabinet"
+      }
+    }
+  },
+  "steps": [
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "enablecheats"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "power"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_crewexpanded_recycletrace on"
+      }
+    },
+    {
+      "comment": "One flakcannondirectionalammobox at least, so the removal below always matches (world_remove fails on no match).",
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "flakcannondirectionalammobox",
+        "inventory": "$supplies"
+      }
+    },
+    {
+      "wait_until": {
+        "exists": {
+          "kind": "item",
+          "prefab": "flakcannondirectionalammobox"
+        },
+        "min": 1
+      },
+      "timeout": 5
+    },
+    {
+      "call": "world_remove",
+      "args": {
+        "filter": {
+          "kind": "item",
+          "prefab": "flakcannondirectionalammobox"
+        },
+        "match": "all"
+      }
+    },
+    {
+      "wait_until": {
+        "exists": {
+          "kind": "item",
+          "prefab": "flakcannondirectionalammobox"
+        },
+        "max": 0
+      },
+      "timeout": 5
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "flakcannondirectionalammobox",
+        "inventory": "$supplies",
+        "condition": 0
+      }
+    },
+    {
+      "comment": "Propulsion, tip, core and two jackets (advmunition tags).",
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "phosphorus",
+        "inventory": "$supplies"
+      }
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "steel",
+        "inventory": "$supplies"
+      }
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "steel",
+        "inventory": "$supplies"
+      }
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "copper",
+        "inventory": "$supplies"
+      }
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "copper",
+        "inventory": "$supplies"
+      }
+    },
+    {
+      "call": "character_order",
+      "args": {
+        "character": "$crew1",
+        "action": "order",
+        "order": "bloat_crewexpanded_recycle",
+        "option": "ammo"
+      }
+    },
+    {
+      "wait_until": {
+        "all": [
+          {
+            "exists": {
+              "kind": "item",
+              "prefab": "flakcannondirectionalammobox"
+            },
+            "count": 1
+          },
+          {
+            "property": "ConditionPercentage",
+            "of": {
+              "kind": "item",
+              "prefab": "flakcannondirectionalammobox"
+            },
+            "match": "all",
+            "op": "ge",
+            "value": 99
+          },
+          {
+            "exists": {
+              "kind": "item",
+              "prefab": "flakcannondirectionalammobox",
+              "container": "$fabricator"
+            },
+            "max": 0
+          },
+          {
+            "exists": {
+              "kind": "item",
+              "prefab": "flakcannondirectionalammobox",
+              "container": "$crew1"
+            },
+            "max": 0
+          }
+        ]
+      },
+      "timeout": 400
+    }
+  ],
+  "assert": [
+    {
+      "property": "Container",
+      "of": {
+        "kind": "item",
+        "prefab": "flakcannondirectionalammobox"
+      },
+      "match": "all",
+      "op": "ne",
+      "value": 0
+    },
+    {
+      "property": "IsActive",
+      "component": "Fabricator",
+      "of": {
+        "id": "$fabricator"
+      },
+      "value": false
+    }
+  ]
+}

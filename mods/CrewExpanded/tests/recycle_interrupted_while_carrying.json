@@ -1,6 +1,6 @@
 {
   "name": "CrewExpanded Recycle: pulled away while carrying the ingredients, the bot puts them away and finishes the job later",
-  "description": "Advisor review / RECYCLE.md 4.3. Vanilla resets an order objective each time it is selected again (after a fire, a leak or a higher order). The bot with Recycle (Tool fuel) gets a Wait order as soon as it holds the empty welding fuel tank or the ethanol; once the Wait order is dismissed it must not keep what it held for the dropped job: it puts it away and then refills the tank. Without the fix the items stay in its hands for good (held items are neither takeable nor carried).",
+  "description": "RECYCLE.md 4.3. Vanilla resets an order objective each time it is selected again (after a fire, a leak or a higher order). The bot with Recycle (Tool fuel) gets a Wait order as soon as it holds the empty welding fuel tank or the ethanol; once the Wait order is dismissed it must not keep what it held for the dropped job: it puts it away and then refills the tank. Without the fix the items stay in its hands for good (held items are neither takeable nor carried).",
   "setup": {
     "mods": [
       "CrewExpanded"
