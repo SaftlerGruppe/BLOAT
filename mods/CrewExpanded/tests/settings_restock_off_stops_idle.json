@@ -1,5 +1,5 @@
 {
-  "name": "CrewExpanded settings: switching Restock off stops idle restocking too, switching it on restores it",
+  "name": "CrewExpanded settings: switching Load Items off stops idle restocking too, switching it on restores it",
   "description": "docs/SETTINGS.md, restockenabled. Same setup and steps as restock_setting_autonomous_toggle, but with the order's own switch instead of the idle switch: idle bots never do what the order may not. Fails without the change (the idle gate ignores the order switch).",
   "setup": {
     "mods": [

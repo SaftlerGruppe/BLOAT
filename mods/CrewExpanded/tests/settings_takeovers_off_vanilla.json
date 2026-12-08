@@ -1,5 +1,5 @@
 {
-  "name": "CrewExpanded settings: with Restock, Deconstruct and Loot Bodies switched off, their vanilla orders run vanilla's own objectives",
+  "name": "CrewExpanded settings: with Load Items, Deconstruct items and Cleanup Items switched off, their vanilla orders run vanilla's own objectives",
   "description": "docs/SETTINGS.md. restockenabled, deconstructenabled and lootenabled are off. The bot is given Load Items, Deconstruct Items and Cleanup Items in turn: each must be run by vanilla's class (AIObjectiveLoadItems, AIObjectiveDeconstructItems, AIObjectiveCleanupItems), not the mod's (AIObjectiveRestock, AIObjectiveDeconstruct, AIObjectiveCleanupAndLoot). Switched back on, Cleanup Items is the mod's again, which shows the switch decides. Fails without the switches: the mod always takes the three orders over. Needs BaroRemote 0.5.0 (OrderObjectiveTypes).",
   "setup": {
     "mods": [

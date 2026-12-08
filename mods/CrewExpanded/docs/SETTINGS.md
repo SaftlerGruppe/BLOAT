@@ -1,6 +1,7 @@
 # CrewExpanded settings
 
-The mod's settings, as the game's mod settings menu shows them: one heading per order, each laid out the same way.
+The mod's settings, as the game's mod settings menu shows them: one heading per order, named exactly as the order menu
+names it, each laid out the same way.
 
 1. **Enabled**: the order's on/off switch.
 2. **Idle mode**, for the orders that have one: whether idle bots do the work by themselves, which jobs prefer it, and
@@ -15,7 +16,7 @@ the behaviour the mod had before each setting existed.
 
 ## How the switches work
 
-- **Orders taken over from vanilla** (Load Items, Deconstruct Items, Cleanup Items): switched off, vanilla's own
+- **Orders taken over from vanilla** (Load Items, Deconstruct items, Cleanup Items): switched off, vanilla's own
   objective runs, as if the mod weren't there.
 - **The mod's own orders** (Mine Nearby, Clean Stains, Recycle, Sort Storage): switched off, a bot given the order says
   it is switched off and does nothing. The order stays in the order menu, because the game reads which orders the menu
@@ -28,7 +29,7 @@ the behaviour the mod had before each setting existed.
 
 The identifiers are the keys of the saved settings (`ModData/CrewExpanded/CrewExpandedSettings.xml`) and of the test
 scenarios. Settings that existed before the settings were grouped kept their identifiers (for example
-`autonomousenabled` is still Restock's idle switch), so nobody's saved values are lost. Never rename one.
+`autonomousenabled` is still Load Items' idle switch), so nobody's saved values are lost. Never rename one.
 
 ## All settings
 
@@ -42,7 +43,7 @@ Rules every order of the mod follows.
 | --- | --- | --- | --- | --- |
 | Keep out of crew cabinets | `storagenocrewcabinets` | on |  | On: no order ever puts anything into a crew member's personal cabinet. Off: crew cabinets count as ordinary storage that orders may fill. Sort Storage never takes anything out of them either way. |
 
-### Restock (Load Items)
+### Load Items
 
 Bots on Load Items, or idle bots, refill oxygen tanks, battery cells and ammo, also in stored diving gear and devices.
 
@@ -93,13 +94,13 @@ Bots on Clean Stains, or idle bots, spray ethanol on blood, vomit and other stai
 | Retry delay *(advanced)* | `cleanretrydelay` | 60 s | 10 s to 300 s | How long a stain the bot gave up on is left alone before it tries again. Doubles with every further failure. |
 | Status line interval *(advanced)* | `cleanspeechinterval` | 60 s | 10 s to 300 s | Shortest time before a bot repeats the same status line, e.g. that there is nothing to do. |
 
-### Deconstruct (Deconstruct Items)
+### Deconstruct items
 
 Bots carry several marked items to the deconstructor at once and put what it makes into storage.
 
 | Setting | Identifier | Default | Range | What it does |
 | --- | --- | --- | --- | --- |
-| Enabled | `deconstructenabled` | on |  | Off: the Deconstruct Items order works as in the unmodded game, one item at a time. Applies to orders given after the change. |
+| Enabled | `deconstructenabled` | on |  | Off: the Deconstruct items order works as in the unmodded game, one item at a time. Applies to orders given after the change. |
 | Most items per trip | `deconstructmaxload` | 20 | 1 to 20 | How many marked items a bot brings to a deconstructor at once. The deconstructor's free slots and the bot's free hands and pockets limit it too. 1 works like the unmodded game. |
 | Retry delay *(advanced)* | `deconstructretrydelay` | 30 s | 10 s to 300 s | How long an item the bot gave up on is left alone before it tries again. |
 | Status line interval *(advanced)* | `deconstructspeechinterval` | 30 s | 10 s to 300 s | Shortest time before a bot repeats the same status line, e.g. that there is nothing to do. |
@@ -115,7 +116,7 @@ Bots refill empty ammo boxes, fuel tanks and more at a fabricator, and put tanks
 | Retry delay *(advanced)* | `recycleretrydelay` | 30 s | 10 s to 300 s | How long an item or fabricator the bot gave up on is left alone before it tries again. |
 | Status line interval *(advanced)* | `recyclespeechinterval` | 30 s | 10 s to 300 s | Shortest time before a bot repeats the same status line, e.g. that there is nothing to do. |
 
-### Loot Bodies (Cleanup Items)
+### Cleanup Items
 
 Bots on Cleanup Items, or idle bots, take the items off dead enemies inside the sub and store them. Never at outposts, never stolen goods.
 

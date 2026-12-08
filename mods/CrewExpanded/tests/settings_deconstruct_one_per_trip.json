@@ -1,5 +1,5 @@
 {
-  "name": "CrewExpanded settings: with at most one item per trip, Deconstruct feeds the deconstructor one ore at a time",
+  "name": "CrewExpanded settings: with at most one item per trip, Deconstruct items feeds the deconstructor one ore at a time",
   "description": "docs/SETTINGS.md, deconstructmaxload 1. Same setup as deconstruct_load_one_trip: three marked iron ores. The bot must feed them one per trip, never two or three at once. Fails without the setting: the mod carries all three in one trip.",
   "setup": {
     "mods": [

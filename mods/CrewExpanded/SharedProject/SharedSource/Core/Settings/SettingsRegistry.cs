@@ -6,28 +6,35 @@ using Microsoft.Xna.Framework;
 namespace CrewExpanded.Core.Settings;
 
 /// <summary>A heading on the settings page: one per order, plus one for what every order shares.</summary>
-/// <param name="Key">Text key suffix: <c>bloat_crewexpanded_settinggroup_{Key}</c> is the heading,
-/// <c>..._{Key}_description</c> the line under it.</param>
+/// <remarks>An order's heading is the order's own name from the game's texts (<c>ordername.*</c>), so the settings page
+/// always says exactly what the order menu says, also in other languages. <c>bloat_crewexpanded_settinggroup_{Key}_description</c>
+/// is the line under the heading; the shared group's heading is <c>bloat_crewexpanded_settinggroup_{Key}</c>.</remarks>
 public sealed class SettingGroup
 {
     /// <summary>Not a record: a record's generated <c>Deconstruct</c> method would clash with the Deconstruct heading.</summary>
-    private SettingGroup(string key) { Key = key; }
+    private SettingGroup(string key, string? orderIdentifier = null) { Key = key; OrderIdentifier = orderIdentifier; }
 
     public string Key { get; }
 
+    /// <summary>The order this heading belongs to; null for the shared group.</summary>
+    public string? OrderIdentifier { get; }
+
+    /// <summary>The text tag of the heading.</summary>
+    public string HeadingTag => OrderIdentifier != null ? $"ordername.{OrderIdentifier}" : $"bloat_crewexpanded_settinggroup_{Key}";
+
     public static readonly SettingGroup General = new("general");
-    public static readonly SettingGroup Restock = new("restock");
-    public static readonly SettingGroup Mine = new("mine");
-    public static readonly SettingGroup Clean = new("clean");
-    public static readonly SettingGroup Deconstruct = new("deconstruct");
-    public static readonly SettingGroup Recycle = new("recycle");
-    public static readonly SettingGroup Loot = new("loot");
-    public static readonly SettingGroup Sort = new("sort");
+    public static readonly SettingGroup Restock = new("restock", "loaditems");
+    public static readonly SettingGroup Mine = new("mine", "bloat_crewexpanded_minenearby");
+    public static readonly SettingGroup Clean = new("clean", "bloat_crewexpanded_cleanstains");
+    public static readonly SettingGroup Deconstruct = new("deconstruct", "deconstructitems");
+    public static readonly SettingGroup Recycle = new("recycle", "bloat_crewexpanded_recycle");
+    public static readonly SettingGroup Loot = new("loot", "cleanupitems");
+    public static readonly SettingGroup Sort = new("sort", "bloat_crewexpanded_sortstorage");
 
     /// <summary>The order of the headings on the settings page.</summary>
     public static readonly IReadOnlyList<SettingGroup> All = [General, Restock, Mine, Clean, Deconstruct, Recycle, Loot, Sort];
 
-    public LocalizedString Heading => TextManager.Get($"bloat_crewexpanded_settinggroup_{Key}");
+    public LocalizedString Heading => TextManager.Get(HeadingTag);
     public LocalizedString Description => TextManager.Get($"bloat_crewexpanded_settinggroup_{Key}_description");
 }
 
@@ -149,9 +156,9 @@ public static class SettingsRegistry
         }
         foreach (SettingGroup group in SettingGroup.All)
         {
-            foreach (string key in new[] { group.Key, $"{group.Key}_description" })
+            foreach (string tag in new[] { group.HeadingTag, $"bloat_crewexpanded_settinggroup_{group.Key}_description" })
             {
-                if (!TextManager.ContainsTag($"bloat_crewexpanded_settinggroup_{key}")) { yield return $"bloat_crewexpanded_settinggroup_{key}"; }
+                if (!TextManager.ContainsTag(tag)) { yield return tag; }
             }
         }
     }

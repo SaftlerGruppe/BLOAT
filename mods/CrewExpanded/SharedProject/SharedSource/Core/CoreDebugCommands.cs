@@ -22,7 +22,7 @@ public static class CoreDebugCommands
             + "kind. Without a character, the first bot of the crew is asked. For testing.",
             Storage);
         DebugCommands.Register(SettingsCommand,
-            $"{SettingsCommand}: Lists the mod's settings by heading (identifier, value, advanced or not) and every text "
+            $"{SettingsCommand}: Lists the mod's settings by heading (identifier, advanced or not), each heading's text and every text "
             + "a setting or heading needs that no text file defines. For testing.",
             ListSettings);
     }
@@ -33,6 +33,10 @@ public static class CoreDebugCommands
         {
             reply($"[{group.Key.Key}] " + string.Join(", ", group.Select(static entry =>
                 $"{entry.Setting.Identifier}{(entry.Advanced ? " (advanced)" : "")}")));
+        }
+        foreach (SettingGroup group in SettingGroup.All)
+        {
+            reply($"Heading [{group.Key}]: {group.Heading.Value}");
         }
         var missing = SettingsRegistry.MissingTexts().ToList();
         reply(missing.Count == 0 ? "Setting texts: all present" : $"Setting texts missing: {string.Join(", ", missing)}");

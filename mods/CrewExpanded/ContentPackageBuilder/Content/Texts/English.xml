@@ -51,7 +51,7 @@
   <bloat_crewexpanded_recycle_lastone>That's the last [item] aboard, I'm using it.</bloat_crewexpanded_recycle_lastone>
   <bloat_crewexpanded_recycle_unsupported>I can't work the fabricator: CrewExpanded doesn't support this game version for that.</bloat_crewexpanded_recycle_unsupported>
 
-  <!-- Settings page (docs/SETTINGS.md): one heading per order; labels are short because the heading names the order -->
+  <!-- Settings page (docs/SETTINGS.md): one heading per order, which is the order's own name (ordername.*) as the order menu shows it; labels are short because the heading names the order -->
   <bloat_crewexpanded_settingspage_advanced>Show advanced settings</bloat_crewexpanded_settingspage_advanced>
   <bloat_crewexpanded_settingspage_advanced_tooltip>Timing and distance tuning for every order. The defaults are the tested ones: change them only if bots misbehave on your sub, and use Reset to go back.</bloat_crewexpanded_settingspage_advanced_tooltip>
   <bloat_crewexpanded_settingspage_advancedheading>Advanced</bloat_crewexpanded_settingspage_advancedheading>
@@ -62,8 +62,7 @@
   <bloat_crewexpanded_setting_storagenocrewcabinets>Keep out of crew cabinets</bloat_crewexpanded_setting_storagenocrewcabinets>
   <bloat_crewexpanded_setting_storagenocrewcabinets_tooltip>On: no order ever puts anything into a crew member's personal cabinet. Off: crew cabinets count as ordinary storage that orders may fill. Sort Storage never takes anything out of them either way.</bloat_crewexpanded_setting_storagenocrewcabinets_tooltip>
 
-  <!-- Settings: Restock -->
-  <bloat_crewexpanded_settinggroup_restock>Restock (Load Items)</bloat_crewexpanded_settinggroup_restock>
+  <!-- Settings: Load Items -->
   <bloat_crewexpanded_settinggroup_restock_description>Bots on Load Items, or idle bots, refill oxygen tanks, battery cells and ammo, also in stored diving gear and devices.</bloat_crewexpanded_settinggroup_restock_description>
   <bloat_crewexpanded_setting_restockenabled>Enabled</bloat_crewexpanded_setting_restockenabled>
   <bloat_crewexpanded_setting_restockenabled_tooltip>Off: the Load Items order works as in the unmodded game, and idle bots don't restock. Applies to orders given after the change.</bloat_crewexpanded_setting_restockenabled_tooltip>
@@ -83,7 +82,6 @@
   <bloat_crewexpanded_setting_restocksearchinterval_tooltip>How often a restocking bot looks for new things to restock. Shorter reacts faster but costs more performance with many bots.</bloat_crewexpanded_setting_restocksearchinterval_tooltip>
 
   <!-- Settings: Mine Nearby -->
-  <bloat_crewexpanded_settinggroup_mine>Mine Nearby</bloat_crewexpanded_settinggroup_mine>
   <bloat_crewexpanded_settinggroup_mine_description>Bots put on a diving suit, swim out and collect minerals and plants near the sub, and come back before it gets dangerous.</bloat_crewexpanded_settinggroup_mine_description>
   <bloat_crewexpanded_setting_mineenabled>Enabled</bloat_crewexpanded_setting_mineenabled>
   <bloat_crewexpanded_setting_mineenabled_tooltip>Off: bots given Mine Nearby say it is switched off and do nothing. The order stays in the menu, because the game can't hide an order while it runs. Applies to orders given after the change.</bloat_crewexpanded_setting_mineenabled_tooltip>
@@ -113,7 +111,6 @@
   <bloat_crewexpanded_setting_minespeechinterval_tooltip>Shortest time before a bot repeats the same status line, e.g. that there is nothing to do.</bloat_crewexpanded_setting_minespeechinterval_tooltip>
 
   <!-- Settings: Clean Stains -->
-  <bloat_crewexpanded_settinggroup_clean>Clean Stains</bloat_crewexpanded_settinggroup_clean>
   <bloat_crewexpanded_settinggroup_clean_description>Bots on Clean Stains, or idle bots, spray ethanol on blood, vomit and other stains in the sub.</bloat_crewexpanded_settinggroup_clean_description>
   <bloat_crewexpanded_setting_cleanenabled>Enabled</bloat_crewexpanded_setting_cleanenabled>
   <bloat_crewexpanded_setting_cleanenabled_tooltip>Off: bots given Clean Stains say it is switched off and do nothing. The order stays in the menu, because the game can't hide an order while it runs. Applies to orders given after the change. Idle bots don't clean either.</bloat_crewexpanded_setting_cleanenabled_tooltip>
@@ -134,11 +131,10 @@
   <bloat_crewexpanded_setting_cleanspeechinterval>Status line interval</bloat_crewexpanded_setting_cleanspeechinterval>
   <bloat_crewexpanded_setting_cleanspeechinterval_tooltip>Shortest time before a bot repeats the same status line, e.g. that there is nothing to do.</bloat_crewexpanded_setting_cleanspeechinterval_tooltip>
 
-  <!-- Settings: Deconstruct -->
-  <bloat_crewexpanded_settinggroup_deconstruct>Deconstruct (Deconstruct Items)</bloat_crewexpanded_settinggroup_deconstruct>
+  <!-- Settings: Deconstruct items -->
   <bloat_crewexpanded_settinggroup_deconstruct_description>Bots carry several marked items to the deconstructor at once and put what it makes into storage.</bloat_crewexpanded_settinggroup_deconstruct_description>
   <bloat_crewexpanded_setting_deconstructenabled>Enabled</bloat_crewexpanded_setting_deconstructenabled>
-  <bloat_crewexpanded_setting_deconstructenabled_tooltip>Off: the Deconstruct Items order works as in the unmodded game, one item at a time. Applies to orders given after the change.</bloat_crewexpanded_setting_deconstructenabled_tooltip>
+  <bloat_crewexpanded_setting_deconstructenabled_tooltip>Off: the Deconstruct items order works as in the unmodded game, one item at a time. Applies to orders given after the change.</bloat_crewexpanded_setting_deconstructenabled_tooltip>
   <bloat_crewexpanded_setting_deconstructmaxload>Most items per trip</bloat_crewexpanded_setting_deconstructmaxload>
   <bloat_crewexpanded_setting_deconstructmaxload_tooltip>How many marked items a bot brings to a deconstructor at once. The deconstructor's free slots and the bot's free hands and pockets limit it too. 1 works like the unmodded game.</bloat_crewexpanded_setting_deconstructmaxload_tooltip>
   <bloat_crewexpanded_setting_deconstructretrydelay>Retry delay</bloat_crewexpanded_setting_deconstructretrydelay>
@@ -147,7 +143,6 @@
   <bloat_crewexpanded_setting_deconstructspeechinterval_tooltip>Shortest time before a bot repeats the same status line, e.g. that there is nothing to do.</bloat_crewexpanded_setting_deconstructspeechinterval_tooltip>
 
   <!-- Settings: Recycle -->
-  <bloat_crewexpanded_settinggroup_recycle>Recycle</bloat_crewexpanded_settinggroup_recycle>
   <bloat_crewexpanded_settinggroup_recycle_description>Bots refill empty ammo boxes, fuel tanks and more at a fabricator, and put tanks back into the tools they came from.</bloat_crewexpanded_settinggroup_recycle_description>
   <bloat_crewexpanded_setting_recycleenabled>Enabled</bloat_crewexpanded_setting_recycleenabled>
   <bloat_crewexpanded_setting_recycleenabled_tooltip>Off: bots given Recycle say it is switched off and do nothing. The order stays in the menu, because the game can't hide an order while it runs. Applies to orders given after the change.</bloat_crewexpanded_setting_recycleenabled_tooltip>
@@ -158,8 +153,7 @@
   <bloat_crewexpanded_setting_recyclespeechinterval>Status line interval</bloat_crewexpanded_setting_recyclespeechinterval>
   <bloat_crewexpanded_setting_recyclespeechinterval_tooltip>Shortest time before a bot repeats the same status line, e.g. that there is nothing to do.</bloat_crewexpanded_setting_recyclespeechinterval_tooltip>
 
-  <!-- Settings: Loot Bodies -->
-  <bloat_crewexpanded_settinggroup_loot>Loot Bodies (Cleanup Items)</bloat_crewexpanded_settinggroup_loot>
+  <!-- Settings: Cleanup Items -->
   <bloat_crewexpanded_settinggroup_loot_description>Bots on Cleanup Items, or idle bots, take the items off dead enemies inside the sub and store them. Never at outposts, never stolen goods.</bloat_crewexpanded_settinggroup_loot_description>
   <bloat_crewexpanded_setting_lootenabled>Enabled</bloat_crewexpanded_setting_lootenabled>
   <bloat_crewexpanded_setting_lootenabled_tooltip>Off: the Cleanup Items order works as in the unmodded game, without looting, and idle bots don't loot. Applies to orders given after the change.</bloat_crewexpanded_setting_lootenabled_tooltip>
@@ -179,7 +173,6 @@
   <bloat_crewexpanded_setting_lootretrydelay_tooltip>How long an item the bot gave up on is left alone before it tries again.</bloat_crewexpanded_setting_lootretrydelay_tooltip>
 
   <!-- Settings: Sort Storage -->
-  <bloat_crewexpanded_settinggroup_sort>Sort Storage</bloat_crewexpanded_settinggroup_sort>
   <bloat_crewexpanded_settinggroup_sort_description>Bots move stored items into the containers they belong in, unpack crates in racks and empty their own pockets.</bloat_crewexpanded_settinggroup_sort_description>
   <bloat_crewexpanded_setting_sortenabled>Enabled</bloat_crewexpanded_setting_sortenabled>
   <bloat_crewexpanded_setting_sortenabled_tooltip>Off: bots given Sort Storage say it is switched off and do nothing. The order stays in the menu, because the game can't hide an order while it runs. Applies to orders given after the change.</bloat_crewexpanded_setting_sortenabled_tooltip>

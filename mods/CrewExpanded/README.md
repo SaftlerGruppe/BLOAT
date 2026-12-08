@@ -45,7 +45,7 @@ A new order in the crew order menu, under Maintenance: **Clean Stains**. Ordered
 
 Idle bots clean on their own too, at a lower priority than idle restocking (see below), with their own settings. They stay silent, and they leave a reserve of ethanol in the sub for medicine and fuel (*Ethanol reserve for idle cleaning*). The order ignores the reserve.
 
-### Deconstruct, overhauled
+### Deconstruct items, overhauled
 
 Vanilla's **Deconstruct** order (the same button), taken over like Load Items. Ordered bots still put the items marked for deconstruction into a deconstructor, and now they also **carry the output into storage** in the sub, so nothing piles up in the output slots and nothing spills onto the floor.
 
@@ -98,12 +98,12 @@ values apply; clients need the *Manage round* permission to change them.
 | Heading | What you can set |
 | --- | --- |
 | All orders | Keep bots out of crew cabinets |
-| Restock (Load Items) | Enabled (off: vanilla's Load Items); idle mode; refill threshold; stored diving gear; devices and tools |
+| Load Items | Enabled (off: vanilla's Load Items); idle mode; refill threshold; stored diving gear; devices and tools |
 | Mine Nearby | Enabled; search range; turn back at oxygen; longest trip; minimum health; minimum cutter fuel; leave only below sub speed |
 | Clean Stains | Enabled; idle mode; ethanol reserve for idle cleaning; skip rooms flooded above |
-| Deconstruct (Deconstruct Items) | Enabled (off: vanilla's one item at a time); most items per trip |
+| Deconstruct items | Enabled (off: vanilla's one item at a time); most items per trip |
 | Recycle | Enabled; use the last ingredient aboard |
-| Loot Bodies (Cleanup Items) | Enabled (off: vanilla's Cleanup Items); idle mode; loot human enemies; loot monsters; wear suits and bags to carry them |
+| Cleanup Items | Enabled (off: vanilla's Cleanup Items); idle mode; loot human enemies; loot monsters; wear suits and bags to carry them |
 | Sort Storage | Enabled; empty own pockets first; unpack crates in racks; keep a carried weapon |
 
 Every setting with its default, range and tooltip, and how the switches behave: [docs/SETTINGS.md](docs/SETTINGS.md).
