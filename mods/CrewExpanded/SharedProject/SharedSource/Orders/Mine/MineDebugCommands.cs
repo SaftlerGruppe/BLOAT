@@ -16,12 +16,18 @@ public static class MineDebugCommands
     private const string ResourcesCommand = "bloat_crewexpanded_resources";
     private const string SpawnCommand = "bloat_crewexpanded_spawnresources";
     private const string TraceCommand = "bloat_crewexpanded_minetrace";
+    private const string FullPhysicsCommand = "bloat_crewexpanded_fullphysics";
 
     private static readonly string[] OptionNames = ["all", "minerals", "plants"];
     private static readonly string[] KindNames = ["minerals", "plants"];
     private static readonly string[] CountExamples = ["1", "3", "6"];
 
     private const int MaxSpawnCount = 10;
+    /// <summary>
+    /// Level generation moves each resource by up to half its <c>RandomOffsetFromWall</c> either way (Level.cs, around
+    /// line 3681; 80 for most minerals, so up to 40 px deeper into the wall). The spawn command allows that much.
+    /// </summary>
+    private const float MaxWallOffset = 50.0f;
     private const int ListedResources = 10;
 
     public static void Register()
@@ -32,16 +38,28 @@ public static class MineDebugCommands
             ListResources, getValidArgs: static () => [OptionNames]);
 
         DebugCommands.Register(SpawnCommand,
-            $"{SpawnCommand} [minerals|plants] [count]: Attaches up to {MaxSpawnCount} minerals or plants (default 3) to "
+            $"{SpawnCommand} [minerals|plants] [count] [offset]: Attaches up to {MaxSpawnCount} minerals or plants (default 3) to "
             + "the level wall nearest to your submarine, within the mining range. Singleplayer or a server without players. For testing the "
-            + "Mine Nearby order without depending on the level.",
-            SpawnResources, getValidArgs: static () => [KindNames, CountExamples]);
+            + $"Mine Nearby order without depending on the level. offset (pixels, -{MaxWallOffset:0} to {MaxWallOffset:0}, default 0) "
+            + "moves them out of (positive) or into (negative) the wall, as level generation's random offset does.",
+            SpawnResources, getValidArgs: static () => [KindNames, CountExamples, ["0", "-40"]]);
 
         DebugCommands.Register(TraceCommand,
             $"{TraceCommand} [on|off]: Prints what bots with the Mine Nearby order decide (trip states, approach phases, "
             + "picks, why they give up or turn back) to the console. Without an argument it switches the trace on or off. "
             + "In multiplayer the trace goes to the server console.",
             ToggleTrace, getValidArgs: static () => [["on", "off"]]);
+        DebugCommands.Register(FullPhysicsCommand,
+            $"{FullPhysicsCommand} [on|off]: Keeps every bot out of simple physics, as if a player were next to it. Without an "
+            + "argument it switches on or off. For testing on a server without players, where every bot is otherwise in simple "
+            + "physics away from the Mine Nearby cut.",
+            ToggleFullPhysics, getValidArgs: static () => [["on", "off"]]);
+    }
+
+    private static void ToggleFullPhysics(string[] args, Action<string> reply)
+    {
+        FullPhysics.HoldAllBots = args.Length > 0 ? args[0].Equals("on", StringComparison.OrdinalIgnoreCase) : !FullPhysics.HoldAllBots;
+        reply($"Full physics for every bot {(FullPhysics.HoldAllBots ? "on" : "off")}.");
     }
 
     private static void ToggleTrace(string[] args, Action<string> reply)
@@ -112,6 +130,13 @@ public static class MineDebugCommands
             reply($"\"{args[1]}\" is not a count from 1 to {MaxSpawnCount}.");
             return;
         }
+        float offset = 0.0f;
+        if (args.Length > 2 && !(float.TryParse(args[2], NumberStyles.Float, CultureInfo.InvariantCulture, out offset)
+            && Math.Abs(offset) <= MaxWallOffset))
+        {
+            reply($"\"{args[2]}\" is not an offset from -{MaxWallOffset:0} to {MaxWallOffset:0}.");
+            return;
+        }
         if (ItemQueries.HomeSub(null) is not Submarine sub || Level.Loaded == null || Entity.Spawner == null)
         {
             reply("No level is loaded.");
@@ -140,7 +165,7 @@ public static class MineDebugCommands
             float angle = baseAngle + MathHelper.ToRadians(3.0f) * ((i + 1) / 2) * (i % 2 == 0 ? 1 : -1);
             if (CastToWall(sub.WorldPosition, angle, rangeDisplay) is not (Vector2 point, Vector2 normal)) { continue; }
             ItemPrefab prefab = prefabs[i % prefabs.Count];
-            Entity.Spawner.AddItemToSpawnQueue(prefab, point, onSpawned: item => AttachAt(item, normal));
+            Entity.Spawner.AddItemToSpawnQueue(prefab, point, onSpawned: item => AttachAt(item, normal, offset));
             placed++;
         }
         reply($"Placed {placed} {kindName} on the wall nearest to {sub.Info.DisplayName}.");
@@ -186,9 +211,10 @@ public static class MineDebugCommands
         return (ConvertUnits.ToDisplayUnits(Submarine.LastPickedPosition), Submarine.LastPickedNormal);
     }
 
-    private static void AttachAt(Item item, Vector2 normal)
+    private static void AttachAt(Item item, Vector2 normal, float offset)
     {
         float moveAmount = item.body == null ? item.Rect.Height / 2 : ConvertUnits.ToDisplayUnits(item.body.GetMaxExtent() * 0.7f);
+        moveAmount += offset;
         item.Move(normal * moveAmount);
         item.Rotation = MathHelper.ToDegrees(-MathUtils.VectorToAngle(normal) + MathHelper.PiOver2);
         item.GetComponent<Holdable>()?.AttachToWall();

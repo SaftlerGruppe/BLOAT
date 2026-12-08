@@ -2,6 +2,7 @@
 using Barotrauma.Plugins;
 using CrewExpanded.Core;
 using CrewExpanded.Orders.Clean;
+using CrewExpanded.Orders.Deconstruct;
 using CrewExpanded.Orders.Mine;
 using CrewExpanded.Orders.Restock;
 using Microsoft.Xna.Framework;
@@ -10,8 +11,8 @@ namespace CrewExpanded;
 
 public partial class Plugin : IBarotraumaPlugin
 {
-    /// <summary>The mod's orders, including vanilla's Load Items which it takes over.</summary>
-    private static readonly Identifier[] OrderIdentifiers = [RestockOrder.Identifier, MineOrder.Identifier, CleanOrder.Identifier];
+    /// <summary>The mod's orders, including vanilla's Load Items and Deconstruct which it takes over.</summary>
+    private static readonly Identifier[] OrderIdentifiers = [RestockOrder.Identifier, MineOrder.Identifier, CleanOrder.Identifier, DeconstructOrder.Identifier];
 
     public void Init()
     {
@@ -23,6 +24,7 @@ public partial class Plugin : IBarotraumaPlugin
         factory.Register(RestockOrder.Identifier, CreateRestockObjective);
         factory.Register(MineOrder.Identifier, CreateMineObjective);
         factory.Register(CleanOrder.Identifier, CreateCleanObjective);
+        factory.Register(DeconstructOrder.Identifier, CreateDeconstructObjective);
         Services.AIObjectiveRegistrar.RegisterObjectiveFactory(factory);
 
         // Lets bots on Mine Nearby trips stay outside; the game removes the patch when the plugin unloads.
@@ -40,6 +42,7 @@ public partial class Plugin : IBarotraumaPlugin
         RestockDebugCommands.Register();
         MineDebugCommands.Register();
         CleanDebugCommands.Register();
+        DeconstructDebugCommands.Register();
 
         InitProjectSpecific();
 
@@ -60,7 +63,13 @@ public partial class Plugin : IBarotraumaPlugin
     {
         // Autonomous entry (the bot gave itself the order) on a bot that may never restock, e.g. an outpost NPC or a
         // pirate: abandoned right away, so vanilla doesn't add it at all. Never null, or vanilla would build its own.
-        bool neverRuns = order.OrderGiver == character && !character.IsOnPlayerTeam;
+        // Only when the team is already known: vanilla's spawn command (and BaroRemote's world_spawn) set it after
+        // Character.Create, which builds the autonomous objectives while the team is still None. Such a bot keeps the
+        // entry, and AutonomousRestock.MayRestock checks the team at runtime. Outpost NPCs and mission humans
+        // (pirates) get their team in CharacterInfo before they are created, so they still never get the entry.
+        bool neverRuns = order.OrderGiver == character
+            && character.TeamID != CharacterTeamType.None
+            && !character.IsOnPlayerTeam;
         return new AIObjectiveRestock(character, objectiveManager, order.Option, order.TargetEntity as Item, priorityModifier, neverRuns);
     }
 
@@ -77,6 +86,11 @@ public partial class Plugin : IBarotraumaPlugin
         bool neverRuns = order.OrderGiver == character && !character.IsOnPlayerTeam
             && character.TeamID != CharacterTeamType.None;
         return new AIObjectiveCleanStains(character, objectiveManager, priorityModifier, neverRuns);
+    }
+
+    private static AIObjective CreateDeconstructObjective(AIObjectiveManager objectiveManager, Order order, Character character, float priorityModifier)
+    {
+        return new AIObjectiveDeconstruct(character, objectiveManager, priorityModifier);
     }
 
     private static void OnPostUpdate(float deltaTime)

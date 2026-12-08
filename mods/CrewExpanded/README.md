@@ -6,7 +6,7 @@
 
 ## What It Does
 
-> **Status:** version 1.2.1 (Mine Nearby bots can cut minerals far from every player). The Load Items takeover and autonomous restocking are tested in singleplayer and on a dedicated server. Mine Nearby is tested in singleplayer and on a dedicated server ([docs/MINE_NEARBY.md](docs/MINE_NEARBY.md)). Clean Stains is tested on a dedicated server; checks in the real game are still open ([docs/CLEAN_STAINS.md](docs/CLEAN_STAINS.md)).
+> **Status:** version 1.3.2 (Mine Nearby cuts minerals from a stand-off with the muzzle clear of the rock, and recovers from a stuck swim outside). The Load Items takeover and autonomous restocking are tested in singleplayer and on a dedicated server. Mine Nearby is tested in singleplayer and on a dedicated server ([docs/MINE_NEARBY.md](docs/MINE_NEARBY.md)). Clean Stains and Deconstruct are tested on a dedicated server; checks in the real game are still open ([docs/CLEAN_STAINS.md](docs/CLEAN_STAINS.md), [docs/DECONSTRUCT.md](docs/DECONSTRUCT.md)).
 
 ### Load Items, rewritten
 
@@ -45,6 +45,18 @@ A new order in the crew order menu, under Maintenance: **Clean Stains**. Ordered
 
 Idle bots clean on their own too, at a lower priority than idle restocking (see below), with their own settings. They stay silent, and they leave a reserve of ethanol in the sub for medicine and fuel (*Cleaning: ethanol reserve*). The order ignores the reserve.
 
+### Deconstruct, overhauled
+
+Vanilla's **Deconstruct** order (the same button), taken over like Load Items. Ordered bots still put the items marked for deconstruction into a deconstructor, and now they also **carry the output into storage** in the sub, so nothing piles up in the output slots and nothing spills onto the floor.
+
+- **Several items per trip:** a bot gathers as many marked items as the deconstructor's input takes (and its output can hold the results of), carries them over in one go, feeds them all and starts it. When the deconstructor is done, the bot takes the whole output at once. It uses free pockets, then free hands, and leaves what it already holds where it is; only a bot with no free pocket or hand at all falls back to vanilla's one item at a time.
+- **Output first:** the output goes to storage before more is fed, and a running deconstructor is emptied early only when it would otherwise spill. Each item goes to the best storage for it, as with Load Items.
+- **Linked to a fabricator:** the output stays in the deconstructor, where the fabricator can use it. Bots only store enough of it to make room when the next deconstruction would otherwise spill, the biggest stack first.
+- **Linked to a cabinet:** vanilla already moves the output there; bots only store what's left over.
+- **Several bots:** no two bots feed the same item or collect the same output.
+- **Dismissed:** what the bot carries goes into storage, marked items too (they stay marked).
+- Only on order: idle bots don't deconstruct. Without a deconstructor, the bot says so as in vanilla; when the work is done, it says so once.
+
 ### Idle bots restock on their own
 
 Bots with nothing better to do restock everything by themselves, at a low priority: below orders, emergencies and repairs, above idling. By default only assistants do this; any other idle bot steps in while no assistant is available. Not at outposts: there only ordered bots restock.
@@ -72,11 +84,12 @@ Under the game's mod settings (in multiplayer the server's values apply; clients
 ### Compatibility
 
 - Overrides vanilla's `loaditems` order. Other mods that change Load Items will conflict; whichever loads last wins the order definition, and this mod's behaviour always runs.
+- Runs its own objective for vanilla's `deconstructitems` order (through the game's official objective factory; the order definition itself is unchanged). Other mods that replace that objective will conflict.
 - Adds an autonomous objective to every job, including jobs from other mods.
 - Patches two game methods with Harmony, through the game's official plugin service: `AIObjectiveFindSafety.GetPriority`, so bots on a Mine Nearby trip may stay outside, and `Hull.AddDecal` (a postfix that only records each new stain, for Clean Stains). The game removes the patches when the mod unloads.
 - A bot's sprayer cleans nothing in vanilla (only the player's own does), so Clean Stains does the cleaning with the same public game call the sprayer uses (`Hull.CleanSection`); the server syncs the result to clients as usual.
 - Uses the game's official per-frame plugin hook (no patch) to notice when a Mine Nearby order is dismissed, so the bot puts away what it collected.
-- **To go back to vanilla behaviour, disable or unsubscribe the mod.** Load Items orders are removed from bots when the plugin unloads. A campaign saved with a "Restock everything" order still loads: vanilla then runs it as its own Load Items over all three container types, with no option name shown. Give the order again to pick a vanilla option. Mine Nearby orders are removed too; a bot outside at that moment swims back in by itself and keeps what it collected in its pockets. A campaign saved with a Mine Nearby order loads without the mod, with one error in the console for the order the game doesn't know; the bot simply has no order. The same goes for Clean Stains orders; a bot holding a sprayer keeps it in its pockets.
+- **To go back to vanilla behaviour, disable or unsubscribe the mod.** Load Items orders are removed from bots when the plugin unloads. A campaign saved with a "Restock everything" order still loads: vanilla then runs it as its own Load Items over all three container types, with no option name shown. Give the order again to pick a vanilla option. Mine Nearby orders are removed too; a bot outside at that moment swims back in by itself and keeps what it collected in its pockets. A campaign saved with a Mine Nearby order loads without the mod, with one error in the console for the order the game doesn't know; the bot simply has no order. The same goes for Clean Stains orders; a bot holding a sprayer keeps it in its pockets. Deconstruct orders are removed from bots as well; give the order again and vanilla's own Deconstruct runs it. A campaign saved with a Deconstruct order loads fine without the mod, since the order is vanilla's.
 
 ### Test commands
 
@@ -91,6 +104,11 @@ Cheat commands (enable cheats first) for repeatable tests:
 - `bloat_crewexpanded_stains`: lists the stains in your sub with kind, room, alpha and how many wall sections each covers.
 - `bloat_crewexpanded_spawnstains [kind] [count] [item]`: adds test stains (default 3 blood) in the room you're in, or next to the newest item of that identifier.
 - `bloat_crewexpanded_cleantrace [on|off]`: prints what cleaning bots decide (getting ready, stains picked, spraying, why they give up) to the console.
+- `bloat_crewexpanded_deconstructors`: lists the deconstructors bots may use, with their input, output and fabricator link.
+- `bloat_crewexpanded_markdeconstruct [item id or identifier] [count]`: marks items for deconstruction (newest first, at most 20).
+- `bloat_crewexpanded_linkdeconstructor [item id or identifier]`: links that container or fabricator to the nearest deconstructor in the same sub.
+- `bloat_crewexpanded_spawnfixture [item identifier] [marker item]`: spawns an item such as a deconstructor or a cabinet where the marker item is, as part of the marker's submarine (e.g. a docked outpost).
+- `bloat_crewexpanded_deconstructtrace [on|off]`: prints what Deconstruct bots decide (feeding, collecting, storing) to the console.
 - `bloat_crewexpanded_storage [item id or identifier] [character id]`: prints where a bot would put an item away, and that container's storage rank.
 
 Automated scenarios for [BaroRemote](../BaroRemote/README.md) are in [tests/](tests/README.md).
@@ -98,13 +116,14 @@ Automated scenarios for [BaroRemote](../BaroRemote/README.md) are in [tests/](te
 ## Source Layout
 
 - **`SharedProject/SharedSource/Core/`**: reusable parts: order takeover (`IOrderObjectiveFactory`), settings, the delivery step machine (`AIObjectiveDeliver`), destination search and storage ranking, reservations, autonomous objectives, the dismissal watcher with its put-away (`OrderWatcher`, `AIObjectivePutAway`) and cleanup on round end and unload.
-- **`SharedProject/SharedSource/Orders/`**: the order modules built on the core: Restock (Load Items), Mine Nearby and Clean Stains.
+- **`SharedProject/SharedSource/Orders/`**: the order modules built on the core: Restock (Load Items), Mine Nearby, Clean Stains and Deconstruct.
 
 ## Planned Orders
 
 1. **Load Items / Restock** *(In-Sub Logistics)*: done, version 1.0.0.
 2. **Mine Nearby** *(EVA)*: done, version 1.1.0 ([docs/MINE_NEARBY.md](docs/MINE_NEARBY.md)).
 3. **Clean Stains** *(Maintenance)*: bots clean blood, vomit and other stains off the walls with a sprayer and ethanol, on order and on their own when idle. Done, version 1.2.0 ([docs/CLEAN_STAINS.md](docs/CLEAN_STAINS.md)).
+4. **Deconstruct, overhauled** *(Maintenance)*: vanilla's *Deconstruct* order, taken over; bots also carry the output into storage in the sub, from its own deconstructor and from an outpost's. In progress: the sub's own deconstructors are done and tested on a dedicated server, outposts are still open ([docs/DECONSTRUCT.md](docs/DECONSTRUCT.md)).
 
 See [docs/PLAN.md](docs/PLAN.md) for the development plan.
 

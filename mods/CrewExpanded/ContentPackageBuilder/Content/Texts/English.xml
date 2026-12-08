@@ -12,6 +12,10 @@
   <!-- Clean Stains -->
   <ordername.bloat_crewexpanded_cleanstains>Clean Stains</ordername.bloat_crewexpanded_cleanstains>
 
+  <!-- Deconstruct (vanilla's order, taken over: docs/DECONSTRUCT.md) -->
+  <bloat_crewexpanded_deconstruct_done>Nothing left to deconstruct.</bloat_crewexpanded_deconstruct_done>
+  <bloat_crewexpanded_deconstruct_nostorage>There's no room in our storage for what the deconstructor made.</bloat_crewexpanded_deconstruct_nostorage>
+
   <!-- Settings -->
   <bloat_crewexpanded_setting_autonomousenabled>Autonomous restocking</bloat_crewexpanded_setting_autonomousenabled>
   <bloat_crewexpanded_setting_autonomousenabled_tooltip>Idle bots restock equipment on their own, without being ordered to.</bloat_crewexpanded_setting_autonomousenabled_tooltip>

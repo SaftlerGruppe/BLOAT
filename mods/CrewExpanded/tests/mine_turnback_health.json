@@ -1,0 +1,30 @@
+{
+  "name": "CrewExpanded: Mine Nearby keeps a hurt bot in, and turns a bot back when it gets hurt outside",
+  "description": "MINE_NEARBY.md M6/M8, turn-back rule 'health' (below 75 %). The bot is spawned with a fixed name so vanilla's console commands reach it. 1) With 30 internal damage before the order, it must not start a trip for 30 s (the trace logs every state change, so no 'Inside -> Trip'). 2) Healed, it goes out. 3) Hurt again outside, it must turn back for that reason and get back in.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 0, "difficulty": 0, "lock_sub": true },
+    "spawns": [
+      { "ref": "bot", "kind": "character", "prefab": "human", "job": "assistant", "name": "Kuracisto" }
+    ]
+  },
+  "steps": [
+    { "call": "console_exec", "args": { "command": "enablecheats" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_minetrace on" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_spawnresources plants 3" } },
+    { "call": "console_exec", "args": { "command": "giveaffliction internaldamage 30 Kuracisto" } },
+    { "wait_until": { "property": "HealthPercentage", "of": { "id": "$bot" }, "op": "lt", "value": 75 }, "timeout": 5 },
+    { "call": "character_order", "args": { "character": "$bot", "action": "order", "order": "bloat_crewexpanded_minenearby", "option": "plants" } },
+    { "tick": 30 },
+    { "wait_until": { "all": [{ "log": "-> Trip", "max": 0 }, { "property": "Hull", "of": { "id": "$bot" }, "op": "ne", "value": 0 }] }, "timeout": 1 },
+    { "call": "console_exec", "args": { "command": "heal Kuracisto all" } },
+    { "wait_until": { "property": "Hull", "of": { "id": "$bot" }, "value": 0 }, "timeout": 180 },
+    { "call": "console_exec", "args": { "command": "giveaffliction internaldamage 45 Kuracisto" } },
+    { "wait_until": { "property": "HealthPercentage", "of": { "id": "$bot" }, "op": "lt", "value": 75 }, "timeout": 5 },
+    { "wait_until": { "log": "Kuracisto: turning back: health" }, "timeout": 10 },
+    { "wait_until": { "property": "Hull", "of": { "id": "$bot" }, "op": "ne", "value": 0 }, "timeout": 120 }
+  ],
+  "assert": [
+    { "property": "IsDead", "of": { "id": "$bot" }, "value": false }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "name": "CrewExpanded: Mine Nearby (all) with no plasma cutter aboard collects plants only",
+  "description": "MINE_NEARBY.md M7, 'with All and no plasma cutter aboard, the bot collects plants only and says so'. Every plasma cutter aboard is removed; plants and minerals are placed outside. A bot ordered to mine everything must give up on the cutter (trace 'no plasma cutter to be had'), still go out and collect plants, never fire a cutter, and carry no mineral.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "jobs": ["mechanic"], "lock_sub": true, "difficulty": 0 }
+  },
+  "steps": [
+    { "call": "console_exec", "args": { "command": "enablecheats" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_minetrace on" } },
+    { "call": "world_remove", "args": { "filter": { "kind": "item", "prefab": "plasmacutter" }, "match": "all" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_spawnresources minerals 2" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_spawnresources plants 2" } },
+    { "call": "character_order", "args": { "character": "$crew1", "action": "order", "order": "bloat_crewexpanded_minenearby", "option": "all" } },
+    { "wait_until": { "log": "no plasma cutter to be had" }, "timeout": 120 },
+    { "wait_until": { "log": "collected:" }, "timeout": 240 }
+  ],
+  "assert": [
+    { "log": "cutter firing", "max": 0 },
+    { "exists": { "kind": "item", "tag": "ore", "container": "$crew1" }, "max": 0 },
+    { "exists": { "kind": "item", "tag": "plant", "container": "$crew1" }, "min": 1 }
+  ]
+}

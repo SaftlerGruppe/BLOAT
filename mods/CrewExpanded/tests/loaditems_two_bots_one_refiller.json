@@ -1,0 +1,35 @@
+{
+  "name": "CrewExpanded: two bots with Load Items never work on the same refiller",
+  "description": "Plan M1 (TargetReservations). Only one refiller has room: one full tank is taken out of one oxygen tank shelf, and the oxygen generator's five slots are filled first. Two empty tanks lie in two cabinets. Both bots are ordered to load oxygen tanks. The first bot reserves the shelf; the second must find no target and leave its tank alone. Without reservations, both bots would fetch a tank for the same slot, and the second would carry its tank around and store it somewhere else.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 2, "difficulty": 0 },
+    "refs": {
+      "generator": { "kind": "item", "prefab": "oxygenerator" },
+      "shelf": { "kind": "item", "prefab": "oxygentankshelf2" },
+      "cabinet": { "kind": "item", "prefab": "mediumsteelcabinet" },
+      "supplies": { "kind": "item", "prefab": "suppliescabinet" }
+    }
+  },
+  "steps": [
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "oxygentank", "inventory": "$generator" } },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "oxygentank", "inventory": "$generator" } },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "oxygentank", "inventory": "$generator" } },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "oxygentank", "inventory": "$generator" } },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "oxygentank", "inventory": "$generator" } },
+    { "call": "world_list", "args": { "kind": "item", "prefab": "oxygentank", "container": "$shelf" }, "ref": "full" },
+    { "call": "world_remove", "args": { "id": "$full" } },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "oxygentank", "inventory": "$cabinet", "condition": 0 }, "ref": "tankA" },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "oxygentank", "inventory": "$supplies", "condition": 0 }, "ref": "tankB" },
+    { "comment": "The generator is full, so the shelf is the only refiller with room.", "wait_until": { "property": "ContainedCount", "of": { "id": "$generator" }, "value": 5 }, "timeout": 2 },
+    { "call": "character_order", "args": { "character": "$crew1", "action": "order", "order": "loaditems", "option": "oxygentanks" } },
+    { "call": "character_order", "args": { "character": "$crew2", "action": "order", "order": "loaditems", "option": "oxygentanks" } },
+    { "wait_until": { "any": [{ "property": "Container", "of": { "id": "$tankA" }, "value": "$shelf" }, { "property": "Container", "of": { "id": "$tankB" }, "value": "$shelf" }] }, "timeout": 240 },
+    { "comment": "Time for a second bot to make a wrong move.", "tick": 20 }
+  ],
+  "assert": [
+    { "any": [{ "all": [{ "property": "Container", "of": { "id": "$tankA" }, "value": "$shelf" }, { "property": "Container", "of": { "id": "$tankB" }, "value": "$supplies" }] }, { "all": [{ "property": "Container", "of": { "id": "$tankB" }, "value": "$shelf" }, { "property": "Container", "of": { "id": "$tankA" }, "value": "$cabinet" }] }] },
+    { "exists": { "kind": "item", "prefab": "oxygentank", "container": "$crew1" }, "max": 0 },
+    { "exists": { "kind": "item", "prefab": "oxygentank", "container": "$crew2" }, "max": 0 }
+  ]
+}

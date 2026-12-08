@@ -1,0 +1,20 @@
+{
+  "app_id": 602960,
+  "mods": {
+    "BaroRemote": {
+      "workshop_id": "3852524446"
+    },
+    "BotSwitcher": {
+      "workshop_id": "3851871590"
+    },
+    "CrewExpanded": {
+      "workshop_id": "3851870761"
+    },
+    "DeathSyncFix": {
+      "workshop_id": "3852067115"
+    },
+    "SonarExpanded": {
+      "workshop_id": "3852502330"
+    }
+  }
+}

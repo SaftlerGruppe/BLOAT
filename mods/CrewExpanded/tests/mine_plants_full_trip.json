@@ -1,0 +1,27 @@
+{
+  "name": "CrewExpanded: Mine Nearby (plants) goes out, picks several plants in one trip, comes back and stores them",
+  "description": "MINE_NEARBY.md M6. The sub is held in place (lock_sub: a free sandbox sub drifts, and the order waits for it to stop). Three test plants are attached to the wall nearest the sub. The bot must put on a suit, leave the sub, carry at least two plants at once (so FindSafety didn't drag it back after the first pick), end the trip by itself and come back in, and store the haul in a container. The trace logs every state change (Trip -> Return) and every turn-back reason; none of the safety reasons may appear.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 1, "difficulty": 0, "lock_sub": true }
+  },
+  "steps": [
+    { "call": "console_exec", "args": { "command": "enablecheats" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_minetrace on" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_spawnresources plants 3" } },
+    { "call": "character_order", "args": { "character": "$crew1", "action": "order", "order": "bloat_crewexpanded_minenearby", "option": "plants" } },
+    { "wait_until": { "property": "Hull", "of": { "id": "$crew1" }, "value": 0 }, "timeout": 180 },
+    { "wait_until": { "exists": { "kind": "item", "tag": "plant", "container": "$crew1" }, "min": 2 }, "timeout": 240 },
+    { "call": "world_list", "args": { "kind": "item", "tag": "plant", "container": "$crew1" }, "ref": "haul" },
+    { "wait_until": { "log": "Trip -> Return" }, "timeout": 240 },
+    { "wait_until": { "property": "Hull", "of": { "id": "$crew1" }, "op": "ne", "value": 0 }, "timeout": 120 },
+    { "wait_until": { "all": [{ "property": "Container", "of": { "id": "$haul" }, "op": "ne", "value": 0 }, { "property": "Container", "of": { "id": "$haul" }, "op": "ne", "value": "$crew1" }] }, "timeout": 180 }
+  ],
+  "assert": [
+    { "property": "Order", "of": { "id": "$crew1" }, "value": "bloat_crewexpanded_minenearby" },
+    { "log": "collected", "min": 2 },
+    { "log": "turning back: health", "max": 0 },
+    { "log": "turning back: tank", "max": 0 },
+    { "log": "turning back: no diving suit", "max": 0 }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "name": "CrewExpanded: Mine Nearby turns back when the trip time limit runs out, counted from leaving the sub",
+  "description": "MINE_NEARBY.md M8, turn-back rule 'time limit' and the MiningMaxTripTime setting. The limit is set to its minimum, 60 s, and ten test plants are placed, more than one trip of 60 s can pick. The bot must turn back for that reason (trace 'turning back: time limit') between 55 and 65 s after it left the sub, and come back in. That needs both fixes in AIObjectiveMineNearby: the clock starts when the bot leaves the sub (it used to start after the first harvest, about 25 s late), and the rule is checked during a harvest (it used to wait for the gap between two). With the default 150 s the reason wouldn't appear in this time.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 1, "difficulty": 0, "lock_sub": true },
+    "settings": [
+      { "package": "CrewExpanded", "setting": "miningmaxtriptime", "value": 60 }
+    ]
+  },
+  "steps": [
+    { "call": "console_exec", "args": { "command": "enablecheats" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_minetrace on" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_spawnresources plants 10" } },
+    { "call": "character_order", "args": { "character": "$crew1", "action": "order", "order": "bloat_crewexpanded_minenearby", "option": "plants" } },
+    { "wait_until": { "property": "Hull", "of": { "id": "$crew1" }, "value": 0 }, "timeout": 180 },
+    { "comment": "The clock starts when the bot leaves the sub: no turn-back for the first 55 s.", "tick": 55 },
+    { "wait_until": { "log": "turning back: time limit", "max": 0 }, "timeout": 1 },
+    { "comment": "Then at 60 s, whatever harvest is under way.", "wait_until": { "log": "turning back: time limit" }, "timeout": 10 },
+    { "wait_until": { "property": "Hull", "of": { "id": "$crew1" }, "op": "ne", "value": 0 }, "timeout": 120 }
+  ],
+  "assert": [
+    { "log": "turning back: inventory full", "max": 0 },
+    { "log": "turning back: nothing left", "max": 0 }
+  ]
+}

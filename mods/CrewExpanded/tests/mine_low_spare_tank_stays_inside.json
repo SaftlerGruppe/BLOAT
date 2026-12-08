@@ -1,0 +1,27 @@
+{
+  "name": "CrewExpanded: Mine Nearby keeps the bot inside while every tank on board is low",
+  "description": "MINE_NEARBY.md M8, 'a low spare tank keeps the bot inside'. Every oxygen tank on board (worn, stored, in suits) is set to 15 %, below what a trip to the test plants needs, so neither the suit's tank nor a spare covers the trip. The bot must stay in for 60 s with the order still active (no 'Inside -> Trip' in the trace). The trace must name the reason ('N beyond the tank'). mine_plants_full_trip is the control: the same round and plants with normal tanks, and the bot goes out. (A fill-up step at the end proved unreliable: with every tank at 15 % the crew's air ran out and a bot died.)",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 1, "difficulty": 0, "lock_sub": true }
+  },
+  "steps": [
+    { "call": "console_exec", "args": { "command": "enablecheats" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_minetrace on" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_spawnresources plants 3" } },
+    { "call": "world_set", "args": { "filter": { "kind": "item", "prefab": "oxygentank" }, "match": "all", "property": "Condition", "value": 15 } },
+    { "call": "character_order", "args": { "character": "$crew1", "action": "order", "order": "bloat_crewexpanded_minenearby", "option": "plants" } },
+    { "tick": 20 },
+    { "call": "world_set", "args": { "filter": { "kind": "item", "prefab": "oxygentank" }, "match": "all", "property": "Condition", "value": 15 } },
+    { "tick": 20 },
+    { "call": "world_set", "args": { "filter": { "kind": "item", "prefab": "oxygentank" }, "match": "all", "property": "Condition", "value": 15 } },
+    { "tick": 20 },
+    { "wait_until": { "property": "Objective", "of": { "id": "$crew1" }, "value": "bloat_crewexpanded_minenearby" }, "timeout": 5 },
+    { "wait_until": { "log": "-> Trip", "max": 0 }, "timeout": 5 },
+    { "wait_until": { "property": "Hull", "of": { "id": "$crew1" }, "op": "ne", "value": 0 }, "timeout": 5 }
+  ],
+  "assert": [
+    { "log": "beyond the tank", "min": 1 },
+    { "log": "-> Trip", "max": 0 }
+  ]
+}
