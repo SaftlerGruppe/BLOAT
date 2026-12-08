@@ -20,6 +20,11 @@ public static class ItemQueries
 
     public static bool IsPlainStorage(Item container) => StorageTags.Any(tag => container.HasTag(tag));
 
+    private static readonly Identifier PersonalLockerTag = "crewcab".ToIdentifier();
+
+    /// <summary>A crew member's personal locker (container tag <c>crewcab</c>, set per container in the sub editor).</summary>
+    public static bool IsPersonalLocker(Item container) => container.HasTag(PersonalLockerTag);
+
     /// <summary>
     /// Whether one of the item's containers has a slot that explicitly asks for <paramref name="tag"/>, such as the
     /// battery slot of a flashlight or of an artifact case. Plain cabinets and crates don't name what they hold.

@@ -1,0 +1,31 @@
+{
+  "name": "CrewExpanded core: storage prefers an item's primary container over a secondary one, and never a personal locker",
+  "description": "docs/SORT_STORAGE.md T0 and T4. On the Humpback, titanite prefers mineral cabinets (primary) and storage cabinets (secondary). The steel cabinet tagged storagecab,mineralcab is primary for it (rank 3), the medium steel cabinet tagged storagecab only is secondary (rank 2). Asks Destinations.FindStorage, which every order uses to put things away, through the bloat_crewexpanded_storage cheat: 1) the primary cabinet wins; 2) once a player tags that cabinet as a personal locker (crewcab), it is never chosen again and the secondary cabinet is. Part 2 fails without the crewcab check in FindStorage.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": { "mode": "sandbox", "submarine": "Humpback", "level_seed": "baroremote", "bots": 1, "difficulty": 0 },
+    "refs": {
+      "mineral": { "kind": "item", "prefab": "steelcabinet", "tag": "mineralcab" },
+      "storage": { "kind": "item", "prefab": "mediumsteelcabinet", "tag": "storagecab" }
+    }
+  },
+  "steps": [
+    { "call": "console_exec", "args": { "command": "enablecheats" } },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "titanite", "inventory": "$crew1" }, "ref": "ore" },
+    { "tick": 1 },
+
+    { "comment": "1) Primary beats secondary.",
+      "call": "console_exec", "args": { "command": "bloat_crewexpanded_storage ${ore}" } },
+    { "wait_until": { "log": "): steelcabinet (${mineral}), rank 3", "min": 1 }, "timeout": 5 },
+
+    { "comment": "2) The primary cabinet becomes a personal locker (the Tags setter keeps the prefab's own tags).",
+      "call": "world_set", "args": { "id": "$mineral", "property": "Tags", "value": "storagecab,mineralcab,crewcab" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_storage ${ore}" } },
+    { "wait_until": { "log": "): mediumsteelcabinet (${storage}), rank 2", "min": 1 }, "timeout": 5 }
+  ],
+  "assert": [
+    { "property": "Tags", "of": { "id": "$mineral" }, "op": "contains", "value": "crewcab" },
+    { "log": "): steelcabinet (${mineral})", "min": 1, "max": 1 },
+    { "log": "): mediumsteelcabinet (${storage}), rank 2", "min": 1, "max": 1 }
+  ]
+}

@@ -19,6 +19,10 @@
   <bloat_crewexpanded_deconstruct_done>Nothing left to deconstruct.</bloat_crewexpanded_deconstruct_done>
   <bloat_crewexpanded_deconstruct_nostorage>There's no room in our storage for what the deconstructor made.</bloat_crewexpanded_deconstruct_nostorage>
 
+  <!-- Sort Storage (docs/SORT_STORAGE.md); said once when nothing is left to move -->
+  <ordername.bloat_crewexpanded_sortstorage>Sort Storage</ordername.bloat_crewexpanded_sortstorage>
+  <bloat_crewexpanded_sort_done>The storage is sorted.</bloat_crewexpanded_sort_done>
+
   <!-- Settings -->
   <bloat_crewexpanded_setting_autonomousenabled>Autonomous restocking</bloat_crewexpanded_setting_autonomousenabled>
   <bloat_crewexpanded_setting_autonomousenabled_tooltip>Idle bots restock equipment on their own, without being ordered to.</bloat_crewexpanded_setting_autonomousenabled_tooltip>

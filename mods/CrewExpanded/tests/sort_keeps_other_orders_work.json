@@ -1,0 +1,270 @@
+{
+  "name": "CrewExpanded Sort Storage: what Deconstruct stored stays where it is",
+  "description": "docs/SORT_STORAGE.md T2 (other orders), T7. Every order of the mod stores things through Destinations.FindStorage, which ranks containers the way Sort Storage does, so Sort Storage never moves them again. On the Humpback the assistant deconstructs three iron ores with vanilla's Deconstruct order (taken over by the mod; the deconstructor is made to work without power); the twelve iron go into storage cabinets (rank 3). Then it gets Sort Storage: it must sort (the stock cabinets' misplaced items and a control bandage in the engineering cabinet) without moving any iron. Fails without the mod (no Sort Storage order, the control bandage stays). Restock, Mine Nearby and the put-away use the same FindStorage call (tests/core_storage_*.json).",
+  "setup": {
+    "mods": [
+      "CrewExpanded"
+    ],
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Humpback",
+      "level_seed": "baroremote",
+      "bots": 1,
+      "jobs": [
+        "assistant"
+      ],
+      "difficulty": 0
+    },
+    "refs": {
+      "medcab": {
+        "kind": "item",
+        "prefab": "medcabinet"
+      },
+      "engcab": {
+        "kind": "item",
+        "prefab": "mediumsteelcabinet",
+        "tag": "engcab"
+      },
+      "reactorcab": {
+        "kind": "item",
+        "prefab": "mediumsteelcabinet",
+        "tag": "reactorcab"
+      },
+      "storagecab": {
+        "kind": "item",
+        "prefab": "mediumsteelcabinet",
+        "tag": "storagecab"
+      },
+      "mineralcab": {
+        "kind": "item",
+        "prefab": "steelcabinet",
+        "tag": "mineralcab"
+      },
+      "armory": {
+        "kind": "item",
+        "prefab": "steelcabinet",
+        "tag": "secarmcab"
+      },
+      "supplies": {
+        "kind": "item",
+        "prefab": "suppliescabinet"
+      },
+      "rack": {
+        "kind": "item",
+        "prefab": "crateshelf"
+      },
+      "decon": {
+        "kind": "item",
+        "prefab": "deconstructor"
+      }
+    },
+    "set": [
+      {
+        "id": "$decon",
+        "component": "Deconstructor",
+        "property": "PowerConsumption",
+        "value": 0
+      }
+    ]
+  },
+  "steps": [
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "enablecheats"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_crewexpanded_sorttrace on"
+      }
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "ironore",
+        "inventory": "$supplies"
+      }
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "ironore",
+        "inventory": "$supplies"
+      }
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "ironore",
+        "inventory": "$supplies"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_crewexpanded_markdeconstruct ironore 3"
+      }
+    },
+    {
+      "call": "character_order",
+      "args": {
+        "character": "$crew1",
+        "action": "order",
+        "order": "deconstructitems"
+      }
+    },
+    {
+      "wait_until": {
+        "all": [
+          {
+            "exists": {
+              "kind": "item",
+              "prefab": "iron",
+              "container": "$mineralcab"
+            },
+            "min": 0
+          },
+          {
+            "exists": {
+              "kind": "item",
+              "prefab": "iron",
+              "container": "$decon"
+            },
+            "max": 0
+          },
+          {
+            "exists": {
+              "kind": "item",
+              "prefab": "iron",
+              "container": "$crew1"
+            },
+            "max": 0
+          },
+          {
+            "exists": {
+              "kind": "item",
+              "prefab": "iron"
+            },
+            "count": 12
+          },
+          {
+            "exists": {
+              "kind": "item",
+              "prefab": "ironore"
+            },
+            "max": 0
+          }
+        ]
+      },
+      "timeout": 300
+    },
+    {
+      "comment": "All twelve iron are in storage (rank 3 for iron): the deconstructor, the bot and the floor hold none.",
+      "wait_until": {
+        "any": [
+          {
+            "exists": {
+              "kind": "item",
+              "prefab": "iron",
+              "container": "$mineralcab"
+            },
+            "min": 12
+          },
+          {
+            "exists": {
+              "kind": "item",
+              "prefab": "iron",
+              "container": "$storagecab"
+            },
+            "min": 12
+          },
+          {
+            "all": [
+              {
+                "exists": {
+                  "kind": "item",
+                  "prefab": "iron",
+                  "container": "$mineralcab"
+                },
+                "min": 1
+              },
+              {
+                "exists": {
+                  "kind": "item",
+                  "prefab": "iron",
+                  "container": "$storagecab"
+                },
+                "min": 1
+              }
+            ]
+          }
+        ]
+      },
+      "timeout": 120
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "antibleeding1",
+        "inventory": "$engcab"
+      },
+      "ref": "control"
+    },
+    {
+      "tick": 1
+    },
+    {
+      "call": "character_order",
+      "args": {
+        "character": "$crew1",
+        "action": "order",
+        "order": "bloat_crewexpanded_sortstorage"
+      }
+    },
+    {
+      "wait_until": {
+        "all": [
+          {
+            "property": "Container",
+            "of": {
+              "id": "$control"
+            },
+            "value": "$medcab"
+          },
+          {
+            "log": "(${crew1}): storage is sorted",
+            "min": 1
+          }
+        ]
+      },
+      "timeout": 400
+    }
+  ],
+  "assert": [
+    {
+      "property": "Container",
+      "of": {
+        "id": "$control"
+      },
+      "value": "$medcab"
+    },
+    {
+      "log": "moving iron",
+      "max": 0
+    },
+    {
+      "exists": {
+        "kind": "item",
+        "prefab": "iron",
+        "container": "$crew1"
+      },
+      "max": 0
+    }
+  ]
+}

@@ -106,4 +106,21 @@
       <Sprite name="Command_LoadItems" texture="Content/UI/CommandUIBackground.png" sheetindex="4,7" sheetelementsize="128,128" />
     </OptionSprites>
   </Order>
+
+  <!--
+    Sort Storage (docs/SORT_STORAGE.md, decision T6): bots move stored items into the containers they belong in, unpack
+    cargo crates standing in a crate rack and put away what they carry but don't need. No options, order only (T3).
+    Items on the floor and loose crates stay vanilla's Cleanup Items' job.
+    - Must not be hidden: the server rejects hidden orders issued by clients.
+    - The name comes from Texts (OrderName); other languages fall back to English.
+    - The icon is vanilla's Cleanup Items icon.
+    - ignoreatoutpost: the order isn't offered at outposts; the bots only ever sort their own sub anyway.
+  -->
+  <Order identifier="bloat_crewexpanded_sortstorage"
+         category="maintenance"
+         appropriatejobs="assistant"
+         assignmentpriority="60"
+         ignoreatoutpost="true">
+    <Sprite name="Command_SortStorage" texture="Content/UI/CommandUIAtlas.png" sourcerect="896,512,128,128" />
+  </Order>
 </Orders>

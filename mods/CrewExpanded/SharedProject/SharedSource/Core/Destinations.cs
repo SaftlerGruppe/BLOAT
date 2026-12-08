@@ -28,25 +28,44 @@ public static class Destinations
     /// <summary>
     /// The nearest plain storage (cabinet, shelf, toolbox, crate) with a free slot that accepts the item, preferring
     /// containers meant for it, like vanilla's put-away does (<see cref="StorageRank"/>). Crates only when nothing
-    /// else has room.
+    /// else has room. Never a personal locker (<c>crewcab</c>, docs/SORT_STORAGE.md T4).
     /// </summary>
-    public static ContainerSlot? FindStorage(Item item, Character character, IReadOnlyCollection<Item>? exclude = null)
+    /// <param name="betterThanRank">
+    /// Only containers that rank strictly higher than this for the item, and never a crate: Sort Storage's strict
+    /// upgrades (docs/SORT_STORAGE.md T1). <c>null</c> (the default) for every other order.
+    /// </param>
+    public static ContainerSlot? FindStorage(Item item, Character character, IReadOnlyCollection<Item>? exclude = null, int? betterThanRank = null)
     {
         return FindNearest(item, character, exclude, candidate =>
         {
-            if (!ItemQueries.IsPlainStorage(candidate)) { return 0; }
-            if (ItemQueries.IsHeldByCharacter(candidate) || ItemQueries.IsInNoTakeContainer(candidate)) { return 0; }
-            if (candidate.HasTag(Tags.DontTakeItems) || candidate.HasTag(Tags.DontTakeItemsUnlessEmergency)) { return 0; }
-            Item root = candidate.RootContainer ?? candidate;
-            if (root.GetComponent<Fabricator>() != null || root.GetComponent<Deconstructor>() != null) { return 0; }
-            if (!candidate.HasAccess(character) || !ItemQueries.IsInUsableSub(candidate, character)) { return 0; }
+            if (!IsStorageFor(candidate, character)) { return 0; }
 
             ItemContainer container = candidate.GetComponent<ItemContainer>()!;
             int rank = StorageRank(item, container);
+            if (betterThanRank is int floor)
+            {
+                return rank > floor && !IsCrate(candidate) ? rank : 0;
+            }
             // Shifted by one so crates stay usable as a last resort; refused and disfavoured containers never are.
             if (rank > 0) { return rank + 1; }
             return rank == 0 && IsCrate(candidate) && !IsDisfavoured(item, container) ? 1 : 0;
         });
+    }
+
+    /// <summary>
+    /// Whether <paramref name="candidate"/> is storage the bot may put things into: plain storage in a usable sub that
+    /// it has access to, not held by anyone, not part of a machine, not a personal locker and not marked as off limits.
+    /// </summary>
+    public static bool IsStorageFor(Item candidate, Character character)
+    {
+        if (!ItemQueries.IsPlainStorage(candidate)) { return false; }
+        if (ItemQueries.IsHeldByCharacter(candidate) || ItemQueries.IsInNoTakeContainer(candidate)) { return false; }
+        if (candidate.HasTag(Tags.DontTakeItems) || candidate.HasTag(Tags.DontTakeItemsUnlessEmergency)) { return false; }
+        // Players keep their own things there; bots stay out (docs/SORT_STORAGE.md T4).
+        if (ItemQueries.IsPersonalLocker(candidate)) { return false; }
+        Item root = candidate.RootContainer ?? candidate;
+        if (root.GetComponent<Fabricator>() != null || root.GetComponent<Deconstructor>() != null) { return false; }
+        return candidate.HasAccess(character) && ItemQueries.IsInUsableSub(candidate, character);
     }
 
     /// <summary>
@@ -72,9 +91,8 @@ public static class Destinations
         return preferencesDefined ? 0 : 1;
     }
 
-    private static readonly Identifier CrateTag = "crate".ToIdentifier();
-
-    private static bool IsCrate(Item container) => container.HasTag(CrateTag);
+    /// <summary>A cargo crate (<c>metalcrate</c>, <c>mediccrate</c> ...): for transport, not for keeping things in.</summary>
+    public static bool IsCrate(Item container) => container.HasTag(Tags.Crate);
 
     /// <summary>The item names preferred containers, and this isn't one of them.</summary>
     private static bool IsDisfavoured(Item item, ItemContainer container)

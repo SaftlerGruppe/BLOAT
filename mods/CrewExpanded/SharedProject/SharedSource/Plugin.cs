@@ -8,6 +8,7 @@ using CrewExpanded.Orders.Loot;
 using CrewExpanded.Orders.Mine;
 using CrewExpanded.Orders.Recycle;
 using CrewExpanded.Orders.Restock;
+using CrewExpanded.Orders.Sort;
 using Microsoft.Xna.Framework;
 
 namespace CrewExpanded;
@@ -20,7 +21,7 @@ public partial class Plugin : IBarotraumaPlugin
     /// characters (docs/LOOT_BODIES.md 4.5), only our objective for it goes.
     /// </remarks>
     private static readonly Identifier[] OrderIdentifiers = [RestockOrder.Identifier, MineOrder.Identifier, CleanOrder.Identifier, DeconstructOrder.Identifier,
-        RecycleOrder.Identifier, LootOrder.IdleIdentifier];
+        RecycleOrder.Identifier, LootOrder.IdleIdentifier, SortOrder.Identifier];
 
     public void Init()
     {
@@ -38,6 +39,7 @@ public partial class Plugin : IBarotraumaPlugin
         // Loot Bodies extends vanilla's Cleanup Items with a subclass (docs/LOOT_BODIES.md L1) and adds a hidden idle order.
         factory.Register(LootOrder.CleanupIdentifier, AIObjectiveCleanupAndLoot.Create);
         factory.Register(LootOrder.IdleIdentifier, CreateLootObjective);
+        factory.Register(SortOrder.Identifier, CreateSortObjective);
         Services.AIObjectiveRegistrar.RegisterObjectiveFactory(factory);
 
         // Lets bots on Mine Nearby trips stay outside; the game removes the patch when the plugin unloads.
@@ -58,6 +60,7 @@ public partial class Plugin : IBarotraumaPlugin
         DeconstructDebugCommands.Register();
         RecycleDebugCommands.Register();
         LootDebugCommands.Register();
+        SortDebugCommands.Register();
 
         InitProjectSpecific();
 
@@ -120,6 +123,11 @@ public partial class Plugin : IBarotraumaPlugin
     private static AIObjective CreateRecycleObjective(AIObjectiveManager objectiveManager, Order order, Character character, float priorityModifier)
     {
         return new AIObjectiveRecycle(character, objectiveManager, order.Option, priorityModifier);
+    }
+
+    private static AIObjective CreateSortObjective(AIObjectiveManager objectiveManager, Order order, Character character, float priorityModifier)
+    {
+        return new AIObjectiveSortStorage(character, objectiveManager, priorityModifier);
     }
 
     private static void OnPostUpdate(float deltaTime)
