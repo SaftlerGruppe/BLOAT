@@ -20,11 +20,11 @@ Sources: the game source (`FakeFishGames/Barotrauma`, `master` at d0f6921, match
 | T1 | What "belongs" means | **Strict upgrades** (decided 2026-12-07): an item moves only to a container that ranks strictly higher for it (4.2) and has room. Every move improves the ranking, so items never move back and forth and the order always finishes |
 | T2 | Crates | **Included** (decided 2026-12-07): cargo crates are unpacked like any other container. **Only crates in a rack** (2026-12-07): loose crates on the floor are already unpacked by vanilla's *Cleanup Items* (2.2), whose bots don't respect our claims; leaving them to it avoids two bots reaching for the same item and keeps Cleanup Items' role |
 | T3 | Who starts it | **Order only** (decided 2026-12-07). No idle entry |
-| T4 | Personal lockers | **Skipped** (decided 2026-12-07): nothing is taken out of or put into a container tagged `crewcab` |
+| T4 | Personal lockers | **Skipped** (decided 2026-12-07): nothing is taken out of or put into a container tagged `crewcab`. **For every order** (decided 2026-12-08): `Destinations.FindStorage` never picks a `crewcab` container, so no order of the mod fills a personal locker that Sort Storage would then never touch |
 | T5 | Floor items | **Left alone**: that's vanilla's *Cleanup Items* |
 | T6 | Order | A **new order**, `bloat_crewexpanded_sortstorage`, *Sort Storage*, category Maintenance, no options |
 | T7 | Shared storage search | `Destinations.FindStorage`, which every order of the mod uses to put things away, ranks containers **the same way** (4.2), so the other orders store things where this one would put them, and this order never undoes their work |
-| T8 | Bots' pockets | **Included** (decided 2026-12-07): the ordered bot first puts away what it carries but doesn't need (3.3). Only its **own** inventory: bots never take items out of another character's inventory, player or bot. Worn gear, the ID card, the headset, job items (TQ5) and items another objective is using stay |
+| T8 | Bots' pockets | **Included** (decided 2026-12-07): the ordered bot first puts away what it carries but doesn't need (3.3). Only its **own** inventory: bots never take items out of another character's inventory, player or bot. Worn gear, the ID card, the headset, job items (TQ5) and items another objective is using stay. **Any weapon in its hands stays** (decided 2026-12-08), job item or not; weapons in its pockets that aren't job items are put away |
 
 ---
 
@@ -85,6 +85,7 @@ SharedSource/
 | 2 | Secondary for the item |
 | 1 | Plain storage, the item states no preference |
 | 0 | Crates, the ordered bot's own pockets (T8), and storage the item has preferences against: anything here may move up |
+| -1 | Restricted by a player to other items: never a destination |
 
 A crate ranks 0 even if it's the item's cargo container, so unpacking always counts as an upgrade (T2). An item is
 **misplaced** when some reachable container ranks strictly higher and has a free slot (or a stack to join) that no other
@@ -141,10 +142,14 @@ What the bot carries at dismissal goes to the shared put-away (Clean Stains 4.4)
 Tested in singleplayer and on a dedicated server. Version: the next minor release after the features before it.
 
 **T0 — Shared ranking first** (before any sorting code)
-- `Destinations.StorageRank` and `FindStorage` ranking by it (T7), as a change of its own.
-- ☐ Restock's tests rerun: tanks and cells still go to refillers, chargers and storage as before, now preferring
-  primary containers.
-- ☐ Mine Nearby's haul and the shared put-away store items in their primary containers.
+- ☑ `Destinations.StorageRank` and `FindStorage` ranking by it (T7), as a change of its own. Already on main with the
+  shared core (a46cbdf); T0 adds the `crewcab` check for every order (T4) and `FindStorage(..., betterThanRank)` for
+  Sort Storage's strict upgrades (never a crate).
+- ☑ Restock's tests rerun: tanks and cells still go to refillers, chargers and storage as before, now preferring
+  primary containers (2026-12-08, `loaditems_*`, `restock_*`: 14 of 14 pass at 16x).
+- ☑ Mine Nearby's haul and the shared put-away store items in their primary containers (`core_mine_dismiss_puts_haul_away`,
+  `mine_plants_full_trip`, `deconstruct_output_to_storage` pass; `core_storage_primary_no_crewcab` checks primary over
+  secondary and the `crewcab` refusal).
 
 **T1 — Sorting**
 - ☐ A welding fuel tank in a medical cabinet moves to the engineering cabinet; a medkit in the engineering cabinet moves
@@ -173,7 +178,7 @@ container and rank, and a trace like the mining one.
 | # | Question | How we find out |
 |---|---|---|
 | TQ1 | ~~Do Sort Storage and Cleanup Items clash over loose crates?~~ | **Answered (2026-12-07):** Sort Storage leaves loose crates to Cleanup Items (T2) |
-| TQ2 | Does T7 (ranking in `FindStorage`) change where Restock puts tanks and cells in a way players notice? | Rerun the Restock tests after T1 |
+| TQ2 | ~~Does T7 (ranking in `FindStorage`) change where Restock puts tanks and cells in a way players notice?~~ | **Answered (2026-12-08): no.** Restock sends tanks and cells to a refiller or charger first (`FindRefillerOrStorage`); the ranking only decides the storage fallback, where a tank now goes to an oxygen tank shelf (its primary container) before a cabinet. All Restock and Load Items scenarios pass unchanged |
 | TQ3 | Should a stack-merge pass join partial stacks in the same container? | After T1 |
 | TQ4 | Are there modded containers that look like plain storage but hold equipment on purpose (e.g. weapon racks)? | Playtesting with popular container mods |
-| TQ5 | How does a bot tell its job items from items it picked up later? Vanilla gives job items no lasting mark, and a saved campaign keeps only the inventory | Read `JobPrefab` item sets and `CharacterInfo` saving; if nothing marks them, keep every item whose identifier is in the job's item set |
+| TQ5 | ~~How does a bot tell its job items from items it picked up later?~~ | **Answered (2026-12-08):** nothing marks them (`Job.GiveJobItems` spawns plain items; `JobPrefab.JobItem` is only the recipe). The bot keeps every item whose identifier is in its job variant's item set (`Job.HasJobItem`, with `JobItem.GetItemIdentifier` for team and game mode), so a mechanic keeps its spare welding fuel tank and an assistant its wrench |
