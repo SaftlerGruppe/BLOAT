@@ -114,7 +114,7 @@ Sources: the game source (`FakeFishGames/Barotrauma`, `master` at d0f6921, match
 ### 4.1 Content (XML)
 
 - `Content/Orders/Orders.xml`: a new `<Order identifier="bloat_crewexpanded_minenearby">` with options `minerals`, `plants`,
-  `all`, category `maintenance`, `appropriatejobs="mechanic,assistant"` (the cutter uses mechanical skill), not ignored at
+  `all`, category `maintenance` (`movement` since 1.9.0: the bots head out of the sub), `appropriatejobs="mechanic,assistant"` (the cutter uses mechanical skill), not ignored at
   outposts (outpost levels have no resources anyway).
 - `Content/Texts`: order name, option names and the bot's spoken replies, in English. A text missing in the current
   language falls back to English (`Text/LocalizedString/TagLString.cs:86-90`), as the settings already do; the Load Items

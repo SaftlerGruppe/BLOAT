@@ -13,6 +13,8 @@ tools/barotest.sh --mod CrewExpanded ../CrewExpanded/tests/*.json
 | --- | --- |
 | `core_storage_ranking.json` | `Destinations.FindStorage` / `StorageRank`: cabinets before crates, player restrictions rank 4, crates only as a last resort and never for items that prefer other storage |
 | `core_storage_primary_no_crewcab.json` | `Destinations.FindStorage`: an item's primary container before its secondary one; never a personal locker (`crewcab`), for every order |
+| `cleanup_option_stains.json` | Order menu (1.9.0): Cleanup Items with the *Stains* option runs Clean Stains |
+| `cleanup_option_storage.json` | Order menu (1.9.0): Cleanup Items with the *Storage* option runs Sort Storage |
 | `sort_moves_to_primary.json` | Sort Storage T1: a welding fuel tank leaves the medical cabinet for the engineering cabinet, a bandage goes the other way |
 | `sort_primary_full.json` | Sort Storage T1, T8: primary container full: a screwdriver goes to its secondary container, a welding fuel tank already in its secondary one stays, a bike horn with no container for it stays in the bot's pocket |
 | `sort_second_run_moves_nothing.json` | Sort Storage T1: once sorted, a second bot with the order moves nothing |
