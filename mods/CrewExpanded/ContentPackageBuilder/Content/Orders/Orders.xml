@@ -67,4 +67,19 @@
          ignoreatoutpost="true">
     <Sprite name="Command_CleanStains" texture="Content/Items/InventoryIconAtlas2.png" sourcerect="128,256,64,64" origin="0.5,0.5" />
   </Order>
+
+  <!--
+    Loot Bodies (docs/LOOT_BODIES.md L9, 4.4): the hidden order behind idle looting. Never shown in the command menu
+    (hidden orders are left out of it); used only as every job's autonomous entry, added from code. Looting under an
+    order goes through vanilla's Cleanup Items, which the mod extends (L1).
+    - An order prefab must exist: vanilla looks every autonomous entry up in the order prefabs.
+    - ignoreatoutpost: no looting at outposts (L5).
+    - The icon is vanilla's Cleanup Items icon; it shows only on a bot's order icon, if at all.
+  -->
+  <Order identifier="bloat_crewexpanded_lootbodies"
+         category="maintenance"
+         hidden="true"
+         ignoreatoutpost="true">
+    <Sprite name="Command_PumpWater" texture="Content/UI/CommandUIAtlas.png" sourcerect="896,512,128,128" />
+  </Order>
 </Orders>

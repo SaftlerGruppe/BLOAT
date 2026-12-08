@@ -12,6 +12,9 @@
   <!-- Clean Stains -->
   <ordername.bloat_crewexpanded_cleanstains>Clean Stains</ordername.bloat_crewexpanded_cleanstains>
 
+  <!-- Loot Bodies: the hidden idle order (docs/LOOT_BODIES.md L9) -->
+  <ordername.bloat_crewexpanded_lootbodies>Loot Bodies</ordername.bloat_crewexpanded_lootbodies>
+
   <!-- Deconstruct (vanilla's order, taken over: docs/DECONSTRUCT.md) -->
   <bloat_crewexpanded_deconstruct_done>Nothing left to deconstruct.</bloat_crewexpanded_deconstruct_done>
   <bloat_crewexpanded_deconstruct_nostorage>There's no room in our storage for what the deconstructor made.</bloat_crewexpanded_deconstruct_nostorage>
@@ -55,6 +58,14 @@
   <bloat_crewexpanded_setting_cleanautonomousfallback_tooltip>When no bot with a preferred cleaning job is alive, conscious and aboard, any idle bot cleans instead.</bloat_crewexpanded_setting_cleanautonomousfallback_tooltip>
   <bloat_crewexpanded_setting_cleanethanolreserve>Cleaning: ethanol reserve</bloat_crewexpanded_setting_cleanethanolreserve>
   <bloat_crewexpanded_setting_cleanethanolreserve_tooltip>Idle bots only take ethanol for cleaning while the sub keeps at least this many bottles in storage (part-used bottles count by how full they are). The Clean Stains order ignores the reserve.</bloat_crewexpanded_setting_cleanethanolreserve_tooltip>
+
+  <!-- Loot Bodies: settings -->
+  <bloat_crewexpanded_setting_lootautonomousenabled>Autonomous looting</bloat_crewexpanded_setting_lootautonomousenabled>
+  <bloat_crewexpanded_setting_lootautonomousenabled_tooltip>Idle bots take the items off dead enemies inside the sub and put them into storage on their own. Never at outposts, never stolen goods. The Cleanup Items order loots too, whatever this setting says.</bloat_crewexpanded_setting_lootautonomousenabled_tooltip>
+  <bloat_crewexpanded_setting_lootautonomousjobs>Preferred looting jobs</bloat_crewexpanded_setting_lootautonomousjobs>
+  <bloat_crewexpanded_setting_lootautonomousjobs_tooltip>Comma-separated job identifiers (e.g. assistant) whose bots loot dead enemies when idle.</bloat_crewexpanded_setting_lootautonomousjobs_tooltip>
+  <bloat_crewexpanded_setting_lootautonomousfallback>Any bot loots if no preferred job is available</bloat_crewexpanded_setting_lootautonomousfallback>
+  <bloat_crewexpanded_setting_lootautonomousfallback_tooltip>When no bot with a preferred looting job is alive, conscious and aboard, any idle bot loots instead.</bloat_crewexpanded_setting_lootautonomousfallback_tooltip>
 
   <!-- Clean Stains: what an ordered bot says (at most once a minute; idle bots stay silent) -->
   <bloat_crewexpanded_clean_nothing>There's nothing to clean right now.</bloat_crewexpanded_clean_nothing>

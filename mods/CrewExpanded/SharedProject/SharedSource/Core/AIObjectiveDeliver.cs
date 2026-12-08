@@ -1,4 +1,5 @@
 using Barotrauma;
+using Barotrauma.Items.Components;
 
 namespace CrewExpanded.Core;
 
@@ -58,6 +59,18 @@ public sealed class AIObjectiveDeliver : AIObjective
 
     /// <summary>Whether walking may fetch diving gear for flooded rooms (vanilla Load Items allows it under an order).</summary>
     public bool AllowFindDivingGear { get; init; }
+
+    /// <summary>
+    /// Loot Bodies (docs/LOOT_BODIES.md L8): the item may be fetched from a character's inventory while this returns
+    /// <c>true</c> for it. Without it a delivery never takes anything from a character.
+    /// </summary>
+    public Func<Item, bool>? MayTakeFromBody { get; init; }
+
+    /// <summary>
+    /// An item that fits neither the hands nor a pocket (a diving suit, a bag) may be worn to carry it, if the bot's
+    /// slot for it is free (docs/LOOT_BODIES.md LQ4). Nothing the bot wears is ever swapped out for it.
+    /// </summary>
+    public bool MayWearToCarry { get; init; }
 
     /// <summary>What was taken out of the destination to make room (see <see cref="Replace"/>).</summary>
     public List<Item> RemovedItems { get; } = new();
@@ -148,26 +161,61 @@ public sealed class AIObjectiveDeliver : AIObjective
     /// <summary>Walk to the item and take it.</summary>
     private void Fetch(HumanAIController ai, Item item)
     {
-        // Someone else has it, or another bot is fetching it.
-        if (item.GetRootInventoryOwner() is Character || !TargetReservations.TryReserve(item, character))
+        // Someone else has it (only a body may be looted, and only when allowed), or another bot is fetching it.
+        Character? body = item.GetRootInventoryOwner() as Character;
+        if ((body != null && (MayTakeFromBody == null || !MayTakeFromBody(item))) || !TargetReservations.TryReserve(item, character))
         {
             Abandon = true;
             return;
         }
-        Item source = item.GetRootInventoryOwner() as Item ?? item;
-        if (!character.CanInteractWith(source, checkLinked: false))
+        if (body != null)
         {
-            WalkTo(source, onFail: () => Abandon = true);
-            return;
+            if (!character.CanInteractWith(body))
+            {
+                WalkTo(body, onFail: () => Abandon = true);
+                return;
+            }
+        }
+        else
+        {
+            Item source = item.GetRootInventoryOwner() as Item ?? item;
+            if (!character.CanInteractWith(source, checkLinked: false))
+            {
+                WalkTo(source, onFail: () => Abandon = true);
+                return;
+            }
         }
         StopWalking();
         // Into the hands first, like vanilla's item fetching; any free slot if the hands are busy.
         // Never drop what the bot already holds (e.g. an old tank waiting to be put away).
         if (!ai.TakeItem(item, character.Inventory, equip: true, wear: false, dropOtherIfCannotMove: false, storeUnequipped: true)
-            && !ai.TakeItem(item, character.Inventory, equip: false, wear: false, dropOtherIfCannotMove: false))
+            && !ai.TakeItem(item, character.Inventory, equip: false, wear: false, dropOtherIfCannotMove: false)
+            && !(MayWearToCarry && TryWear(ai, item)))
         {
             Abandon = true;
         }
+    }
+
+    /// <summary>Wears the item if every slot it needs is free (see <see cref="MayWearToCarry"/>).</summary>
+    private bool TryWear(HumanAIController ai, Item item)
+    {
+        if (item.GetComponent<Wearable>() is not Wearable wearable) { return false; }
+        CharacterInventory inventory = character.Inventory;
+        foreach (InvSlotType slots in wearable.AllowedSlots)
+        {
+            if (slots.HasFlag(InvSlotType.Any)) { continue; }
+            bool free = true;
+            for (int i = 0; i < inventory.Capacity; i++)
+            {
+                if (slots.HasFlag(inventory.SlotTypes[i]) && inventory.SlotTypes[i] != InvSlotType.None && inventory.GetItemAt(i) != null)
+                {
+                    free = false;
+                    break;
+                }
+            }
+            if (free) { return ai.TakeItem(item, inventory, equip: true, wear: true, dropOtherIfCannotMove: false); }
+        }
+        return false;
     }
 
     /// <summary>Walk to the destination, take out what the item replaces, put it in.</summary>
