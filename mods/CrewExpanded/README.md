@@ -128,7 +128,7 @@ Cheat commands (enable cheats first) for repeatable tests:
 - `bloat_crewexpanded_recycletrace [on|off]`: prints what Recycle bots decide (jobs, skipped fabricators, what they say) to the console.
 - `bloat_crewexpanded_fabricatoraccess [on|off]`: `off` makes the mod behave as if the game's private fabricator call were missing, for testing that case.
 - `bloat_crewexpanded_fabricate [fabricator id] [item identifier] [character id]`: starts a recipe on a fabricator with what's in its input, the way bots do.
-- `bloat_crewexpanded_puppet [character id] select [item id] | deselect | skill [identifier] [level]`: makes a character open or close an item's screen as a player would, or sets one of its skills.
+- `bloat_crewexpanded_puppet [character id] select [item id] | deselect | skill [identifier] [level]`: makes a character open or close an item's screen as a player would (its AI is off meanwhile), or sets one of its skills.
 - `bloat_crewexpanded_storage [item id or identifier] [character id]`: prints where a bot would put an item away, and that container's storage rank.
 
 Automated scenarios for [BaroRemote](../BaroRemote/README.md) are in [tests/](tests/README.md).
@@ -144,7 +144,7 @@ Automated scenarios for [BaroRemote](../BaroRemote/README.md) are in [tests/](te
 2. **Mine Nearby** *(EVA)*: done, version 1.1.0 ([docs/MINE_NEARBY.md](docs/MINE_NEARBY.md)).
 3. **Clean Stains** *(Maintenance)*: bots clean blood, vomit and other stains off the walls with a sprayer and ethanol, on order and on their own when idle. Done, version 1.2.0 ([docs/CLEAN_STAINS.md](docs/CLEAN_STAINS.md)).
 4. **Deconstruct, overhauled** *(Maintenance)*: vanilla's *Deconstruct* order, taken over; bots also carry the output into storage in the sub, from its own deconstructor and from an outpost's. In progress: the sub's own deconstructors are done and tested on a dedicated server, outposts are still open ([docs/DECONSTRUCT.md](docs/DECONSTRUCT.md)).
-5. **Recycle** *(Maintenance)*: bots refill empty ammo boxes, fuel tanks and the like with the fabricator's recycle recipes and store the results. Planned in [docs/RECYCLE.md](docs/RECYCLE.md).
+5. **Recycle** *(Maintenance)*: bots refill empty ammo boxes, fuel tanks and the like with the fabricator's recycle recipes and store the results. Tested on a dedicated server; checks in the real game are still open ([docs/RECYCLE.md](docs/RECYCLE.md)).
 
 See [docs/PLAN.md](docs/PLAN.md) for the development plan.
 

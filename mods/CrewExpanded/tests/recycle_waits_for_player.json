@@ -1,6 +1,6 @@
 {
   "name": "CrewExpanded Recycle: the bot waits while someone has the fabricator open",
-  "description": "RECYCLE.md R1 and 4.3, 'a player using the fabricator: the bot waits'. A headless server has no players, so the second crew member (an assistant with the Wait order) stands in for one: the cheat-only puppet command moves it to the fabricator and opens its screen (Character.SelectedItem), as a player at the fabricator would. The mechanic with the Recycle order must skip the busy fabricator (the trace says so), leave the empty tank where it is and not start anything for 20 s. Once the screen is closed, the tank must be refilled and stored.",
+  "description": "RECYCLE.md R1 and 4.3, 'a player using the fabricator: the bot waits'. A headless server has no players, so the second crew member (an assistant) stands in for one: the cheat-only puppet command moves it to the fabricator, opens its screen (Character.SelectedItem) and switches its AI off meanwhile, as a player at the fabricator would be. With its AI on, vanilla closes the screen as soon as the bot walks or idles, which made this scenario flaky. The mechanic with the Recycle order must skip the busy fabricator (the trace says so), leave the empty tank where it is and not start anything for 20 s. Once the screen is closed, the tank must be refilled and stored.",
   "setup": {
     "mods": [
       "CrewExpanded"
@@ -125,14 +125,6 @@
         ]
       },
       "timeout": 5
-    },
-    {
-      "call": "character_order",
-      "args": {
-        "character": "$crew2",
-        "action": "order",
-        "order": "wait"
-      }
     },
     {
       "call": "console_exec",

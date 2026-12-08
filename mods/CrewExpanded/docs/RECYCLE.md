@@ -99,6 +99,7 @@ SharedSource/
     ├── RecycleOrder.cs              # identifiers, options
     ├── RefillRecipes.cs             # which recipes are refills, per empty item and option
     ├── AIObjectiveRecycle.cs        # the order: find empties, run fabrication jobs, put tanks back into tools
+    ├── RecycleTrace.cs              # the trace switched by bloat_crewexpanded_recycletrace
     └── RecycleDebugCommands.cs      # cheat-only test commands
 ```
 
@@ -130,21 +131,23 @@ One job at a time per bot:
 Tested in singleplayer and on a dedicated server. Version: the next minor release after the features before it.
 
 **R1 — Fuel tanks**
-- ☐ *Fuel tanks*: an empty welding fuel tank and ethanol in storage; the bot refills it and stores the full tank.
-- ☐ A low-skill bot also manages, slower.
-- ☐ Missing ethanol: the bot says what's missing and waits.
-- ☐ A player using the fabricator: the bot waits.
-- ☐ An empty tank in a stored welding tool: refilled and back in the same tool.
-- ☐ The private call missing (simulated): a clear message, no errors.
+- ☑ *Fuel tanks*: an empty welding fuel tank and ethanol in storage; the bot refills it and stores the full tank (`recycle_toolfuel_refills_tank`, reactor power).
+- ☑ A low-skill bot also manages, slower (`recycle_low_skill_slower`).
+- ☑ Missing ethanol: the bot says what's missing and waits (`recycle_missing_ingredient_waits`).
+- ☑ A player using the fabricator: the bot waits (`recycle_waits_for_player`; a crew member with the screen open stands in for the player).
+- ☑ An empty tank in a stored welding tool: refilled and back in the same tool (`recycle_tank_back_into_tool`).
+- ☑ The private call missing (simulated): a clear message, no errors (`recycle_unsupported_says_so`).
 
 **R2 — Ammo and the rest**
-- ☐ *Ammo*: an empty coilgun box becomes a coilgun box; the same for another box type.
-- ☐ *Everything*: oxygenite tanks and fuel rods too; *Ammo* never touches them.
-- ☐ Two bots, two fabricators: no item or fabricator used twice.
-- ☐ Dismissal mid-job; dedicated server with two clients; unload.
+- ☑ *Ammo*: an empty coilgun box becomes a coilgun box; the same for another box type (`recycle_ammo_refills_boxes_only`, chaingun).
+- ☑ *All*: oxygenite tanks and fuel rods too (`recycle_all_refills_tank_and_rod`); *Ammo* never touches them (`recycle_ammo_refills_boxes_only`).
+- ☑ Two bots, two fabricators: no item or fabricator used twice (`recycle_two_bots_two_fabricators`).
+- ◐ Dismissal mid-job ☑ (`recycle_dismiss_mid_job`). Open: a dedicated server with two clients (a headless test server has none) and a hand check in singleplayer. Unload is covered only by the shared cleanup (the order is in `Plugin.OrderIdentifiers`), not by a Recycle scenario.
 
 **Test helpers (cheat-only):** `bloat_crewexpanded_refills` (refill recipes the sub could run now, and what's missing for
-the others) and a trace like the mining one.
+the others) and a trace like the mining one (`bloat_crewexpanded_recycletrace`). Also added: `bloat_crewexpanded_fabricatoraccess`
+(simulates the missing private call), `bloat_crewexpanded_fabricate` (starts a recipe directly) and `bloat_crewexpanded_puppet`
+(opens or closes an item's screen for a character, sets a skill). All scenarios run at `--time-scale 16`.
 
 ---
 
@@ -195,3 +198,8 @@ the others) and a trace like the mining one.
 - **One trip.** The bot picks up every ingredient first (free pockets, then free hands, never putting down what it
   holds), then loads the input at once; only with no free pocket or hand does it carry one item at a time.
 
+- **A stand-in for a player at the fabricator.** A headless server has no players. A crew bot with the fabricator's
+  screen open (`Character.SelectedItem`) is the same to the order, but vanilla's AI closes the screen whenever the bot
+  walks (`AIObjectiveGoTo`) or idles (`AIObjectiveIdle`), which made the first version of `recycle_waits_for_player`
+  flaky (passed alone, failed in the suite). `bloat_crewexpanded_puppet ... select` therefore switches the character's
+  AI off (`AIController.Enabled`) until `deselect`.

@@ -44,7 +44,7 @@ public static class RecycleDebugCommands
         DebugCommands.Register(PuppetCommand,
             $"{PuppetCommand} [character id] select [item id] | deselect | skill [identifier] [level]: Makes a character "
             + "open an item's screen as a player would (it is moved next to the item first), close it again, or sets one of "
-            + "its skills. For testing.",
+            + "its skills. While it has the screen open, its AI is off (as for a player at the screen). For testing.",
             Puppet);
     }
 
@@ -133,12 +133,16 @@ public static class RecycleDebugCommands
         switch (args[1].ToLowerInvariant())
         {
             case "select" when args.Length > 2 && FindEntity(args[2]) is Item item:
+                // Its own AI would close the screen as soon as it walks or idles (AIObjectiveGoTo, AIObjectiveIdle), so
+                // it's switched off while the character holds the screen, like a player standing at it.
+                if (character.AIController != null) { character.AIController.Enabled = false; }
                 character.TeleportTo(item.WorldPosition);
                 character.SelectedItem = item;
                 reply($"{character.Name} opened {item.Name} ({item.ID}).");
                 break;
             case "deselect":
                 character.SelectedItem = null;
+                if (character.AIController != null) { character.AIController.Enabled = true; }
                 reply($"{character.Name} closed what it had open.");
                 break;
             case "skill" when args.Length > 3 && character.Info != null
