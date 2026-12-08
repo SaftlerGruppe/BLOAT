@@ -123,6 +123,10 @@ values apply; clients need the *Manage round* permission to change them.
 
 Every setting with its default, range and tooltip, and how the switches behave: [docs/SETTINGS.md](docs/SETTINGS.md).
 
+### Languages
+
+English and Brazilian Portuguese (community translation). In every other language the game ships with, only the *Restock everything* option name is translated; the rest shows in English.
+
 ### Compatibility
 
 - Overrides vanilla's `loaditems` order. Other mods that change Load Items will conflict; whichever loads last wins the order definition, and this mod's behaviour always runs.
