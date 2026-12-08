@@ -1,24 +1,225 @@
 <?xml version="1.0" encoding="utf-8"?>
 <infotexts language="Brazilian Portuguese" nowhitespace="false" translatedname="Português brasileiro">
   <!--
-    Vanilla's Load Items order with the mod's fourth option ("all").
-    The first three names are vanilla's own translation (game version 1.15.34.1); they must stay in vanilla's order.
+    Translation by the community (GitHub issue #29). Order names and item names follow vanilla's own Brazilian Portuguese
+    texts (game version 1.15.34.1): "Pilha" for the battery cell, "Recarregar itens", "Limpar Itens", "Desconstruir itens".
   -->
+  <!-- Vanilla's Load Items order with the mod's fourth option ("all"). The first three names are vanilla's; they must stay in vanilla's order. -->
   <Override>
     <orderoptions.loaditems>Recarregar pilhas, Recarregar tanques de oxigênio, Recarregar munição, Reabastecer tudo</orderoptions.loaditems>
+    <!-- Cleanup Items as the group of the tidying orders (Content/Orders/Orders.xml): loose items, stains, storage. -->
+    <orderoptions.cleanupitems>Itens soltos, Manchas, Armazenamento</orderoptions.cleanupitems>
   </Override>
 
-  <!-- Settings. "Pilha" matches vanilla's name for the battery cell. -->
-  <bloat_crewexpanded_setting_autonomousenabled>Reabastecimento autônomo</bloat_crewexpanded_setting_autonomousenabled>
-  <bloat_crewexpanded_setting_autonomousenabled_tooltip>Bots ociosos reabastecem equipamentos por conta própria, sem receber ordens.</bloat_crewexpanded_setting_autonomousenabled_tooltip>
-  <bloat_crewexpanded_setting_autonomousjobs>Trabalhos de reabastecimento preferidos</bloat_crewexpanded_setting_autonomousjobs>
-  <bloat_crewexpanded_setting_autonomousjobs_tooltip>Identificadores de trabalho separados por vírgula (ex.: assistant) cujos bots reabastecem quando ociosos.</bloat_crewexpanded_setting_autonomousjobs_tooltip>
-  <bloat_crewexpanded_setting_autonomousfallback>Qualquer bot reabastece se nenhum trabalho preferido estiver disponível</bloat_crewexpanded_setting_autonomousfallback>
-  <bloat_crewexpanded_setting_autonomousfallback_tooltip>Quando nenhum bot com um trabalho preferido estiver vivo, consciente e a bordo, qualquer bot ocioso reabastece em vez disso.</bloat_crewexpanded_setting_autonomousfallback_tooltip>
-  <bloat_crewexpanded_setting_restockthreshold>Limite de reabastecimento</bloat_crewexpanded_setting_restockthreshold>
-  <bloat_crewexpanded_setting_restockthreshold_tooltip>Equipamentos de mergulho e dispositivos armazenados recebem um tanque de oxigênio ou uma pilha mais cheia quando a carga atual cai abaixo deste nível. A carga do substituto deve estar pelo menos a meio caminho entre este nível e o máximo.</bloat_crewexpanded_setting_restockthreshold_tooltip>
-  <bloat_crewexpanded_setting_restockstoreddivinggear>Reabastecer equipamentos de mergulho armazenados</bloat_crewexpanded_setting_restockstoreddivinggear>
+  <!-- Mine Nearby (option names in the order of Content/Orders/Orders.xml) -->
+  <ordername.bloat_crewexpanded_minenearby>Minerar por Perto</ordername.bloat_crewexpanded_minenearby>
+  <orderoptions.bloat_crewexpanded_minenearby>Minerais, Plantas, Minerais e plantas</orderoptions.bloat_crewexpanded_minenearby>
+
+  <!-- Clean Stains -->
+  <ordername.bloat_crewexpanded_cleanstains>Limpar Manchas</ordername.bloat_crewexpanded_cleanstains>
+
+  <!-- Loot Bodies: the hidden idle order (docs/LOOT_BODIES.md L9) -->
+  <ordername.bloat_crewexpanded_lootbodies>Saquear Corpos</ordername.bloat_crewexpanded_lootbodies>
+
+  <!-- Deconstruct (vanilla's order, taken over: docs/DECONSTRUCT.md) -->
+  <bloat_crewexpanded_deconstruct_done>Não há mais nada para desconstruir.</bloat_crewexpanded_deconstruct_done>
+  <bloat_crewexpanded_deconstruct_nostorage>Não há espaço no nosso armazenamento para o que o desconstrutor produziu.</bloat_crewexpanded_deconstruct_nostorage>
+
+  <!-- Sort Storage (docs/SORT_STORAGE.md); said once when nothing is left to move -->
+  <ordername.bloat_crewexpanded_sortstorage>Organizar Armazenamento</ordername.bloat_crewexpanded_sortstorage>
+  <bloat_crewexpanded_sort_done>O armazenamento está organizado.</bloat_crewexpanded_sort_done>
+
+  <!-- Mine Nearby: what bots say (at most once a minute) -->
+  <bloat_crewexpanded_mine_nothingnearby>Nada para coletar dentro de [range] m do submarino.</bloat_crewexpanded_mine_nothingnearby>
+  <bloat_crewexpanded_mine_waitingforstop>Esperando o submarino parar antes de eu sair.</bloat_crewexpanded_mine_waitingforstop>
+  <bloat_crewexpanded_mine_notfit>Estou ferido, então vou ficar aqui por enquanto.</bloat_crewexpanded_mine_notfit>
+  <bloat_crewexpanded_mine_lowoxygen>Meu traje não tem oxigênio para essa viagem e não há tanque mais cheio, então vou ficar.</bloat_crewexpanded_mine_lowoxygen>
+  <bloat_crewexpanded_mine_toodeep>Tudo no alcance é mais profundo do que meu traje suporta.</bloat_crewexpanded_mine_toodeep>
+  <bloat_crewexpanded_mine_enemy>Tem algo hostil lá fora, ainda não vou sair.</bloat_crewexpanded_mine_enemy>
+  <bloat_crewexpanded_mine_nosuit>Não consigo encontrar um traje de mergulho, então não posso sair.</bloat_crewexpanded_mine_nosuit>
+  <bloat_crewexpanded_mine_inventoryfull>Meus bolsos estão cheios, não posso coletar nada.</bloat_crewexpanded_mine_inventoryfull>
+  <bloat_crewexpanded_mine_nocutter>Não consigo preparar um cortador de plasma com um tanque de oxigênio, então vou deixar os minerais por enquanto.</bloat_crewexpanded_mine_nocutter>
+
+  <!-- Clean Stains: what an ordered bot says (at most once a minute; idle bots stay silent) -->
+  <bloat_crewexpanded_clean_nothing>Não há nada para limpar agora.</bloat_crewexpanded_clean_nothing>
+  <bloat_crewexpanded_clean_nosprayer>Não consigo encontrar um pulverizador para limpar.</bloat_crewexpanded_clean_nosprayer>
+  <bloat_crewexpanded_clean_noethanol>Não tenho etanol para o pulverizador, então não posso limpar.</bloat_crewexpanded_clean_noethanol>
+  <!-- Recycle (docs/RECYCLE.md; option names in the order of Content/Orders/Orders.xml) -->
+  <ordername.bloat_crewexpanded_recycle>Reciclar</ordername.bloat_crewexpanded_recycle>
+  <orderoptions.bloat_crewexpanded_recycle>Munição, Combustível de ferramenta, Tudo</orderoptions.bloat_crewexpanded_recycle>
+  <!-- Recycle: what an ordered bot says (at most every half minute) -->
+  <bloat_crewexpanded_recycle_nothing>Não há nada para reabastecer agora.</bloat_crewexpanded_recycle_nothing>
+  <bloat_crewexpanded_recycle_done>Não há mais nada para reabastecer.</bloat_crewexpanded_recycle_done>
+  <bloat_crewexpanded_recycle_missing>Preciso de [items] para reabastecer o [item].</bloat_crewexpanded_recycle_missing>
+  <bloat_crewexpanded_recycle_nofabricator>Não há um fabricador que eu possa usar para isso.</bloat_crewexpanded_recycle_nofabricator>
+  <bloat_crewexpanded_recycle_nopower>O fabricador está sem energia.</bloat_crewexpanded_recycle_nopower>
+  <bloat_crewexpanded_recycle_busy>O fabricador está em uso, vou esperar.</bloat_crewexpanded_recycle_busy>
+  <bloat_crewexpanded_recycle_lastone>Esse é o último [item] a bordo, vou usá-lo.</bloat_crewexpanded_recycle_lastone>
+  <bloat_crewexpanded_recycle_unsupported>Não consigo operar o fabricador: o CrewExpanded não suporta esta versão do jogo para isso.</bloat_crewexpanded_recycle_unsupported>
+
+  <!-- Settings page (docs/SETTINGS.md): one heading per order, which is the order's own name (ordername.*) as the order menu shows it; labels are short because the heading names the order -->
+  <bloat_crewexpanded_settingspage_advanced>Mostrar configurações avançadas</bloat_crewexpanded_settingspage_advanced>
+  <bloat_crewexpanded_settingspage_advanced_tooltip>Ajuste de tempo e distância para cada ordem. Os padrões são os testados: altere apenas se os bots se comportarem mal no seu submarino, e use Redefinir para voltar.</bloat_crewexpanded_settingspage_advanced_tooltip>
+  <bloat_crewexpanded_settingspage_advancedheading>Avançado</bloat_crewexpanded_settingspage_advancedheading>
+
+  <!-- Settings: all orders -->
+  <bloat_crewexpanded_settinggroup_general>Todas as ordens</bloat_crewexpanded_settinggroup_general>
+  <bloat_crewexpanded_settinggroup_general_description>Regras que todas as ordens do mod seguem.</bloat_crewexpanded_settinggroup_general_description>
+  <bloat_crewexpanded_setting_storagenocrewcabinets>Ficar fora dos armários da tripulação</bloat_crewexpanded_setting_storagenocrewcabinets>
+  <bloat_crewexpanded_setting_storagenocrewcabinets_tooltip>Ligado: nenhuma ordem coloca nada no armário pessoal de um membro da tripulação. Desligado: os armários da tripulação contam como armazenamento comum que as ordens podem preencher. Organizar Armazenamento nunca tira nada deles de qualquer forma.</bloat_crewexpanded_setting_storagenocrewcabinets_tooltip>
+
+  <!-- Settings: Load Items -->
+  <bloat_crewexpanded_settinggroup_restock_description>Bots em Recarregar itens, ou bots ociosos, reabastecem tanques de oxigênio, pilhas e munição, também em equipamentos de mergulho e dispositivos armazenados.</bloat_crewexpanded_settinggroup_restock_description>
+  <bloat_crewexpanded_setting_restockenabled>Ativado</bloat_crewexpanded_setting_restockenabled>
+  <bloat_crewexpanded_setting_restockenabled_tooltip>Desligado: a ordem Recarregar itens funciona como no jogo sem mod, e bots ociosos não reabastecem. Aplica-se a ordens dadas após a mudança.</bloat_crewexpanded_setting_restockenabled_tooltip>
+  <bloat_crewexpanded_setting_autonomousenabled>Bots ociosos reabastecem sozinhos</bloat_crewexpanded_setting_autonomousenabled>
+  <bloat_crewexpanded_setting_autonomousenabled_tooltip>Bots sem mais nada para fazer reabastecem sem receber ordens. Nunca em postos avançados, e apenas a tripulação dos jogadores.</bloat_crewexpanded_setting_autonomousenabled_tooltip>
+  <bloat_crewexpanded_setting_autonomousjobs>Trabalhos preferidos</bloat_crewexpanded_setting_autonomousjobs>
+  <bloat_crewexpanded_setting_autonomousjobs_tooltip>Identificadores de trabalho separados por vírgula (ex.: assistant, mechanic) cujos bots ociosos reabastecem. Vazio: apenas a configuração abaixo decide.</bloat_crewexpanded_setting_autonomousjobs_tooltip>
+  <bloat_crewexpanded_setting_autonomousfallback>Qualquer bot ocioso se nenhum desses estiver livre</bloat_crewexpanded_setting_autonomousfallback>
+  <bloat_crewexpanded_setting_autonomousfallback_tooltip>Quando nenhum bot com um trabalho preferido está vivo, consciente e a bordo, qualquer bot ocioso reabastece em vez disso.</bloat_crewexpanded_setting_autonomousfallback_tooltip>
+  <bloat_crewexpanded_setting_restockthreshold>Reabastecer abaixo de</bloat_crewexpanded_setting_restockthreshold>
+  <bloat_crewexpanded_setting_restockthreshold_tooltip>Equipamentos de mergulho e dispositivos armazenados recebem um tanque de oxigênio ou pilha mais cheios quando os seus caem abaixo deste nível. O substituto deve conter pelo menos metade do caminho entre este nível e o cheio.</bloat_crewexpanded_setting_restockthreshold_tooltip>
+  <bloat_crewexpanded_setting_restockstoreddivinggear>Equipamentos de mergulho armazenados</bloat_crewexpanded_setting_restockstoreddivinggear>
   <bloat_crewexpanded_setting_restockstoreddivinggear_tooltip>Colocar tanques de oxigênio mais cheios em trajes e máscaras de mergulho que estão armazenados, não vestidos. Trajes em um armário de traje de mergulho funcional se reabastecem sozinhos e são deixados em paz.</bloat_crewexpanded_setting_restockstoreddivinggear_tooltip>
-  <bloat_crewexpanded_setting_restockdevices>Reabastecer dispositivos</bloat_crewexpanded_setting_restockdevices>
+  <bloat_crewexpanded_setting_restockdevices>Dispositivos e ferramentas</bloat_crewexpanded_setting_restockdevices>
   <bloat_crewexpanded_setting_restockdevices_tooltip>Trocar pilhas fracas em dispositivos e ferramentas armazenados por carregadas.</bloat_crewexpanded_setting_restockdevices_tooltip>
+  <bloat_crewexpanded_setting_restocksearchinterval>Intervalo de busca</bloat_crewexpanded_setting_restocksearchinterval>
+  <bloat_crewexpanded_setting_restocksearchinterval_tooltip>Com que frequência um bot de reabastecimento procura novas coisas para reabastecer. Mais curto reage mais rápido, mas custa mais desempenho com muitos bots.</bloat_crewexpanded_setting_restocksearchinterval_tooltip>
+
+  <!-- Settings: Mine Nearby -->
+  <bloat_crewexpanded_settinggroup_mine_description>Bots em Minerar por Perto, ou bots ociosos, vestem um traje de mergulho, nadam e coletam minerais e plantas perto do submarino, e voltam antes que fique perigoso.</bloat_crewexpanded_settinggroup_mine_description>
+  <bloat_crewexpanded_setting_mineenabled>Ativado</bloat_crewexpanded_setting_mineenabled>
+  <bloat_crewexpanded_setting_mineenabled_tooltip>Desligado: bots com Minerar por Perto dizem que está desligado e não fazem nada. A ordem permanece no menu, porque o jogo não consegue esconder uma ordem enquanto ela roda. Aplica-se a ordens dadas após a mudança. Bots ociosos também não vão minerar.</bloat_crewexpanded_setting_mineenabled_tooltip>
+  <bloat_crewexpanded_setting_mineautonomousenabled>Bots ociosos vão minerar sozinhos</bloat_crewexpanded_setting_mineautonomousenabled>
+  <bloat_crewexpanded_setting_mineautonomousenabled_tooltip>Desligado por padrão. Bots sem mais nada para fazer vestem um traje de mergulho e coletam minerais e plantas perto do submarino sem receber ordens, silenciosamente, com as mesmas verificações de segurança da ordem. Uma viagem em andamento vem antes do reabastecimento ocioso, limpeza e saque. Nunca em postos avançados, e apenas a tripulação dos jogadores.</bloat_crewexpanded_setting_mineautonomousenabled_tooltip>
+  <bloat_crewexpanded_setting_mineautonomousjobs>Trabalhos preferidos</bloat_crewexpanded_setting_mineautonomousjobs>
+  <bloat_crewexpanded_setting_mineautonomousjobs_tooltip>Identificadores de trabalho separados por vírgula (ex.: assistant, mechanic) cujos bots ociosos vão minerar. Vazio: apenas a configuração abaixo decide.</bloat_crewexpanded_setting_mineautonomousjobs_tooltip>
+  <bloat_crewexpanded_setting_mineautonomousfallback>Qualquer bot ocioso se nenhum desses estiver livre</bloat_crewexpanded_setting_mineautonomousfallback>
+  <bloat_crewexpanded_setting_mineautonomousfallback_tooltip>Quando nenhum bot com um trabalho preferido está vivo, consciente e a bordo, qualquer bot ocioso vai minerar em vez disso.</bloat_crewexpanded_setting_mineautonomousfallback_tooltip>
+  <bloat_crewexpanded_setting_miningrange>Alcance de busca</bloat_crewexpanded_setting_miningrange>
+  <bloat_crewexpanded_setting_miningrange_tooltip>Até que distância do submarino os bots procuram minerais e plantas.</bloat_crewexpanded_setting_miningrange_tooltip>
+  <bloat_crewexpanded_setting_miningreturnoxygen>Voltar com oxigênio</bloat_crewexpanded_setting_miningreturnoxygen>
+  <bloat_crewexpanded_setting_miningreturnoxygen_tooltip>Bots do lado de fora voltam quando o tanque de oxigênio do traje de mergulho cai abaixo deste nível.</bloat_crewexpanded_setting_miningreturnoxygen_tooltip>
+  <bloat_crewexpanded_setting_miningmaxtriptime>Viagem mais longa</bloat_crewexpanded_setting_miningmaxtriptime>
+  <bloat_crewexpanded_setting_miningmaxtriptime_tooltip>Bots voltam após esse tempo do lado de fora, contado a partir da saída da eclusa. A natação de volta vem por cima.</bloat_crewexpanded_setting_miningmaxtriptime_tooltip>
+  <bloat_crewexpanded_setting_mineminhealth>Saúde mínima</bloat_crewexpanded_setting_mineminhealth>
+  <bloat_crewexpanded_setting_mineminhealth_tooltip>Bots abaixo desta saúde ficam dentro, e bots do lado de fora voltam quando caem abaixo dela.</bloat_crewexpanded_setting_mineminhealth_tooltip>
+  <bloat_crewexpanded_setting_minemincuttertank>Combustível mínimo do cortador</bloat_crewexpanded_setting_minemincuttertank>
+  <bloat_crewexpanded_setting_minemincuttertank_tooltip>Um cortador de plasma só sai em uma viagem com pelo menos isso em seu tanque de oxigênio. Caso contrário, o bot primeiro procura um tanque mais cheio, ou deixa os minerais.</bloat_crewexpanded_setting_minemincuttertank_tooltip>
+  <bloat_crewexpanded_setting_minemaxsubspeed>Sair apenas abaixo da velocidade do submarino</bloat_crewexpanded_setting_minemaxsubspeed>
+  <bloat_crewexpanded_setting_minemaxsubspeed_tooltip>Bots esperam dentro até o submarino se mover mais devagar que isso.</bloat_crewexpanded_setting_minemaxsubspeed_tooltip>
+  <bloat_crewexpanded_setting_mineenemydistance>Distância do inimigo</bloat_crewexpanded_setting_mineenemydistance>
+  <bloat_crewexpanded_setting_mineenemydistance_tooltip>Hostis mais perto que isso mantêm os bots dentro, e mandam bots do lado de fora de volta para casa.</bloat_crewexpanded_setting_mineenemydistance_tooltip>
+  <bloat_crewexpanded_setting_mineoxygenmargin>Margem de segurança de oxigênio</bloat_crewexpanded_setting_mineoxygenmargin>
+  <bloat_crewexpanded_setting_mineoxygenmargin_tooltip>Oxigênio extra, como uma fração de um tanque cheio, mantido além do que a natação de volta precisa.</bloat_crewexpanded_setting_mineoxygenmargin_tooltip>
+  <bloat_crewexpanded_setting_mineminsparetank>Tanque sobressalente mínimo do cortador</bloat_crewexpanded_setting_mineminsparetank>
+  <bloat_crewexpanded_setting_mineminsparetank_tooltip>Um tanque de oxigênio sobressalente para o cortador de plasma só é levado quando contém pelo menos isso.</bloat_crewexpanded_setting_mineminsparetank_tooltip>
+  <bloat_crewexpanded_setting_minemaxcuttime>Limite de tempo de corte</bloat_crewexpanded_setting_minemaxcuttime>
+  <bloat_crewexpanded_setting_minemaxcuttime_tooltip>Quanto tempo um bot continua cortando um mineral antes de desistir dele.</bloat_crewexpanded_setting_minemaxcuttime_tooltip>
+  <bloat_crewexpanded_setting_mineretrydelay>Atraso de nova tentativa</bloat_crewexpanded_setting_mineretrydelay>
+  <bloat_crewexpanded_setting_mineretrydelay_tooltip>Quanto tempo um mineral ou planta que o bot desistiu é deixado em paz antes de ele tentar de novo. Dobra a cada nova falha.</bloat_crewexpanded_setting_mineretrydelay_tooltip>
+  <bloat_crewexpanded_setting_minespeechinterval>Intervalo da linha de status</bloat_crewexpanded_setting_minespeechinterval>
+  <bloat_crewexpanded_setting_minespeechinterval_tooltip>Tempo mínimo antes de um bot repetir a mesma linha de status, ex.: que não há nada para fazer.</bloat_crewexpanded_setting_minespeechinterval_tooltip>
+
+  <!-- Settings: Clean Stains -->
+  <bloat_crewexpanded_settinggroup_clean_description>Bots em Limpar Manchas, ou bots ociosos, pulverizam etanol em sangue, vômito e outras manchas no submarino.</bloat_crewexpanded_settinggroup_clean_description>
+  <bloat_crewexpanded_setting_cleanenabled>Ativado</bloat_crewexpanded_setting_cleanenabled>
+  <bloat_crewexpanded_setting_cleanenabled_tooltip>Desligado: bots com Limpar Manchas dizem que está desligado e não fazem nada. A ordem permanece no menu, porque o jogo não consegue esconder uma ordem enquanto ela roda. Aplica-se a ordens dadas após a mudança. Bots ociosos também não limpam.</bloat_crewexpanded_setting_cleanenabled_tooltip>
+  <bloat_crewexpanded_setting_cleanautonomousenabled>Bots ociosos limpam sozinhos</bloat_crewexpanded_setting_cleanautonomousenabled>
+  <bloat_crewexpanded_setting_cleanautonomousenabled_tooltip>Bots sem mais nada para fazer limpam manchas sem receber ordens. Nunca em postos avançados, e apenas a tripulação dos jogadores.</bloat_crewexpanded_setting_cleanautonomousenabled_tooltip>
+  <bloat_crewexpanded_setting_cleanautonomousjobs>Trabalhos preferidos</bloat_crewexpanded_setting_cleanautonomousjobs>
+  <bloat_crewexpanded_setting_cleanautonomousjobs_tooltip>Identificadores de trabalho separados por vírgula (ex.: assistant, mechanic) cujos bots ociosos limpam. Vazio: apenas a configuração abaixo decide.</bloat_crewexpanded_setting_cleanautonomousjobs_tooltip>
+  <bloat_crewexpanded_setting_cleanautonomousfallback>Qualquer bot ocioso se nenhum desses estiver livre</bloat_crewexpanded_setting_cleanautonomousfallback>
+  <bloat_crewexpanded_setting_cleanautonomousfallback_tooltip>Quando nenhum bot com um trabalho preferido está vivo, consciente e a bordo, qualquer bot ocioso limpa em vez disso.</bloat_crewexpanded_setting_cleanautonomousfallback_tooltip>
+  <bloat_crewexpanded_setting_cleanethanolreserve>Reserva de etanol para limpeza ociosa</bloat_crewexpanded_setting_cleanethanolreserve>
+  <bloat_crewexpanded_setting_cleanethanolreserve_tooltip>Bots ociosos só pegam etanol para limpeza enquanto o submarino mantém pelo menos esta quantidade de garrafas no armazenamento (garrafas parcialmente usadas contam pelo quão cheias estão). A ordem Limpar Manchas ignora a reserva.</bloat_crewexpanded_setting_cleanethanolreserve_tooltip>
+  <bloat_crewexpanded_setting_cleanmaxwater>Ignorar salas alagadas acima de</bloat_crewexpanded_setting_cleanmaxwater>
+  <bloat_crewexpanded_setting_cleanmaxwater_tooltip>Salas com mais água que isso são deixadas em paz até serem drenadas.</bloat_crewexpanded_setting_cleanmaxwater_tooltip>
+  <bloat_crewexpanded_setting_cleanmaxspraytime>Limite de tempo de pulverização</bloat_crewexpanded_setting_cleanmaxspraytime>
+  <bloat_crewexpanded_setting_cleanmaxspraytime_tooltip>Quanto tempo um bot pulveriza uma mancha antes de desistir dela.</bloat_crewexpanded_setting_cleanmaxspraytime_tooltip>
+  <bloat_crewexpanded_setting_cleanretrydelay>Atraso de nova tentativa</bloat_crewexpanded_setting_cleanretrydelay>
+  <bloat_crewexpanded_setting_cleanretrydelay_tooltip>Quanto tempo uma mancha que o bot desistiu é deixada em paz antes de ele tentar de novo. Dobra a cada nova falha.</bloat_crewexpanded_setting_cleanretrydelay_tooltip>
+  <bloat_crewexpanded_setting_cleanspeechinterval>Intervalo da linha de status</bloat_crewexpanded_setting_cleanspeechinterval>
+  <bloat_crewexpanded_setting_cleanspeechinterval_tooltip>Tempo mínimo antes de um bot repetir a mesma linha de status, ex.: que não há nada para fazer.</bloat_crewexpanded_setting_cleanspeechinterval_tooltip>
+
+  <!-- Settings: Deconstruct items -->
+  <bloat_crewexpanded_settinggroup_deconstruct_description>Bots em Desconstruir itens, ou bots ociosos, levam vários itens marcados ao desconstrutor de uma vez e colocam o que ele faz no armazenamento.</bloat_crewexpanded_settinggroup_deconstruct_description>
+  <bloat_crewexpanded_setting_deconstructenabled>Ativado</bloat_crewexpanded_setting_deconstructenabled>
+  <bloat_crewexpanded_setting_deconstructenabled_tooltip>Desligado: a ordem Desconstruir itens funciona como no jogo sem mod, um item por vez. Aplica-se a ordens dadas após a mudança. Bots ociosos também não desconstroem.</bloat_crewexpanded_setting_deconstructenabled_tooltip>
+  <bloat_crewexpanded_setting_deconstructautonomousenabled>Bots ociosos desconstroem sozinhos</bloat_crewexpanded_setting_deconstructautonomousenabled>
+  <bloat_crewexpanded_setting_deconstructautonomousenabled_tooltip>Desligado por padrão. Bots sem mais nada para fazer levam os itens que os jogadores marcaram para desconstrução ao desconstrutor e armazenam o que ele faz, sem receber ordens, silenciosamente. Nunca em postos avançados, e apenas a tripulação dos jogadores.</bloat_crewexpanded_setting_deconstructautonomousenabled_tooltip>
+  <bloat_crewexpanded_setting_deconstructautonomousjobs>Trabalhos preferidos</bloat_crewexpanded_setting_deconstructautonomousjobs>
+  <bloat_crewexpanded_setting_deconstructautonomousjobs_tooltip>Identificadores de trabalho separados por vírgula (ex.: assistant, mechanic) cujos bots ociosos desconstroem. Vazio: apenas a configuração abaixo decide.</bloat_crewexpanded_setting_deconstructautonomousjobs_tooltip>
+  <bloat_crewexpanded_setting_deconstructautonomousfallback>Qualquer bot ocioso se nenhum desses estiver livre</bloat_crewexpanded_setting_deconstructautonomousfallback>
+  <bloat_crewexpanded_setting_deconstructautonomousfallback_tooltip>Quando nenhum bot com um trabalho preferido está vivo, consciente e a bordo, qualquer bot ocioso desconstrói em vez disso.</bloat_crewexpanded_setting_deconstructautonomousfallback_tooltip>
+  <bloat_crewexpanded_setting_deconstructmaxload>Máximo de itens por viagem</bloat_crewexpanded_setting_deconstructmaxload>
+  <bloat_crewexpanded_setting_deconstructmaxload_tooltip>Quantos itens marcados um bot leva ao desconstrutor de uma vez. Os slots livres do desconstrutor e as mãos e bolsos livres do bot também limitam. 1 funciona como no jogo sem mod.</bloat_crewexpanded_setting_deconstructmaxload_tooltip>
+  <bloat_crewexpanded_setting_deconstructretrydelay>Atraso de nova tentativa</bloat_crewexpanded_setting_deconstructretrydelay>
+  <bloat_crewexpanded_setting_deconstructretrydelay_tooltip>Quanto tempo um item que o bot desistiu é deixado em paz antes de ele tentar de novo.</bloat_crewexpanded_setting_deconstructretrydelay_tooltip>
+  <bloat_crewexpanded_setting_deconstructspeechinterval>Intervalo da linha de status</bloat_crewexpanded_setting_deconstructspeechinterval>
+  <bloat_crewexpanded_setting_deconstructspeechinterval_tooltip>Tempo mínimo antes de um bot repetir a mesma linha de status, ex.: que não há nada para fazer.</bloat_crewexpanded_setting_deconstructspeechinterval_tooltip>
+
+  <!-- Settings: Recycle -->
+  <bloat_crewexpanded_settinggroup_recycle_description>Bots em Reciclar, ou bots ociosos, reabastecem caixas de munição vazias, tanques de combustível e mais em um fabricador, e colocam os tanques de volta nas ferramentas de onde vieram.</bloat_crewexpanded_settinggroup_recycle_description>
+  <bloat_crewexpanded_setting_recycleenabled>Ativado</bloat_crewexpanded_setting_recycleenabled>
+  <bloat_crewexpanded_setting_recycleenabled_tooltip>Desligado: bots com Reciclar dizem que está desligado e não fazem nada. A ordem permanece no menu, porque o jogo não consegue esconder uma ordem enquanto ela roda. Aplica-se a ordens dadas após a mudança. Bots ociosos também não reciclam.</bloat_crewexpanded_setting_recycleenabled_tooltip>
+  <bloat_crewexpanded_setting_recycleautonomousenabled>Bots ociosos reciclam sozinhos</bloat_crewexpanded_setting_recycleautonomousenabled>
+  <bloat_crewexpanded_setting_recycleautonomousenabled_tooltip>Desligado por padrão. Bots sem mais nada para fazer reabastecem itens vazios em um fabricador sem receber ordens (tudo o que a opção Tudo da ordem cobre), silenciosamente. Eles nunca usam o último ingrediente a bordo. Nunca em postos avançados, e apenas a tripulação dos jogadores.</bloat_crewexpanded_setting_recycleautonomousenabled_tooltip>
+  <bloat_crewexpanded_setting_recycleautonomousjobs>Trabalhos preferidos</bloat_crewexpanded_setting_recycleautonomousjobs>
+  <bloat_crewexpanded_setting_recycleautonomousjobs_tooltip>Identificadores de trabalho separados por vírgula (ex.: assistant, mechanic) cujos bots ociosos reciclam. Vazio: apenas a configuração abaixo decide.</bloat_crewexpanded_setting_recycleautonomousjobs_tooltip>
+  <bloat_crewexpanded_setting_recycleautonomousfallback>Qualquer bot ocioso se nenhum desses estiver livre</bloat_crewexpanded_setting_recycleautonomousfallback>
+  <bloat_crewexpanded_setting_recycleautonomousfallback_tooltip>Quando nenhum bot com um trabalho preferido está vivo, consciente e a bordo, qualquer bot ocioso recicla em vez disso.</bloat_crewexpanded_setting_recycleautonomousfallback_tooltip>
+  <bloat_crewexpanded_setting_recyclelastingredient>Usar o último ingrediente a bordo</bloat_crewexpanded_setting_recyclelastingredient>
+  <bloat_crewexpanded_setting_recyclelastingredient_tooltip>Ligado: um bot com a ordem usa o último ingrediente (ex.: o último etanol) e diz isso. Desligado: esse reabastecimento espera até haver mais a bordo, e o bot diz que está guardando. Bots ociosos sempre guardam o último.</bloat_crewexpanded_setting_recyclelastingredient_tooltip>
+  <bloat_crewexpanded_setting_recycleretrydelay>Atraso de nova tentativa</bloat_crewexpanded_setting_recycleretrydelay>
+  <bloat_crewexpanded_setting_recycleretrydelay_tooltip>Quanto tempo um item ou fabricador que o bot desistiu é deixado em paz antes de ele tentar de novo.</bloat_crewexpanded_setting_recycleretrydelay_tooltip>
+  <bloat_crewexpanded_setting_recyclespeechinterval>Intervalo da linha de status</bloat_crewexpanded_setting_recyclespeechinterval>
+  <bloat_crewexpanded_setting_recyclespeechinterval_tooltip>Tempo mínimo antes de um bot repetir a mesma linha de status, ex.: que não há nada para fazer.</bloat_crewexpanded_setting_recyclespeechinterval_tooltip>
+
+  <!-- Settings: Cleanup Items -->
+  <bloat_crewexpanded_settinggroup_loot_description>Bots em Limpar Itens, ou bots ociosos, pegam os itens de inimigos mortos dentro do submarino e os armazenam. Nunca em postos avançados, nunca produtos roubados.</bloat_crewexpanded_settinggroup_loot_description>
+  <bloat_crewexpanded_setting_lootenabled>Ativado</bloat_crewexpanded_setting_lootenabled>
+  <bloat_crewexpanded_setting_lootenabled_tooltip>Desligado: a ordem Limpar Itens funciona como no jogo sem mod, sem saquear, e bots ociosos não saqueiam. Aplica-se a ordens dadas após a mudança.</bloat_crewexpanded_setting_lootenabled_tooltip>
+  <bloat_crewexpanded_setting_lootautonomousenabled>Bots ociosos saqueiam sozinhos</bloat_crewexpanded_setting_lootautonomousenabled>
+  <bloat_crewexpanded_setting_lootautonomousenabled_tooltip>Bots sem mais nada para fazer saqueiam inimigos mortos sem receber ordens. Nunca em postos avançados, e apenas a tripulação dos jogadores. A ordem Limpar Itens saqueia o que isso disser.</bloat_crewexpanded_setting_lootautonomousenabled_tooltip>
+  <bloat_crewexpanded_setting_lootautonomousjobs>Trabalhos preferidos</bloat_crewexpanded_setting_lootautonomousjobs>
+  <bloat_crewexpanded_setting_lootautonomousjobs_tooltip>Identificadores de trabalho separados por vírgula (ex.: assistant, mechanic) cujos bots ociosos saqueiam. Vazio: apenas a configuração abaixo decide.</bloat_crewexpanded_setting_lootautonomousjobs_tooltip>
+  <bloat_crewexpanded_setting_lootautonomousfallback>Qualquer bot ocioso se nenhum desses estiver livre</bloat_crewexpanded_setting_lootautonomousfallback>
+  <bloat_crewexpanded_setting_lootautonomousfallback_tooltip>Quando nenhum bot com um trabalho preferido está vivo, consciente e a bordo, qualquer bot ocioso saqueia em vez disso.</bloat_crewexpanded_setting_lootautonomousfallback_tooltip>
+  <bloat_crewexpanded_setting_loothumans>Saquear inimigos humanos</bloat_crewexpanded_setting_loothumans>
+  <bloat_crewexpanded_setting_loothumans_tooltip>Pegar os itens de piratas, bandidos e outros humanos hostis mortos.</bloat_crewexpanded_setting_loothumans_tooltip>
+  <bloat_crewexpanded_setting_lootmonsters>Saquear monstros</bloat_crewexpanded_setting_lootmonsters>
+  <bloat_crewexpanded_setting_lootmonsters_tooltip>Pegar o que monstros mortos carregam, ex.: partes de um crawler ou mantis.</bloat_crewexpanded_setting_lootmonsters_tooltip>
+  <bloat_crewexpanded_setting_lootweartocarry>Vestir trajes e bolsas para carregá-los</bloat_crewexpanded_setting_lootweartocarry>
+  <bloat_crewexpanded_setting_lootweartocarry_tooltip>Trajes e bolsas não cabem nos bolsos, então um bot os veste para carregá-los até o armazenamento. Desligado: eles ficam no corpo.</bloat_crewexpanded_setting_lootweartocarry_tooltip>
+  <bloat_crewexpanded_setting_lootretrydelay>Atraso de nova tentativa</bloat_crewexpanded_setting_lootretrydelay>
+  <bloat_crewexpanded_setting_lootretrydelay_tooltip>Quanto tempo um item que o bot desistiu é deixado em paz antes de ele tentar de novo.</bloat_crewexpanded_setting_lootretrydelay_tooltip>
+
+  <!-- Settings: Sort Storage -->
+  <bloat_crewexpanded_settinggroup_sort_description>Bots em Organizar Armazenamento, ou bots ociosos, movem itens armazenados para os contêineres a que pertencem, desempacotam caixas em prateleiras e esvaziam seus próprios bolsos.</bloat_crewexpanded_settinggroup_sort_description>
+  <bloat_crewexpanded_setting_sortenabled>Ativado</bloat_crewexpanded_setting_sortenabled>
+  <bloat_crewexpanded_setting_sortenabled_tooltip>Desligado: bots com Organizar Armazenamento dizem que está desligado e não fazem nada. A ordem permanece no menu, porque o jogo não consegue esconder uma ordem enquanto ela roda. Aplica-se a ordens dadas após a mudança. Bots ociosos também não organizam.</bloat_crewexpanded_setting_sortenabled_tooltip>
+  <bloat_crewexpanded_setting_sortautonomousenabled>Bots ociosos organizam o armazenamento sozinhos</bloat_crewexpanded_setting_sortautonomousenabled>
+  <bloat_crewexpanded_setting_sortautonomousenabled_tooltip>Desligado por padrão. Bots sem mais nada para fazer movem itens armazenados para os contêineres a que pertencem sem receber ordens, silenciosamente. Eles deixam seus próprios bolsos em paz. Nunca em postos avançados, e apenas a tripulação dos jogadores.</bloat_crewexpanded_setting_sortautonomousenabled_tooltip>
+  <bloat_crewexpanded_setting_sortautonomousjobs>Trabalhos preferidos</bloat_crewexpanded_setting_sortautonomousjobs>
+  <bloat_crewexpanded_setting_sortautonomousjobs_tooltip>Identificadores de trabalho separados por vírgula (ex.: assistant, mechanic) cujos bots ociosos organizam o armazenamento. Vazio: apenas a configuração abaixo decide.</bloat_crewexpanded_setting_sortautonomousjobs_tooltip>
+  <bloat_crewexpanded_setting_sortautonomousfallback>Qualquer bot ocioso se nenhum desses estiver livre</bloat_crewexpanded_setting_sortautonomousfallback>
+  <bloat_crewexpanded_setting_sortautonomousfallback_tooltip>Quando nenhum bot com um trabalho preferido está vivo, consciente e a bordo, qualquer bot ocioso organiza o armazenamento em vez disso.</bloat_crewexpanded_setting_sortautonomousfallback_tooltip>
+  <bloat_crewexpanded_setting_sortpockets>Esvaziar os próprios bolsos primeiro</bloat_crewexpanded_setting_sortpockets>
+  <bloat_crewexpanded_setting_sortpockets_tooltip>O bot ordenado primeiro guarda o que carrega mas não precisa. Equipamento vestido, seu cartão de ID, headset e itens de trabalho sempre ficam.</bloat_crewexpanded_setting_sortpockets_tooltip>
+  <bloat_crewexpanded_setting_sortrackedcrates>Desempacotar caixas em prateleiras</bloat_crewexpanded_setting_sortrackedcrates>
+  <bloat_crewexpanded_setting_sortrackedcrates_tooltip>Tirar itens de caixas que estão em uma prateleira de caixas. Caixas soltas no chão são sempre deixadas para Limpar Itens.</bloat_crewexpanded_setting_sortrackedcrates_tooltip>
+  <bloat_crewexpanded_setting_sortkeepheldweapon>Manter uma arma carregada</bloat_crewexpanded_setting_sortkeepheldweapon>
+  <bloat_crewexpanded_setting_sortkeepheldweapon_tooltip>Uma arma nas mãos do bot ou pendurada nas costas fica com ele. Desligado: ela é guardada como qualquer outra coisa que o bot não precisa (itens de trabalho ainda ficam).</bloat_crewexpanded_setting_sortkeepheldweapon_tooltip>
+  <bloat_crewexpanded_setting_sortrescaninterval>Verificar novamente a cada</bloat_crewexpanded_setting_sortrescaninterval>
+  <bloat_crewexpanded_setting_sortrescaninterval_tooltip>Com que frequência um bot cujo armazenamento está organizado procura novamente por novas compras e trabalho de outras ordens.</bloat_crewexpanded_setting_sortrescaninterval_tooltip>
+  <bloat_crewexpanded_setting_sortretrydelay>Atraso de nova tentativa</bloat_crewexpanded_setting_sortretrydelay>
+  <bloat_crewexpanded_setting_sortretrydelay_tooltip>Quanto tempo um item que o bot desistiu é deixado em paz antes de ele tentar de novo.</bloat_crewexpanded_setting_sortretrydelay_tooltip>
+  <bloat_crewexpanded_setting_sortspeechinterval>Intervalo da linha de status</bloat_crewexpanded_setting_sortspeechinterval>
+  <bloat_crewexpanded_setting_sortspeechinterval_tooltip>Tempo mínimo antes de um bot repetir a mesma linha de status, ex.: que não há nada para fazer.</bloat_crewexpanded_setting_sortspeechinterval_tooltip>
+
+  <!-- What bots say about the settings -->
+  <bloat_crewexpanded_order_switchedoff>Essa ordem está desligada nas configurações do mod.</bloat_crewexpanded_order_switchedoff>
+  <bloat_crewexpanded_recycle_keeplast>Esse é o último [item] a bordo, estou guardando.</bloat_crewexpanded_recycle_keeplast>
 </infotexts>
