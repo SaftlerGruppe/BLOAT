@@ -1,6 +1,6 @@
 # CrewExpanded — Recycle Plan
 
-Status: **Planned 2026-12-07.** Fifth feature of CrewExpanded, after Restock Equipment ([PLAN.md](PLAN.md)), Mine Nearby
+Status: **Planned 2026-12-07; implemented and tested on a dedicated server 2026-12-08.** Fifth feature of CrewExpanded, after Restock Equipment ([PLAN.md](PLAN.md)), Mine Nearby
 ([MINE_NEARBY.md](MINE_NEARBY.md)), Clean Stains ([CLEAN_STAINS.md](CLEAN_STAINS.md)) and the Deconstruct overhaul
 ([DECONSTRUCT.md](DECONSTRUCT.md)). Target game version **1.15.34.1**.
 
@@ -152,6 +152,46 @@ the others) and a trace like the mining one.
 
 | # | Question | How we find out |
 |---|---|---|
-| RQ1 | Do bots need to "select" the fabricator for anything else (e.g. skill gain only for a selecting user)? | R1 test with the trace and the skill values |
+| RQ1 | ~~Do bots need to "select" the fabricator for anything else (e.g. skill gain only for a selecting user)?~~ | **Answered (2026-12-08, from the source):** no. `Fabricate` grants skill to any non-null `user` with `Info`; selection only decides whether the user's own inventory counts as available ingredients (`RefreshAvailableIngredients`). The bot puts everything into the input, so it never selects the fabricator |
 | RQ2 | ~~Should empty tanks inside stored tools be swapped for full ones afterwards?~~ | **Answered (2026-12-07):** the refilled tank goes back into its tool (R7) |
-| RQ3 | Final option names and grouping (R2) | Before R1 |
+| RQ3 | ~~Final option names and grouping (R2)~~ | **Answered (2026-12-08, user):** *Ammo* / *Tool fuel* / *All* (identifiers `ammo`, `toolfuel`, `all`). *Ammo* is all ammunition, handheld magazines included; *Tool fuel* the welding and incendium fuel tanks; *All* adds oxygenite tanks and fuel rods. Using the last of an ingredient aboard: the bot says so, then uses it (as 2.3) |
+
+---
+
+## 7. Findings (implementation, 2026-12-08)
+
+- **The refill rule needs the target too.** "A required item with `MaxCondition` ≤ 0.1 and `UseCondition` false" also
+  matches recipes that turn an empty item into something else: `depletedfuel` (engineer talent) takes an empty fuel rod
+  plus steel. A refill recipe is one whose empty requirement matches the recipe's **own target** (`ItemPrefabs` contains
+  `TargetItem`). The same check gives R3: an empty coilgun box only takes the coilgun box recipe, though that recipe
+  accepts any `ammobox`. `RefillRecipes` builds the index from `ItemPrefab.FabricationRecipes`, so modded refills count.
+- **Grouping by category (RQ3).** *Ammo*: category `Weapon` or a tag ending in `ammo` (defense bot ammo declares
+  `category="Weapons,Machine"`, which the game doesn't parse, so it reads as `Misc`; its tag `defensebotammo` catches it).
+  *Tool fuel*: categories `Fuel` and `Equipment` (welding and incendium fuel tanks; oxygenite tanks are `Diving`, fuel
+  rods aren't equipment). Everything else only under *All*. `bloat_crewexpanded_refills` prints category, tags and the
+  option for every refill recipe.
+- **Ingredients need full condition.** `RequiredItem.MinCondition` defaults to 1.0, so a part-used ethanol bottle (from
+  Clean Stains) doesn't count. Every candidate is checked with `MatchesItem` and `IsConditionSuitable`; one item never
+  serves two requirements.
+- **`StartFabricating` (R1).** Looked up once with `AccessTools.Method(typeof(Fabricator), "StartFabricating",
+  [FabricationRecipe, Character, bool])` (`Core/Fabrication/FabricatorAccess.cs`). It returns silently when the output
+  has no room and never checks the ingredients itself; the fabricator cancels on its next update instead. So the job
+  checks the output before the start and treats "stopped without output" as a failure (the empty item is then left
+  alone for 30 s). It's never called on a client or on a running fabricator (vanilla's `ServerEventRead` makes that
+  check, not `StartFabricating`). Only recipes the fabricator itself holds are passed (same `SuitableFabricatorIdentifiers`
+  filter, `MissingRequiredRecipe`, no money, no traitor recipes), because clients look the synced recipe hash up in
+  their own table. A missing method or an exception switches the call off for the session with one console message;
+  the order then says it can't work the fabricator.
+- **One start, one item.** `amountRemaining` is 0 unless a player set an amount in the UI. A fabricator a player left
+  mid-series (cancelled with `amountRemaining` > 0) could repeat once if the input still held a second set of
+  ingredients; the bot only ever loads one set, so this needs a player's leftovers and is left as it is.
+- **The output is a new item.** The refilled item is spawned into the output (spawn-queued, so a moment after
+  `IsActive` drops) and the empty one removed; the job finds it by comparing the output with a snapshot taken at the
+  start. The game reuses entity ids, so the refilled item often has the empty one's id: scenarios check prefab,
+  container and condition, never the id.
+- **Power.** An idle fabricator draws nothing; `HasPower` reads the grid's voltage, which the scenarios get from the
+  vanilla `power` cheat (the reactor at full power). Only the two-fabricator scenario sets `PowerConsumption` to 0,
+  because its spawned second fabricator isn't wired.
+- **One trip.** The bot picks up every ingredient first (free pockets, then free hands, never putting down what it
+  holds), then loads the input at once; only with no free pocket or hand does it carry one item at a time.
+

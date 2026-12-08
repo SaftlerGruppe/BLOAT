@@ -1,9 +1,11 @@
 ﻿using Barotrauma;
 using Barotrauma.Plugins;
 using CrewExpanded.Core;
+using CrewExpanded.Core.Fabrication;
 using CrewExpanded.Orders.Clean;
 using CrewExpanded.Orders.Deconstruct;
 using CrewExpanded.Orders.Mine;
+using CrewExpanded.Orders.Recycle;
 using CrewExpanded.Orders.Restock;
 using Microsoft.Xna.Framework;
 
@@ -12,7 +14,8 @@ namespace CrewExpanded;
 public partial class Plugin : IBarotraumaPlugin
 {
     /// <summary>The mod's orders, including vanilla's Load Items and Deconstruct which it takes over.</summary>
-    private static readonly Identifier[] OrderIdentifiers = [RestockOrder.Identifier, MineOrder.Identifier, CleanOrder.Identifier, DeconstructOrder.Identifier];
+    private static readonly Identifier[] OrderIdentifiers = [RestockOrder.Identifier, MineOrder.Identifier, CleanOrder.Identifier, DeconstructOrder.Identifier,
+        RecycleOrder.Identifier];
 
     public void Init()
     {
@@ -25,6 +28,7 @@ public partial class Plugin : IBarotraumaPlugin
         factory.Register(MineOrder.Identifier, CreateMineObjective);
         factory.Register(CleanOrder.Identifier, CreateCleanObjective);
         factory.Register(DeconstructOrder.Identifier, CreateDeconstructObjective);
+        factory.Register(RecycleOrder.Identifier, CreateRecycleObjective);
         Services.AIObjectiveRegistrar.RegisterObjectiveFactory(factory);
 
         // Lets bots on Mine Nearby trips stay outside; the game removes the patch when the plugin unloads.
@@ -43,6 +47,7 @@ public partial class Plugin : IBarotraumaPlugin
         MineDebugCommands.Register();
         CleanDebugCommands.Register();
         DeconstructDebugCommands.Register();
+        RecycleDebugCommands.Register();
 
         InitProjectSpecific();
 
@@ -91,6 +96,11 @@ public partial class Plugin : IBarotraumaPlugin
     private static AIObjective CreateDeconstructObjective(AIObjectiveManager objectiveManager, Order order, Character character, float priorityModifier)
     {
         return new AIObjectiveDeconstruct(character, objectiveManager, priorityModifier);
+    }
+
+    private static AIObjective CreateRecycleObjective(AIObjectiveManager objectiveManager, Order order, Character character, float priorityModifier)
+    {
+        return new AIObjectiveRecycle(character, objectiveManager, order.Option, priorityModifier);
     }
 
     private static void OnPostUpdate(float deltaTime)
@@ -148,6 +158,8 @@ public partial class Plugin : IBarotraumaPlugin
         MiningTargets.ClearCache();
         SprayerTools.ClearCache();
         AutonomousCleaning.ClearCache();
+        RefillRecipes.ClearCache();
+        FabricatorAccess.Clear();
         ModSettings.ReleaseGameReferences();
         CleanSettings.ReleaseGameReferences();
         Services.DebugConsole.NewMessage("[CrewExpanded] Plugin unloaded.", Color.Red);

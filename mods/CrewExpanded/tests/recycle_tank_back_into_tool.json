@@ -1,0 +1,198 @@
+{
+  "name": "CrewExpanded Recycle: an empty tank from a stored welding tool is refilled and put back into that tool",
+  "description": "RECYCLE.md R7. A welding tool goes into the supplies cabinet; then every welding fuel tank and ethanol bottle aboard is removed and an empty tank (condition 0) is put into the tool, plus one ethanol into the cabinet. The bot with the Recycle order (Tool fuel) must take the tank out of the tool, refill it and put the full tank back into the same tool, which still lies in the cabinet. A refilled tank stored on its own (the plan's fallback) fails the scenario.",
+  "setup": {
+    "mods": [
+      "CrewExpanded"
+    ],
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Humpback",
+      "level_seed": "baroremote",
+      "bots": 1,
+      "jobs": [
+        "mechanic"
+      ],
+      "difficulty": 0,
+      "lock_sub": true
+    },
+    "refs": {
+      "fabricator": {
+        "kind": "item",
+        "prefab": "fabricator"
+      },
+      "supplies": {
+        "kind": "item",
+        "prefab": "suppliescabinet"
+      }
+    }
+  },
+  "steps": [
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "enablecheats"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "power"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_crewexpanded_recycletrace on"
+      }
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "weldingtool",
+        "inventory": "$supplies"
+      },
+      "ref": "tool"
+    },
+    {
+      "wait_until": {
+        "property": "Container",
+        "of": {
+          "id": "$tool"
+        },
+        "value": "$supplies"
+      },
+      "timeout": 2
+    },
+    {
+      "call": "world_remove",
+      "args": {
+        "filter": {
+          "kind": "item",
+          "prefab": "weldingfueltank"
+        },
+        "match": "all"
+      }
+    },
+    {
+      "call": "world_remove",
+      "args": {
+        "filter": {
+          "kind": "item",
+          "prefab": "ethanol"
+        },
+        "match": "all"
+      }
+    },
+    {
+      "wait_until": {
+        "all": [
+          {
+            "exists": {
+              "kind": "item",
+              "prefab": "weldingfueltank"
+            },
+            "max": 0
+          },
+          {
+            "exists": {
+              "kind": "item",
+              "prefab": "ethanol"
+            },
+            "max": 0
+          }
+        ]
+      },
+      "timeout": 5
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "weldingfueltank",
+        "inventory": "$tool",
+        "condition": 0
+      }
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "ethanol",
+        "inventory": "$supplies"
+      }
+    },
+    {
+      "call": "character_order",
+      "args": {
+        "character": "$crew1",
+        "action": "order",
+        "order": "bloat_crewexpanded_recycle",
+        "option": "toolfuel"
+      }
+    },
+    {
+      "wait_until": {
+        "log": "started weldingfueltank"
+      },
+      "timeout": 180
+    },
+    {
+      "wait_until": {
+        "all": [
+          {
+            "exists": {
+              "kind": "item",
+              "prefab": "weldingfueltank"
+            },
+            "count": 1
+          },
+          {
+            "property": "ConditionPercentage",
+            "of": {
+              "kind": "item",
+              "prefab": "weldingfueltank"
+            },
+            "match": "all",
+            "op": "ge",
+            "value": 99
+          },
+          {
+            "exists": {
+              "kind": "item",
+              "prefab": "weldingfueltank",
+              "container": "$fabricator"
+            },
+            "max": 0
+          },
+          {
+            "exists": {
+              "kind": "item",
+              "prefab": "weldingfueltank",
+              "container": "$tool"
+            },
+            "count": 1
+          }
+        ]
+      },
+      "timeout": 180
+    }
+  ],
+  "assert": [
+    {
+      "property": "Container",
+      "of": {
+        "id": "$tool"
+      },
+      "value": "$supplies"
+    },
+    {
+      "exists": {
+        "kind": "item",
+        "prefab": "ethanol"
+      },
+      "max": 0
+    }
+  ]
+}

@@ -1,0 +1,205 @@
+{
+  "name": "CrewExpanded Recycle: without ethanol the bot says what's missing, waits, and refills once there is some",
+  "description": "RECYCLE.md R1, 'missing ethanol: the bot says what's missing and waits'. Every ethanol bottle aboard is removed and an empty welding fuel tank goes into the supplies cabinet. The bot with the Recycle order (Tool fuel) must say it needs ethanol (the trace logs what it says), leave the tank alone for 20 s and not start the fabricator. Then an ethanol bottle appears in the cabinet and the bot must refill the tank, which shows the order kept waiting rather than giving up.",
+  "setup": {
+    "mods": [
+      "CrewExpanded"
+    ],
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Humpback",
+      "level_seed": "baroremote",
+      "bots": 1,
+      "jobs": [
+        "mechanic"
+      ],
+      "difficulty": 0,
+      "lock_sub": true
+    },
+    "refs": {
+      "fabricator": {
+        "kind": "item",
+        "prefab": "fabricator"
+      },
+      "supplies": {
+        "kind": "item",
+        "prefab": "suppliescabinet"
+      }
+    }
+  },
+  "steps": [
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "enablecheats"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "power"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_crewexpanded_recycletrace on"
+      }
+    },
+    {
+      "call": "world_remove",
+      "args": {
+        "filter": {
+          "kind": "item",
+          "prefab": "weldingfueltank"
+        },
+        "match": "all"
+      }
+    },
+    {
+      "call": "world_remove",
+      "args": {
+        "filter": {
+          "kind": "item",
+          "prefab": "ethanol"
+        },
+        "match": "all"
+      }
+    },
+    {
+      "wait_until": {
+        "all": [
+          {
+            "exists": {
+              "kind": "item",
+              "prefab": "weldingfueltank"
+            },
+            "max": 0
+          },
+          {
+            "exists": {
+              "kind": "item",
+              "prefab": "ethanol"
+            },
+            "max": 0
+          }
+        ]
+      },
+      "timeout": 5
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "weldingfueltank",
+        "inventory": "$supplies",
+        "condition": 0
+      },
+      "ref": "tank"
+    },
+    {
+      "call": "character_order",
+      "args": {
+        "character": "$crew1",
+        "action": "order",
+        "order": "bloat_crewexpanded_recycle",
+        "option": "toolfuel"
+      }
+    },
+    {
+      "wait_until": {
+        "log": "says: I need Ethanol to refill the Welding Fuel Tank"
+      },
+      "timeout": 60
+    },
+    {
+      "tick": 20
+    },
+    {
+      "wait_until": {
+        "all": [
+          {
+            "property": "ConditionPercentage",
+            "of": {
+              "id": "$tank"
+            },
+            "value": 0
+          },
+          {
+            "property": "Container",
+            "of": {
+              "id": "$tank"
+            },
+            "value": "$supplies"
+          },
+          {
+            "property": "IsActive",
+            "component": "Fabricator",
+            "of": {
+              "id": "$fabricator"
+            },
+            "value": false
+          }
+        ]
+      },
+      "timeout": 1
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "ethanol",
+        "inventory": "$supplies"
+      }
+    },
+    {
+      "wait_until": {
+        "all": [
+          {
+            "exists": {
+              "kind": "item",
+              "prefab": "weldingfueltank"
+            },
+            "count": 1
+          },
+          {
+            "property": "ConditionPercentage",
+            "of": {
+              "kind": "item",
+              "prefab": "weldingfueltank"
+            },
+            "match": "all",
+            "op": "ge",
+            "value": 99
+          },
+          {
+            "exists": {
+              "kind": "item",
+              "prefab": "weldingfueltank",
+              "container": "$fabricator"
+            },
+            "max": 0
+          },
+          {
+            "exists": {
+              "kind": "item",
+              "prefab": "weldingfueltank",
+              "container": "$crew1"
+            },
+            "max": 0
+          }
+        ]
+      },
+      "timeout": 180
+    }
+  ],
+  "assert": [
+    {
+      "exists": {
+        "kind": "item",
+        "prefab": "ethanol"
+      },
+      "max": 0
+    }
+  ]
+}

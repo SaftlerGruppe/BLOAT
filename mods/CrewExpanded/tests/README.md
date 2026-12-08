@@ -70,6 +70,16 @@ tools/barotest.sh --mod CrewExpanded ../CrewExpanded/tests/*.json
 | `deconstruct_load_full_pockets.json` | Deconstruct X3: with every pocket full, the bot carries ores in its hands and keeps the ten items it held; everything is stored |
 | `deconstruct_load_dismissed.json` | Deconstruct X3: a bot dismissed while carrying a load of marked ores puts them all back into storage, none fed or left on the bot |
 | `deconstruct_round_end_reload.json` | Deconstruct X2: the round ends while a bot carries output, the plugin reloads, a new bot's order stores everything again |
+| `recycle_toolfuel_refills_tank.json` | Recycle R1 (Tool fuel): an empty welding fuel tank and an ethanol are carried to the fabricator, the refill recipe is started through the private `StartFabricating` (reactor power), the full tank is stored |
+| `recycle_low_skill_slower.json` | Recycle R1: a bot with mechanical 0 still refills the tank; the fabricator is still running 10 s after the start |
+| `recycle_missing_ingredient_waits.json` | Recycle R1: without ethanol the bot says what's missing and leaves the tank; once ethanol appears it refills it |
+| `recycle_waits_for_player.json` | Recycle R1, 4.3: a crew member with the fabricator's screen open (stand-in for a player) keeps the bot away until it closes it |
+| `recycle_tank_back_into_tool.json` | Recycle R7: the empty tank of a welding tool in a cabinet is refilled and goes back into the same tool |
+| `recycle_unsupported_says_so.json` | Recycle R1: with the private call switched off (simulated game change) the bot says so, touches nothing, no errors; switched on, it refills |
+| `recycle_ammo_refills_boxes_only.json` | Recycle R2, R3 (Ammo): an empty coilgun box and an empty chaingun box come back as their own kinds; an empty oxygenite tank and fuel rod are left alone |
+| `recycle_all_refills_tank_and_rod.json` | Recycle R2 (All): an oxygenite tank and a fuel rod are refilled too |
+| `recycle_two_bots_two_fabricators.json` | Recycle R2: two bots, two tanks, two fabricators: each fabricator started once, no job fails on the other bot's items |
+| `recycle_dismiss_mid_job.json` | Recycle 4.3: dismissed while carrying the tank or the ethanol, the bot stores what it holds; the fabricator isn't started |
 
 ## Known failing
 
