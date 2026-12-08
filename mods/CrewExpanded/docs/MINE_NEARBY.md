@@ -173,8 +173,8 @@ AIObjectiveMineNearby (order)
 │   └── diving suit: AIObjectiveGoTo fetches one itself when the path leads outside
 ├── Trip (outside), repeated per resource:
 │   └── AIObjectiveHarvest
-│       ├── AIObjectiveGoTo(resource) { AllowGoingOutside, close enough = tool reach }
-│       ├── minerals: hold the cutter, CursorPosition = ore, Aim + Shoot, Use() until detached
+│       ├── AIObjectiveGoTo(spot in front of it) { AllowGoingOutside }, then steer to the stand point (4.5)
+│       ├── minerals: hold the cutter, CursorPosition = ore, Aim + Shoot from the stand-off, until detached
 │       ├── plants: pick (MQ3)
 │       └── take the freed item into the inventory
 └── Unload (inside): AIObjectiveDeliver each collected item → Destinations.FindStorage
@@ -191,6 +191,78 @@ airlock targeting and retry/unstuck logic. Fallbacks, in order: create vanilla's
 
 **Dismissed mid-trip:** the bot comes home through vanilla's FindSafety, and once inside puts the haul and the cutter away
 (the cleanup step of the order, run as a short-lived objective as Restock's put-away does).
+
+### 4.6 A swim that gets stuck outside
+
+Found while fixing 4.5 (`mine_death_releases_claim` failed in about half of all server processes, on main too).
+Outside, `AIObjectiveGoTo` paths over waypoints, and the sub's own outer waypoints count as level waypoints for a
+swimmer outside (`PathFinder.FindPath`, `includeOutsideSubWaypoints`). Now and then the path ends at the Dugong's stern
+waypoints, 50 m short of the spot; the GoTo reaches that end, plans the same short path again every second or so
+(`IndoorsSteeringManager.CalculateSteeringSeek`) and never completes, until the trip's time limit sends the bot home.
+Whether it happens differs from process to process (the replanning timer is random), not from run to run.
+
+The harvest now watches its swim (`AIObjectiveHarvest.Update`, since `Act` doesn't run while the GoTo does): outside a
+hull, if the bot hasn't got 1 m closer to the spot for 8 s and there's open water (no rock or sub wall) on the straight
+line to the spot, the GoTo is dropped and the bot swims straight at the spot at 2 m/s. If the straight line closes or
+that swim stalls for 8 s too, it goes back to a pathed swim (which counts against the 3 swims per resource). The trace
+prints the swim's position and path node every 5 s, and "swim stuck ... swimming straight at it" when this kicks in.
+
+### 4.5 Cutting a mineral: stand-off and aiming
+
+Added after 1.2.2, after players saw bots swim right up to a mineral, push their hands and the cutter into the rock, and
+cut without the mineral ever coming loose.
+
+**Why being close fails.** `RepairTool.Use` (`Items/Components/Holdable/RepairTool.cs:283-309`) starts the beam at the
+muzzle (`item.WorldPosition + TransformedBarrelPos`) only if nothing solid (`CollisionWall | CollisionLevel |
+CollisionItemBlocking`) lies between the shoulder (`AnimController.AimSourceSimPos`) and the muzzle. Otherwise the beam
+starts where that line enters the rock and runs on from there for `Range`, so it can begin beside or past the mineral;
+the arms, pushed about by the rock, also spoil the aim. The order
+used to work from half of `RepairTool.CalculateReach` (`:870-879`), which is `Range + BarrelPos.X + ArmLength * 2`; but
+`ArmLength` is in physics units (about 0.6) and the rest in pixels, so the reach is about 205 px and the spot ended up
+about 1 m from the mineral's centre, with the body. The shoulder-to-muzzle length of an aiming bot alone is more than
+that (arm, `aimpos="60,0"`, `barrelpos="55,10"`), so the muzzle was in the rock. Level generation also sinks minerals
+up to 40 px deeper than the spawn helper did (`RandomOffsetFromWall="80"`, applied as ±half, `Level.cs:3680-3682`).
+Measured with the trace on the old code (scenario below): the bot worked with the muzzle about 0.4-0.5 m from the
+mineral's centre and fired with it in the rock on every mineral. On the test wall the protruding mineral still took
+enough hits to come loose; how often it doesn't depends on the wall's shape and the bot's arrival, which is what
+players saw.
+
+**The vanilla numbers** (`Content/Items/Tools/tools.xml`, plasma cutter): `range="150"` (the beam's length from the
+muzzle, in pixels), `barrelpos="55,10"`, no `spread` (the beam runs straight along the cutter), `repairmultiple="true"`.
+With `repairmultiple` the beam is not stopped by level rock or by a neighbouring mineral: the hit loop
+(`RepairTool.Repair`, `:450-512`) only breaks when the kind of body changes after an item or a structure. Rock (a level
+cell, for which `FixBody` returns true) never ends it, and an attached mineral (a sensor in `CollisionWall` with the
+item as user data, `LevelResource.CreateTriggerBody`) followed by another mineral doesn't either: both are cut. A sub
+wall ends it (`maxoverlappingwalldist="0"`).
+
+**Where the bot stands.**
+- The stand point is out along the wall normal (from the item's rotation, as level generation sets it). If that isn't
+  open, points 25° and 50° to either side of it, then the side facing the bot. A point counts as open when there's no
+  rock or sub wall from the mineral to it, 40 px to each side of it, and 100 px behind it (the body).
+- Distance: the **shoulder** stays `muzzle length + 0.5 × Range` from the mineral's centre, so the muzzle hangs about
+  75 px in front of it, clear of the rock, with the other half of the beam to spare. The muzzle length is measured on
+  the bot itself once it aims the cutter (shoulder to `cutter.WorldPosition + TransformedBarrelPos`, smoothed), and
+  estimated before that (arm length + barrel offset + 40 px).
+- The point the bot steers to is recomputed every update from that length and the shoulder's current offset from the
+  body, so it holds whatever pose the bot is in and pulls the bot back out if it drifts in (faster when the muzzle is in
+  the rock).
+- The cutter is taken in hand and aimed from the start of closing in, so its pose is real by the time the bot cuts.
+
+**When it fires** (all must hold, checked every update):
+1. The muzzle is clear: vanilla's own shoulder-to-muzzle check above finds nothing.
+2. The mineral is between 0.3 × and 0.9 × `Range` from the muzzle. Closer, the bot backs out to the stand-off first
+   (it otherwise started on the next mineral of a cluster from wherever it was, muzzle a few cm from it).
+3. The beam's line passes through the mineral: along the cutter's forward direction, within half the mineral's body
+   extent (at least 15 px) of its centre.
+4. No sub wall and no friendly character on the line from the muzzle to the mineral (as before, like vanilla's leak
+   welding). Level rock and neighbouring minerals on the line don't count, since they don't stop the beam.
+
+**Blocked line.** If the muzzle stays in the rock, or a sub wall stays in the way, for 3 s while the bot is at the
+stand point, it gives up that direction and works from the next open one; after 3 such moves, or with no open point
+left, it gives up the mineral.
+
+**Full physics.** Unchanged: `FullPhysics` holds the bot from closing in until the cut ends. The trace reports the
+muzzle's distance from the mineral every 2 s while cutting, and "fired with the muzzle in the rock" if that ever happens.
 
 ---
 
@@ -280,7 +352,7 @@ had returned the cleared result, so a trip ended after two plants). Then the who
     and load it directly, taking out whatever was in the cutter. A loaded tank under 20 % is swapped. No cutter or tank:
     minerals are left alone for 60 s and the trip goes ahead with plants.
   - `AIObjectiveHarvest` for minerals: the spot is half the cutter's reach (`RepairTool.CalculateReach`) out from the
-    wall. Cut phase: cutter in both hands (`AIController.TakeItem`), cursor on the mineral, Aim and Shoot held, so the
+    wall (replaced after 1.2.2 by the stand-off in 4.5: that spot put the muzzle in the rock). Cut phase: cutter in both hands (`AIController.TakeItem`), cursor on the mineral, Aim and Shoot held, so the
     game fires it as for a player (`Character.Control`). It fires only when pointing at the mineral (within 45°) with no
     friendly or sub wall on the line, as vanilla's leak welding. Once the mineral comes loose: take it in the same
     update (instant pick when detached), or follow it for up to 10 s. The cutter goes back to a pocket on every exit.
@@ -384,6 +456,7 @@ were tested by hand; these scenarios repeat the ones a server without clients ca
 | M8 three bots, own targets | `mine_three_bots_spread` |
 | M8 a bot dying outside leaves no claim | `mine_death_releases_claim` |
 | M7 cut a mineral free and collect it | `mine_minerals_cut_far_from_players` |
+| 4.5 stand-off: a mineral sunk into the wall, cut with the muzzle clear, in full physics | `mine_minerals_wall_standoff` |
 | M7 welding fuel swapped for an oxygen tank | `mine_minerals_welding_fuel_swapped` |
 | M7 All with no cutter aboard: plants only | `mine_all_without_cutter_picks_plants` |
 | M7 the cutter fetched for the order goes back | `core_mine_dismiss_returns_cutter` |
@@ -400,9 +473,11 @@ Manual only:
 
 **Test helpers (cheat-only):**
 - `bloat_crewexpanded_resources` lists resources in range.
-- `bloat_crewexpanded_spawnresources [minerals|plants] [count]` attaches test resources to the nearest wall, so tests don't depend on
-  level luck (MQ10). Singleplayer, or a server nobody has joined (automated tests): the attached state
+- `bloat_crewexpanded_spawnresources [minerals|plants] [count] [offset]` attaches test resources to the nearest wall, so tests don't depend on
+  level luck (MQ10). `offset` (±50 px) moves them out of or into the wall, as level generation's random offset does. Singleplayer, or a server nobody has joined (automated tests): the attached state
   isn't synced to clients.
+- `bloat_crewexpanded_fullphysics [on|off]` keeps every bot out of simple physics for the round, as a player next to
+  it would; on a server without players this is the stand-in for a real game with a client nearby.
 - `bloat_crewexpanded_minetrace [on|off]` prints the bots' decisions (states, approach phases, picks, give-up and
   turn-back reasons) to the console.
 

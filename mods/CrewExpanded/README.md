@@ -6,7 +6,7 @@
 
 ## What It Does
 
-> **Status:** version 1.3.1 (flaky Restock and Clean Stains scenarios fixed; the clean trace also reports stains removed by overspray). The Load Items takeover and autonomous restocking are tested in singleplayer and on a dedicated server. Mine Nearby is tested in singleplayer and on a dedicated server ([docs/MINE_NEARBY.md](docs/MINE_NEARBY.md)). Clean Stains and Deconstruct are tested on a dedicated server; checks in the real game are still open ([docs/CLEAN_STAINS.md](docs/CLEAN_STAINS.md), [docs/DECONSTRUCT.md](docs/DECONSTRUCT.md)).
+> **Status:** version 1.3.2 (Mine Nearby cuts minerals from a stand-off with the muzzle clear of the rock, and recovers from a stuck swim outside). The Load Items takeover and autonomous restocking are tested in singleplayer and on a dedicated server. Mine Nearby is tested in singleplayer and on a dedicated server ([docs/MINE_NEARBY.md](docs/MINE_NEARBY.md)). Clean Stains and Deconstruct are tested on a dedicated server; checks in the real game are still open ([docs/CLEAN_STAINS.md](docs/CLEAN_STAINS.md), [docs/DECONSTRUCT.md](docs/DECONSTRUCT.md)).
 
 ### Load Items, rewritten
 

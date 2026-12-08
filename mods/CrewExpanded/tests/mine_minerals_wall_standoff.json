@@ -1,0 +1,25 @@
+{
+  "name": "CrewExpanded: Mine Nearby cuts a mineral sunk into the wall from a stand-off, muzzle clear of the rock",
+  "description": "Regression test for bots clipping the plasma cutter into the rock. Vanilla starts the cutter's beam at the muzzle only when nothing solid lies between the shoulder and the muzzle; with the muzzle in the rock, the beam starts at the rock face and runs on into the wall, past the mineral (RepairTool.Use). Before the fix the bot worked from about 1 m in front of the mineral (half of RepairTool.CalculateReach), which pushed the muzzle into the wall, and it fired from there. Now it stands off so the muzzle stays about half the beam's range (150 px) in front of the mineral, and only fires when the shoulder-to-muzzle and muzzle-to-mineral lines are clear. The mineral is sunk 40 px into the wall, the deepest level generation places one (RandomOffsetFromWall 80, half of it either way). Every bot is held in full physics for the whole round, as with a player nearby in a real game, so the bot also arrives with full-physics momentum. Mechanic for the skill; the sub is locked in place.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "jobs": ["mechanic"], "lock_sub": true, "difficulty": 0 }
+  },
+  "steps": [
+    { "call": "console_exec", "args": { "command": "enablecheats" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_minetrace on" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_fullphysics on" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_spawnresources minerals 1 -40" } },
+    { "call": "character_order", "args": { "character": "$crew1", "action": "order", "order": "bloat_crewexpanded_minenearby", "option": "minerals" } },
+    { "wait_until": { "log": "cutter firing" }, "timeout": 300 },
+    { "comment": "Time limit from the first shot: 4 s deattach time, stretched by missed shots.", "wait_until": { "log": "came loose" }, "timeout": 30 },
+    { "wait_until": { "log": "collected:" }, "timeout": 60 }
+  ],
+  "assert": [
+    { "property": "Order", "of": { "id": "$crew1" }, "value": "bloat_crewexpanded_minenearby" },
+    { "log": "came loose", "min": 1 },
+    { "log": "collected:", "min": 1 },
+    { "log": "fired with the muzzle in the rock", "max": 0 },
+    { "log": "couldn't cut it free", "max": 0 }
+  ]
+}

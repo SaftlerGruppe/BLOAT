@@ -42,6 +42,12 @@ public static class FullPhysics
 
     private static readonly Dictionary<Character, HeldBot> held = new();
 
+    /// <summary>
+    /// Test switch (cheat command <c>bloat_crewexpanded_fullphysics</c>): holds every living bot all the time, as a player
+    /// next to it would. Off by default and reset at round end.
+    /// </summary>
+    public static bool HoldAllBots { get; set; }
+
     /// <summary>Keeps the bot in full physics for the next <see cref="HoldSeconds"/>; call it every update while cutting.</summary>
     public static void Hold(Character character)
     {
@@ -80,6 +86,13 @@ public static class FullPhysics
     /// <summary>Lets holds that weren't renewed lapse. Called after every game update.</summary>
     public static void Update(float deltaTime)
     {
+        if (HoldAllBots)
+        {
+            foreach (Character character in Character.CharacterList)
+            {
+                if (character.AIController is HumanAIController) { Hold(character); }
+            }
+        }
         if (held.Count == 0) { return; }
         List<Character>? lapsed = null;
         foreach ((Character character, HeldBot bot) in held)
@@ -97,6 +110,7 @@ public static class FullPhysics
     /// <summary>Restores every held bot (round end, plugin unload), so no reference to a character outlives them.</summary>
     public static void ReleaseAll()
     {
+        HoldAllBots = false;
         foreach (Character character in held.Keys.ToList()) { Release(character); }
     }
 }
