@@ -6,10 +6,10 @@ public static class Instructions
     public const string Text = """
         BaroRemote runs inside a Barotrauma game instance (a 2D co-op submarine simulator) and lets you inspect, control and test it. It exists to test mods: change a mod, run a scenario, read the result and the logs, repeat.
 
-        The instance is either a headless dedicated server (target "server", the main use) or a singleplayer client. Call game_state first. A server waits in the lobby; a client waits in the main menu. Most tools need a running round: start one with round_start (5 to 30 s), end it with round_end.
+        The instance is either a headless dedicated server (target "server", the main use) or a singleplayer client. Call game_state first. A server waits in the lobby; a client waits in the main menu. Most tools need a running round: start one with round_start (5 to 30 s), end it with round_end. To test in a level found elsewhere (a campaign on a client, a cave), call level_snapshot there and pass its level_data, mirror and sub_position to round_start on the server.
 
         Tools
-        - State and world: game_state, world_list, world_get, world_set, world_spawn, world_remove, character_order, console_exec.
+        - State and world: game_state, level_snapshot, world_list, world_get, world_set, world_spawn, world_remove, character_order, console_exec.
         - Time: game_tick (let N simulated seconds pass), wait_until (wait for a condition). The game runs in real time unless you set game_time_scale (1 to 16 simulated seconds per real second; a scenario sets it with "time_scale"). Nothing happens between calls unless time passes, so tick or wait before you assert.
         - Observation: events_poll (round, character and death events), logs_tail (the debug console: errors, exceptions, mod load failures). Both use cursors: pass next_cursor back to get only what is new. events_list (the random events of the round and the monsters they hold; monsters an event has created but not placed yet are missing from world_list and are counted here).
         - Mods: mods_list, mods_set_enabled, mods_reload (outside a round only), mods_settings_get, mods_settings_set (plugin settings of another mod).

@@ -35,7 +35,15 @@ public static partial class RoundTools
         int bots = Math.Clamp(Args.Int(args, "bots", DefaultBots), 1, 16);    // singleplayer needs one character to control
 
         var session = new GameSession(sub, GameModePreset.DevSandbox, missionPrefabs: null);
-        session.StartRound(seed, difficulty);
+        if (requestedLevel is { } level)
+        {
+            requestedLevel = null;
+            session.StartRound(level, requestedMirror);
+        }
+        else
+        {
+            session.StartRound(seed, difficulty);
+        }
         GameMain.GameScreen.Select();
 
         for (int i = 0; i < bots; i++)

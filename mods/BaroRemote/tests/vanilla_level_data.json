@@ -1,0 +1,30 @@
+{
+  "name": "vanilla: a campaign level rebuilt from its level data",
+  "description": "round_start with level_data, mirror and sub_position builds a level from a singleplayer campaign (Cold Caverns, taken from the save) and puts the Dugong where it hovered in that campaign, above a cave. The three Graphite deposits are where the campaign had them. With level_seed alone the game would pick its own biome, size and generation parameters, and the minerals would be elsewhere.",
+  "setup": {
+    "round": {
+      "mode": "sandbox", "submarine": "Dugong", "bots": 1, "lock_sub": true,
+      "level_data": "<Level seed=\"LocationName.generic.89103LocationName.generic.59150\" biome=\"coldcaverns\" type=\"LocationConnection\" difficulty=\"7.8248277\" size=\"142000,70000\" generationparams=\"coldcavernsadvanced\" initialdepth=\"184079\" />",
+      "mirror": true,
+      "sub_position": { "x": 85730.6, "y": 34834.4 }
+    },
+    "refs": {
+      "sub": { "kind": "submarine", "name": "Dugong" }
+    }
+  },
+  "steps": [
+    { "tick": 2 },
+    { "call": "level_snapshot", "args": {} }
+  ],
+  "assert": [
+    { "property": "PositionX", "of": { "id": "$sub" }, "value": 85730.6, "tolerance": 1 },
+    { "property": "PositionY", "of": { "id": "$sub" }, "value": 34834.4, "tolerance": 1 },
+    { "exists": { "kind": "item", "prefab": "graphite" }, "min": 3 },
+    { "property": "PositionX", "of": { "kind": "item", "prefab": "graphite" }, "match": "any", "value": 77630.5, "tolerance": 2 },
+    { "property": "PositionY", "of": { "kind": "item", "prefab": "graphite" }, "match": "any", "value": 30645, "tolerance": 2 },
+    { "property": "PositionX", "of": { "kind": "item", "prefab": "graphite" }, "match": "any", "value": 77608.5, "tolerance": 2 },
+    { "property": "PositionY", "of": { "kind": "item", "prefab": "graphite" }, "match": "any", "value": 30682, "tolerance": 2 },
+    { "property": "PositionX", "of": { "kind": "item", "prefab": "graphite" }, "match": "any", "value": 77566.5, "tolerance": 2 },
+    { "property": "PositionY", "of": { "kind": "item", "prefab": "graphite" }, "match": "any", "value": 30699, "tolerance": 2 }
+  ]
+}

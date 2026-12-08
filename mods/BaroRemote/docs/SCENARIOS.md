@@ -88,7 +88,7 @@ Runs in this order. The first failure stops the scenario; the assertions are the
 | Key | Meaning |
 | --- | --- |
 | `mods` | Package names that must be enabled. The scenario does not enable them: start the server with them (`barotest.sh --mod Name`) or call `mods_set_enabled` first. |
-| `round` | Arguments of `round_start`, among them `bots`, `jobs` (job identifiers for the bots, in crew order) and `lock_sub` (hold the submarine in place). A round that is still running is ended first. Without `round` nothing is started or ended: the scenario runs in the round that is running, or in the lobby (for mod tools, or when the steps start rounds themselves). |
+| `round` | Arguments of `round_start`, among them `bots`, `jobs` (job identifiers for the bots, in crew order), `lock_sub` (hold the submarine in place) and `level_data`, `mirror`, `sub_position` (a given level; see [A level from a campaign](#a-level-from-a-campaign)). A round that is still running is ended first. Without `round` nothing is started or ended: the scenario runs in the round that is running, or in the lobby (for mod tools, or when the steps start rounds themselves). |
 | `spawns` | A list of `world_spawn` argument objects. `ref` names the spawned entity. |
 | `refs` | Names for entities that already exist: name → filter as in `world_list`. The first match is taken; no match is a failure. |
 | `set` | A list of `world_set` argument objects: one `id`, or a `filter` with `"match": "all"`. |
@@ -103,6 +103,24 @@ lists them. With `jobs`, `$crew1` has the first job of the list.
 **Use `lock_sub` when positions matter.** A submarine nobody steers drifts: the Dugong rose about
 100 m in the first minute of a sandbox round, which broke pathfinding outside the hull. The lock
 is the same as the vanilla console cheats `lockx` and `locky` and ends with the round.
+
+### A level from a campaign
+
+A level seed alone does not rebuild a campaign level: the game picks the biome, size and
+generation parameters from the seed. To test in a level found while playing (a cave, a wreck),
+give the whole level data:
+
+1. In the running game, call `level_snapshot`. It returns `level_data`, `mirror` and
+   `sub_position`. Without a running BaroRemote there, take the `<Level .../>` element of the
+   connection from the campaign save (a gzipped file; the element sits inside `<connection
+   i="N">`). The level is mirrored when the campaign travels the connection backwards: the
+   current location is not the first one in the connection's `locations`.
+2. Pass the three to `round` in sandbox mode, with `lock_sub`, and without `level_seed` and
+   `difficulty` (the level data holds both).
+
+The same content packages must be enabled that shape levels, or the level comes out different.
+Only the level is rebuilt: set up items, characters and damage in the scenario as usual.
+`tests/vanilla_level_data.json` is an example.
 
 ## References
 
@@ -262,5 +280,6 @@ it runs, `steps_done` shows how far it is. Only one scenario runs at a time.
 - `tests/vanilla_objective_inspection.json`: telling an order from an autonomous objective.
 - `tests/vanilla_time_scale.json`: a time scale for the whole scenario, changed by a step.
 - `tests/vanilla_events_list.json`: a mission round, listing the random events and their hidden monsters.
+- `tests/vanilla_level_data.json`: a campaign level rebuilt from its level data, the submarine placed above a cave.
 - `tests/failing_on_purpose.json`: fails by design; used to check that the test loop reports failures.
 - `../CrewExpanded/tests/loaditems_refills_oxygen_tank.json`: a test for a code mod of this repository.

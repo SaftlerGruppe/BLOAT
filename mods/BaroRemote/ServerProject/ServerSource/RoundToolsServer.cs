@@ -41,6 +41,26 @@ public static partial class RoundTools
         }
     }
 
+    /// <summary>
+    /// The server starts a sandbox round with <c>GameSession.StartRound(levelSeed, difficulty, forceBiome: ...)</c>, which
+    /// builds a random LevelData from the seed. For round_start with "level_data" this builds the requested level
+    /// instead, through the game's own overload for a given LevelData (the one campaigns use).
+    /// </summary>
+    [HarmonyPatch(typeof(GameSession), nameof(GameSession.StartRound),
+        [typeof(string), typeof(float?), typeof(LevelGenerationParams), typeof(Identifier)])]
+    private static class StartRoundWithLevelDataPatch
+    {
+        private static bool Prefix(GameSession __instance)
+        {
+            // Only for a round that round_start is starting, never for one a host starts by hand.
+            if (!holdEmptyRound || requestedLevel is not { } level) { return true; }
+
+            requestedLevel = null;
+            __instance.StartRound(level, requestedMirror);
+            return false;
+        }
+    }
+
     private static partial void BeginStart(JsonObject args, IReadOnlyList<JobPrefab> jobs)
     {
         if (GameMain.Server is not { } server || GameMain.NetLobbyScreen is not { } lobby)
@@ -67,6 +87,8 @@ public static partial class RoundTools
 
         lobby.SelectedModeIdentifier = mode;
         if (Args.Str(args, "level_seed") is { Length: > 0 } seed) { lobby.LevelSeed = seed; }
+        // With level_data the seed only shows in the server log; StartRoundWithLevelDataPatch builds the level.
+        if (requestedLevel != null) { lobby.LevelSeed = requestedLevel.Seed; }
 
         ServerSettings settings = server.ServerSettings;
         settings.BotCount = Math.Clamp(Args.Int(args, "bots", DefaultBots), 0, settings.MaxBotCount);
