@@ -47,6 +47,25 @@
       }
     },
     {
+      "comment": "One coilgunammobox at least, so the removal below always matches (world_remove fails on no match).",
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "coilgunammobox",
+        "inventory": "$supplies"
+      }
+    },
+    {
+      "wait_until": {
+        "exists": {
+          "kind": "item",
+          "prefab": "coilgunammobox"
+        },
+        "min": 1
+      },
+      "timeout": 5
+    },
+    {
       "call": "world_remove",
       "args": {
         "filter": {
@@ -55,6 +74,25 @@
         },
         "match": "all"
       }
+    },
+    {
+      "comment": "One chaingunammobox at least, so the removal below always matches (world_remove fails on no match).",
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "chaingunammobox",
+        "inventory": "$supplies"
+      }
+    },
+    {
+      "wait_until": {
+        "exists": {
+          "kind": "item",
+          "prefab": "chaingunammobox"
+        },
+        "min": 1
+      },
+      "timeout": 5
     },
     {
       "call": "world_remove",
@@ -67,6 +105,25 @@
       }
     },
     {
+      "comment": "One lead at least, so the removal below always matches (world_remove fails on no match).",
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "lead",
+        "inventory": "$supplies"
+      }
+    },
+    {
+      "wait_until": {
+        "exists": {
+          "kind": "item",
+          "prefab": "lead"
+        },
+        "min": 1
+      },
+      "timeout": 5
+    },
+    {
       "call": "world_remove",
       "args": {
         "filter": {
@@ -75,6 +132,25 @@
         },
         "match": "all"
       }
+    },
+    {
+      "comment": "One copper at least, so the removal below always matches (world_remove fails on no match).",
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "copper",
+        "inventory": "$supplies"
+      }
+    },
+    {
+      "wait_until": {
+        "exists": {
+          "kind": "item",
+          "prefab": "copper"
+        },
+        "min": 1
+      },
+      "timeout": 5
     },
     {
       "call": "world_remove",
@@ -87,6 +163,25 @@
       }
     },
     {
+      "comment": "One uranium at least, so the removal below always matches (world_remove fails on no match).",
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "uranium",
+        "inventory": "$supplies"
+      }
+    },
+    {
+      "wait_until": {
+        "exists": {
+          "kind": "item",
+          "prefab": "uranium"
+        },
+        "min": 1
+      },
+      "timeout": 5
+    },
+    {
       "call": "world_remove",
       "args": {
         "filter": {
@@ -97,6 +192,25 @@
       }
     },
     {
+      "comment": "One liquidoxygenite at least, so the removal below always matches (world_remove fails on no match).",
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "liquidoxygenite",
+        "inventory": "$supplies"
+      }
+    },
+    {
+      "wait_until": {
+        "exists": {
+          "kind": "item",
+          "prefab": "liquidoxygenite"
+        },
+        "min": 1
+      },
+      "timeout": 5
+    },
+    {
       "call": "world_remove",
       "args": {
         "filter": {
@@ -105,6 +219,25 @@
         },
         "match": "all"
       }
+    },
+    {
+      "comment": "One oxygenitetank at least, so the removal below always matches (world_remove fails on no match).",
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "oxygenitetank",
+        "inventory": "$supplies"
+      }
+    },
+    {
+      "wait_until": {
+        "exists": {
+          "kind": "item",
+          "prefab": "oxygenitetank"
+        },
+        "min": 1
+      },
+      "timeout": 5
     },
     {
       "call": "world_remove",

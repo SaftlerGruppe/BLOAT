@@ -60,6 +60,8 @@ public sealed class AIObjectiveFabricate : AIObjective
 
     private readonly List<Item> ingredients;
     private readonly List<Item> output = new();
+    /// <summary>Output that was delivered, handed to vanilla's put-away or left where it is: never picked again.</summary>
+    private readonly HashSet<Item> handled = new();
     private readonly List<Item> toStore = new();
     private HashSet<Item>? outputBefore;
     private double startedAt;
@@ -94,7 +96,7 @@ public sealed class AIObjectiveFabricate : AIObjective
         {
             foreach (Item item in ingredients) { TargetReservations.TryReserve(item, character); }
         }
-        foreach (Item item in output) { TargetReservations.TryReserve(item, character); }
+        foreach (Item item in output.Where(item => !handled.Contains(item))) { TargetReservations.TryReserve(item, character); }
     }
 
     protected override void Act(float deltaTime)
@@ -278,10 +280,28 @@ public sealed class AIObjectiveFabricate : AIObjective
             madeSomething = true;
             Log?.Invoke($"{Describe(Fabricator)} made {item.Name} ({item.ID})");
         }
-        if (output.FirstOrDefault(item => !item.Removed && item.ParentInventory == outputInventory) is Item made)
+        if (output.FirstOrDefault(item => !handled.Contains(item) && !item.Removed && item.ParentInventory == outputInventory) is Item made)
         {
             ContainerSlot? destination = ChooseDestination?.Invoke(made) ?? Destinations.FindStorage(made, character);
-            Deliver(made, destination, onDone: null);
+            if (destination != null)
+            {
+                Deliver(made, destination, onDone: () => handled.Add(made));
+                return;
+            }
+            // No plain storage takes it (e.g. an oxygenite tank prefers tank shelves): vanilla's put-away knows the
+            // containers an item prefers. It needs the item in hand.
+            if (!AtFabricator()) { return; }
+            handled.Add(made);
+            if (character.AIController is HumanAIController ai
+                && ai.TakeItem(made, character.Inventory, equip: false, wear: false, dropOtherIfCannotMove: false))
+            {
+                Log?.Invoke($"no storage for {made.Name} ({made.ID}), handing it to vanilla's put-away");
+                ai.StoreItem(made);
+            }
+            else
+            {
+                Log?.Invoke($"no storage for {made.Name} ({made.ID}), left in {Describe(Fabricator)}");
+            }
             return;
         }
         if (madeSomething)
@@ -307,7 +327,6 @@ public sealed class AIObjectiveFabricate : AIObjective
             // Nowhere with room: vanilla's put-away is still better than leaving it.
             if (character.AIController is HumanAIController ai && character.HasItem(item)) { ai.StoreItem(item); }
             onDone?.Invoke();
-            if (!character.HasItem(item) && output.Contains(item)) { output.Remove(item); }
             return;
         }
         StopWalking();
@@ -321,20 +340,12 @@ public sealed class AIObjectiveFabricate : AIObjective
                 Log?.Invoke($"put {item.Name} ({item.ID}) into {deliver?.Destination?.Item.Name ?? "storage"}");
                 RemoveSubObjective(ref deliver);
                 onDone?.Invoke();
-                output.Remove(item);
-                if (output.Count == 0 && Started && !Fabricator.IsActive) { IsCompleted = true; }
             },
             onAbandon: () =>
             {
                 RemoveSubObjective(ref deliver);
+                // Output: the delivery handed it to vanilla's put-away itself (onDone marks it handled).
                 onDone?.Invoke();
-                if (output.Contains(item))
-                {
-                    // The delivery handed it to vanilla's put-away; nothing more to do with it.
-                    output.Remove(item);
-                    if (output.Count == 0) { IsCompleted = true; }
-                    return;
-                }
                 if (!Started && ingredients.Contains(item))
                 {
                     Log?.Invoke($"couldn't bring {item.Name} ({item.ID})");
@@ -404,6 +415,8 @@ public sealed class AIObjectiveFabricate : AIObjective
     public IEnumerable<Item> CarriedItems()
     {
         IEnumerable<Item> carried = toStore.Concat(output).Concat(ingredients);
+        // An output item handed to vanilla's put-away is vanilla's now.
+        carried = carried.Where(item => !handled.Contains(item) || !output.Contains(item));
         if (deliver?.Item is Item delivering) { carried = carried.Append(delivering); }
         return carried.Where(item => !item.Removed && character.HasItem(item)).Distinct();
     }

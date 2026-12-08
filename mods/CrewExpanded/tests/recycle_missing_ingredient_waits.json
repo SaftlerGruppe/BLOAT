@@ -47,6 +47,25 @@
       }
     },
     {
+      "comment": "One weldingfueltank at least, so the removal below always matches (world_remove fails on no match).",
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "weldingfueltank",
+        "inventory": "$supplies"
+      }
+    },
+    {
+      "wait_until": {
+        "exists": {
+          "kind": "item",
+          "prefab": "weldingfueltank"
+        },
+        "min": 1
+      },
+      "timeout": 5
+    },
+    {
       "call": "world_remove",
       "args": {
         "filter": {
@@ -55,6 +74,25 @@
         },
         "match": "all"
       }
+    },
+    {
+      "comment": "One ethanol at least, so the removal below always matches (world_remove fails on no match).",
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "ethanol",
+        "inventory": "$supplies"
+      }
+    },
+    {
+      "wait_until": {
+        "exists": {
+          "kind": "item",
+          "prefab": "ethanol"
+        },
+        "min": 1
+      },
+      "timeout": 5
     },
     {
       "call": "world_remove",

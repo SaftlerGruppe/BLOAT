@@ -1,6 +1,6 @@
 {
   "name": "CrewExpanded Recycle: All also refills oxygenite tanks and fuel rods",
-  "description": "RECYCLE.md R2, '*Everything*: oxygenite tanks and fuel rods too'. All uranium, liquid oxygenite and oxygenite tanks aboard are removed; an empty oxygenite tank with two liquid oxygenite and an empty fuel rod with a uranium go into the supplies cabinet. With the All option the bot must refill both. The reactor's own rods stay where they are and are nearly full, so every fuel rod aboard ends at 90 % or more; the ingredients are used up. The mechanic is given 60 electrical so the rod (electrical 15) doesn't take minutes.",
+  "description": "RECYCLE.md R2, '*Everything*: oxygenite tanks and fuel rods too'. All uranium, liquid oxygenite and oxygenite tanks aboard are removed; an empty oxygenite tank with two liquid oxygenite and an empty fuel rod with a uranium go into the supplies cabinet. With the All option the bot must refill both (the trace says 'refilled' for each), and neither may stay in the fabricator or on the bot; the ingredients are used up. No plain storage takes an oxygenite tank (it prefers tank shelves), so it goes through vanilla's put-away; every oxygenite tank aboard must be full. The fuel rods can't be checked by condition: the sub carries spare rods that are part-used, and the game reuses the empty rod's id for the full one. The mechanic is given 60 electrical so the rod (electrical 15) doesn't take minutes.",
   "setup": {
     "mods": [
       "CrewExpanded"
@@ -53,6 +53,25 @@
       }
     },
     {
+      "comment": "One uranium at least, so the removal below always matches (world_remove fails on no match).",
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "uranium",
+        "inventory": "$supplies"
+      }
+    },
+    {
+      "wait_until": {
+        "exists": {
+          "kind": "item",
+          "prefab": "uranium"
+        },
+        "min": 1
+      },
+      "timeout": 5
+    },
+    {
       "call": "world_remove",
       "args": {
         "filter": {
@@ -63,6 +82,25 @@
       }
     },
     {
+      "comment": "One liquidoxygenite at least, so the removal below always matches (world_remove fails on no match).",
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "liquidoxygenite",
+        "inventory": "$supplies"
+      }
+    },
+    {
+      "wait_until": {
+        "exists": {
+          "kind": "item",
+          "prefab": "liquidoxygenite"
+        },
+        "min": 1
+      },
+      "timeout": 5
+    },
+    {
       "call": "world_remove",
       "args": {
         "filter": {
@@ -71,6 +109,25 @@
         },
         "match": "all"
       }
+    },
+    {
+      "comment": "One oxygenitetank at least, so the removal below always matches (world_remove fails on no match).",
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "oxygenitetank",
+        "inventory": "$supplies"
+      }
+    },
+    {
+      "wait_until": {
+        "exists": {
+          "kind": "item",
+          "prefab": "oxygenitetank"
+        },
+        "min": 1
+      },
+      "timeout": 5
     },
     {
       "call": "world_remove",
@@ -154,6 +211,13 @@
       }
     },
     {
+      "comment": "Lists every refill recipe with its option, for the log.",
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_crewexpanded_refills ${crew1}"
+      }
+    },
+    {
       "call": "character_order",
       "args": {
         "character": "$crew1",
@@ -199,16 +263,6 @@
             "max": 0
           },
           {
-            "property": "ConditionPercentage",
-            "of": {
-              "kind": "item",
-              "prefab": "fuelrod"
-            },
-            "match": "all",
-            "op": "ge",
-            "value": 90
-          },
-          {
             "exists": {
               "kind": "item",
               "prefab": "fuelrod",
@@ -223,6 +277,12 @@
               "container": "$crew1"
             },
             "max": 0
+          },
+          {
+            "log": "refilled Fuel Rod"
+          },
+          {
+            "log": "refilled Oxygenite Tank"
           }
         ]
       },
@@ -243,6 +303,16 @@
         "prefab": "liquidoxygenite"
       },
       "max": 0
+    },
+    {
+      "property": "Container",
+      "of": {
+        "kind": "item",
+        "prefab": "oxygenitetank"
+      },
+      "match": "all",
+      "op": "ne",
+      "value": 0
     }
   ]
 }
