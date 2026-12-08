@@ -1,9 +1,12 @@
 ﻿using Barotrauma;
 using Barotrauma.Plugins;
 using CrewExpanded.Core;
+using CrewExpanded.Core.Fabrication;
 using CrewExpanded.Orders.Clean;
 using CrewExpanded.Orders.Deconstruct;
+using CrewExpanded.Orders.Loot;
 using CrewExpanded.Orders.Mine;
+using CrewExpanded.Orders.Recycle;
 using CrewExpanded.Orders.Restock;
 using CrewExpanded.Orders.Sort;
 using Microsoft.Xna.Framework;
@@ -13,12 +16,18 @@ namespace CrewExpanded;
 public partial class Plugin : IBarotraumaPlugin
 {
     /// <summary>The mod's orders, including vanilla's Load Items and Deconstruct which it takes over.</summary>
-    private static readonly Identifier[] OrderIdentifiers = [RestockOrder.Identifier, MineOrder.Identifier, CleanOrder.Identifier, DeconstructOrder.Identifier, SortOrder.Identifier];
+    /// <remarks>
+    /// Vanilla's Cleanup Items, which Loot Bodies extends, is left out on purpose: on unload its orders stay with the
+    /// characters (docs/LOOT_BODIES.md 4.5), only our objective for it goes.
+    /// </remarks>
+    private static readonly Identifier[] OrderIdentifiers = [RestockOrder.Identifier, MineOrder.Identifier, CleanOrder.Identifier, DeconstructOrder.Identifier,
+        RecycleOrder.Identifier, LootOrder.IdleIdentifier, SortOrder.Identifier];
 
     public void Init()
     {
         ModSettings.Register();
         CleanSettings.Register();
+        LootSettings.Register();
 
         // Takes over vanilla's Load Items order: the game asks plugin factories before its own switch.
         var factory = new OrderObjectiveFactory();
@@ -26,6 +35,10 @@ public partial class Plugin : IBarotraumaPlugin
         factory.Register(MineOrder.Identifier, CreateMineObjective);
         factory.Register(CleanOrder.Identifier, CreateCleanObjective);
         factory.Register(DeconstructOrder.Identifier, CreateDeconstructObjective);
+        factory.Register(RecycleOrder.Identifier, CreateRecycleObjective);
+        // Loot Bodies extends vanilla's Cleanup Items with a subclass (docs/LOOT_BODIES.md L1) and adds a hidden idle order.
+        factory.Register(LootOrder.CleanupIdentifier, AIObjectiveCleanupAndLoot.Create);
+        factory.Register(LootOrder.IdleIdentifier, CreateLootObjective);
         factory.Register(SortOrder.Identifier, CreateSortObjective);
         Services.AIObjectiveRegistrar.RegisterObjectiveFactory(factory);
 
@@ -45,6 +58,8 @@ public partial class Plugin : IBarotraumaPlugin
         MineDebugCommands.Register();
         CleanDebugCommands.Register();
         DeconstructDebugCommands.Register();
+        RecycleDebugCommands.Register();
+        LootDebugCommands.Register();
         SortDebugCommands.Register();
 
         InitProjectSpecific();
@@ -60,6 +75,7 @@ public partial class Plugin : IBarotraumaPlugin
         // acts on the entry is decided at runtime.
         AutonomousRestock.AddToJobs();
         AutonomousCleaning.AddToJobs();
+        AutonomousLooting.AddToJobs();
     }
 
     private static AIObjective CreateRestockObjective(AIObjectiveManager objectiveManager, Order order, Character character, float priorityModifier)
@@ -91,9 +107,22 @@ public partial class Plugin : IBarotraumaPlugin
         return new AIObjectiveCleanStains(character, objectiveManager, priorityModifier, neverRuns);
     }
 
+    private static AIObjective CreateLootObjective(AIObjectiveManager objectiveManager, Order order, Character character, float priorityModifier)
+    {
+        // Only ever an autonomous entry (the order is hidden). As for cleaning: abandoned right away on a bot that may
+        // never loot; team None is kept, AutonomousLooting.MayLoot checks the team again on every run.
+        bool neverRuns = !character.IsOnPlayerTeam && character.TeamID != CharacterTeamType.None;
+        return new AIObjectiveLootBodies(character, objectiveManager, priorityModifier, neverRuns);
+    }
+
     private static AIObjective CreateDeconstructObjective(AIObjectiveManager objectiveManager, Order order, Character character, float priorityModifier)
     {
         return new AIObjectiveDeconstruct(character, objectiveManager, priorityModifier);
+    }
+
+    private static AIObjective CreateRecycleObjective(AIObjectiveManager objectiveManager, Order order, Character character, float priorityModifier)
+    {
+        return new AIObjectiveRecycle(character, objectiveManager, order.Option, priorityModifier);
     }
 
     private static AIObjective CreateSortObjective(AIObjectiveManager objectiveManager, Order order, Character character, float priorityModifier)
@@ -113,7 +142,7 @@ public partial class Plugin : IBarotraumaPlugin
         // Jobs loaded after OnContentLoaded (another mod enabled meanwhile) get the entry now. Bots built their
         // autonomous objectives before this hook runs, so idle player bots rebuild theirs.
         // Both run: no short-circuit.
-        bool added = AutonomousRestock.AddToJobs() | AutonomousCleaning.AddToJobs();
+        bool added = AutonomousRestock.AddToJobs() | AutonomousCleaning.AddToJobs() | AutonomousLooting.AddToJobs();
         if (!added) { return; }
         foreach (Character character in Character.CharacterList)
         {
@@ -133,6 +162,10 @@ public partial class Plugin : IBarotraumaPlugin
         TargetReservations.Clear();
         AutonomousRestock.ClearCache();
         AutonomousCleaning.ClearCache();
+        // A mod enabled between rounds brings new recipes; a debug switch left on shouldn't outlive its round.
+        RefillRecipes.ClearCache();
+        FabricatorAccess.SimulateMissing = false;
+        AutonomousLooting.ClearCache();
     }
 
     /// <summary>State shared between bots that references characters and items.</summary>
@@ -156,8 +189,12 @@ public partial class Plugin : IBarotraumaPlugin
         MiningTargets.ClearCache();
         SprayerTools.ClearCache();
         AutonomousCleaning.ClearCache();
+        RefillRecipes.ClearCache();
+        FabricatorAccess.Clear();
+        AutonomousLooting.ClearCache();
         ModSettings.ReleaseGameReferences();
         CleanSettings.ReleaseGameReferences();
+        LootSettings.ReleaseGameReferences();
         Services.DebugConsole.NewMessage("[CrewExpanded] Plugin unloaded.", Color.Red);
     }
 }

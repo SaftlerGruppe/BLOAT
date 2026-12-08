@@ -69,6 +69,45 @@
   </Order>
 
   <!--
+    Loot Bodies (docs/LOOT_BODIES.md L9, 4.4): the hidden order behind idle looting. Never shown in the command menu
+    (hidden orders are left out of it); used only as every job's autonomous entry, added from code. Looting under an
+    order goes through vanilla's Cleanup Items, which the mod extends (L1).
+    - An order prefab must exist: vanilla looks every autonomous entry up in the order prefabs.
+    - ignoreatoutpost: no looting at outposts (L5).
+    - The icon is vanilla's Cleanup Items icon; it shows only on a bot's order icon, if at all.
+  -->
+  <Order identifier="bloat_crewexpanded_lootbodies"
+         category="maintenance"
+         hidden="true"
+         ignoreatoutpost="true">
+    <Sprite name="Command_PumpWater" texture="Content/UI/CommandUIAtlas.png" sourcerect="896,512,128,128" />
+  </Order>
+
+  <!--
+    Recycle (docs/RECYCLE.md, R5): bots refill empty ammo, fuel tanks and the like with the fabricator's recycle recipes
+    and store the results. Order only (R4), never idle.
+    - Options (RQ3): ammo (ammunition of every kind), toolfuel (welding and incendium fuel tanks), all (also oxygenite
+      tanks and fuel rods). The order matters: options are networked by index.
+    - Must not be hidden: the server rejects hidden orders issued by clients.
+    - Names come from Texts (OrderName / OrderOptions); other languages fall back to English.
+    - Icons reuse vanilla's command icons; option sprites are matched to options by position.
+    - ignoreatoutpost: it only ever uses the players' own sub and its fabricators.
+  -->
+  <Order identifier="bloat_crewexpanded_recycle"
+         category="maintenance"
+         options="ammo,toolfuel,all"
+         appropriatejobs="mechanic,assistant"
+         assignmentpriority="60"
+         ignoreatoutpost="true">
+    <Sprite name="Command_LoadItems" texture="Content/UI/CommandUIBackground.png" sheetindex="4,7" sheetelementsize="128,128" />
+    <OptionSprites>
+      <Sprite name="Command_LoadItems_TurretAmmo" texture="Content/UI/CommandUIBackground.png" sheetindex="5,7" sheetelementsize="128,128" />
+      <Sprite name="Command_RepairMechanical" texture="Content/UI/CommandUIAtlas.png" sourcerect="384,128,128,128" />
+      <Sprite name="Command_LoadItems" texture="Content/UI/CommandUIBackground.png" sheetindex="4,7" sheetelementsize="128,128" />
+    </OptionSprites>
+  </Order>
+
+  <!--
     Sort Storage (docs/SORT_STORAGE.md, decision T6): bots move stored items into the containers they belong in, unpack
     cargo crates standing in a crate rack and put away what they carry but don't need. No options, order only (T3).
     Items on the floor and loose crates stay vanilla's Cleanup Items' job.

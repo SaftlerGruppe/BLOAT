@@ -353,7 +353,7 @@ waterfall only run while the terminal's panel is open. Tuning values are first g
   + 10·fission + 3·crew`, mid `7·flow + 10·throttle + 3·fission + 5·pumps`, high `flow + 2·throttle + 2·pumps`
   (flow = (speed/10)² then; 20 m/s since, see below). Expected for a mudraptor idle call (vanilla 20 m) in an average biome: about 125 m stopped
   and silent, 80 m coasting at half speed with the engine off, 50 m cruising, 35 m at full speed; swim noise about
-  70 % of that. Creatures that have not spawned yet cannot be heard; that is what the DistantSpawns companion mod
+  70 % of that. Creatures that have not spawned yet cannot be heard; that is what the Creatures Expanded companion mod
   is planned for (Q8). Retested the same day: much better, even spinelings showed up before they attacked.
 - **Second test: idle creatures not seen.** Creatures showed up only once a ping or gunfire woke them; idle calls
   were never seen. Vanilla idle calls are short (crawler 10 m, mudraptor 20 m, one every `SoundInterval`, about
@@ -577,7 +577,7 @@ Answered 2026-12-07:
 | Q5 | Final mod name and prefix | **Sonar Expanded**, prefix `bloat_sonarexpanded_` (2026-12-07). |
 | Q6 | Hydrophones on the shuttle terminal? | **Yes.** `tags="navterminal"` covers both. |
 | Q4 | Signature matching? | **C, call sound files** (section 8). |
-| Q8 | Vanilla spawns path monsters only 90–150 m ahead, so most of the hearing range is empty (section 7). | **Fix it in a separate companion mod** that spawns path monsters farther ahead. This mod works without it and recommends it. Plan: [`../../DistantSpawns/docs/PLAN.md`](../../DistantSpawns/docs/PLAN.md). |
+| Q8 | Vanilla spawns path monsters only 90–150 m ahead, so most of the hearing range is empty (section 7). | **Fix it in a separate companion mod**, Creatures Expanded, which populates the level so creatures are already out there to be heard (first drafted as "DistantSpawns", which only spawned path monsters farther ahead). This mod works without it and recommends it. Design: [`../../CreaturesExpanded/docs/DESIGN.md`](../../CreaturesExpanded/docs/DESIGN.md). |
 | Q9 | M5 controls (3.5)? | **Agreed** (2026-12-07), with one change: hearing is always all round and the ring only picks the bearing the waterfall shows (point 5). |
 
 Still open:

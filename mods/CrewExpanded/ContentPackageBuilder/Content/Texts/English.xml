@@ -12,6 +12,9 @@
   <!-- Clean Stains -->
   <ordername.bloat_crewexpanded_cleanstains>Clean Stains</ordername.bloat_crewexpanded_cleanstains>
 
+  <!-- Loot Bodies: the hidden idle order (docs/LOOT_BODIES.md L9) -->
+  <ordername.bloat_crewexpanded_lootbodies>Loot Bodies</ordername.bloat_crewexpanded_lootbodies>
+
   <!-- Deconstruct (vanilla's order, taken over: docs/DECONSTRUCT.md) -->
   <bloat_crewexpanded_deconstruct_done>Nothing left to deconstruct.</bloat_crewexpanded_deconstruct_done>
   <bloat_crewexpanded_deconstruct_nostorage>There's no room in our storage for what the deconstructor made.</bloat_crewexpanded_deconstruct_nostorage>
@@ -60,8 +63,28 @@
   <bloat_crewexpanded_setting_cleanethanolreserve>Cleaning: ethanol reserve</bloat_crewexpanded_setting_cleanethanolreserve>
   <bloat_crewexpanded_setting_cleanethanolreserve_tooltip>Idle bots only take ethanol for cleaning while the sub keeps at least this many bottles in storage (part-used bottles count by how full they are). The Clean Stains order ignores the reserve.</bloat_crewexpanded_setting_cleanethanolreserve_tooltip>
 
+  <!-- Loot Bodies: settings -->
+  <bloat_crewexpanded_setting_lootautonomousenabled>Autonomous looting</bloat_crewexpanded_setting_lootautonomousenabled>
+  <bloat_crewexpanded_setting_lootautonomousenabled_tooltip>Idle bots take the items off dead enemies inside the sub and put them into storage on their own. Never at outposts, never stolen goods. The Cleanup Items order loots too, whatever this setting says.</bloat_crewexpanded_setting_lootautonomousenabled_tooltip>
+  <bloat_crewexpanded_setting_lootautonomousjobs>Preferred looting jobs</bloat_crewexpanded_setting_lootautonomousjobs>
+  <bloat_crewexpanded_setting_lootautonomousjobs_tooltip>Comma-separated job identifiers (e.g. assistant) whose bots loot dead enemies when idle.</bloat_crewexpanded_setting_lootautonomousjobs_tooltip>
+  <bloat_crewexpanded_setting_lootautonomousfallback>Any bot loots if no preferred job is available</bloat_crewexpanded_setting_lootautonomousfallback>
+  <bloat_crewexpanded_setting_lootautonomousfallback_tooltip>When no bot with a preferred looting job is alive, conscious and aboard, any idle bot loots instead.</bloat_crewexpanded_setting_lootautonomousfallback_tooltip>
+
   <!-- Clean Stains: what an ordered bot says (at most once a minute; idle bots stay silent) -->
   <bloat_crewexpanded_clean_nothing>There's nothing to clean right now.</bloat_crewexpanded_clean_nothing>
   <bloat_crewexpanded_clean_nosprayer>I can't find a sprayer to clean with.</bloat_crewexpanded_clean_nosprayer>
   <bloat_crewexpanded_clean_noethanol>I've got no ethanol for the sprayer, so I can't clean.</bloat_crewexpanded_clean_noethanol>
+  <!-- Recycle (docs/RECYCLE.md; option names in the order of Content/Orders/Orders.xml) -->
+  <ordername.bloat_crewexpanded_recycle>Recycle</ordername.bloat_crewexpanded_recycle>
+  <orderoptions.bloat_crewexpanded_recycle>Ammo, Tool fuel, All</orderoptions.bloat_crewexpanded_recycle>
+  <!-- Recycle: what an ordered bot says (at most every half minute) -->
+  <bloat_crewexpanded_recycle_nothing>There's nothing to refill right now.</bloat_crewexpanded_recycle_nothing>
+  <bloat_crewexpanded_recycle_done>Nothing left to refill.</bloat_crewexpanded_recycle_done>
+  <bloat_crewexpanded_recycle_missing>I need [items] to refill the [item].</bloat_crewexpanded_recycle_missing>
+  <bloat_crewexpanded_recycle_nofabricator>There's no fabricator I can use for this.</bloat_crewexpanded_recycle_nofabricator>
+  <bloat_crewexpanded_recycle_nopower>The fabricator has no power.</bloat_crewexpanded_recycle_nopower>
+  <bloat_crewexpanded_recycle_busy>The fabricator is in use, I'll wait.</bloat_crewexpanded_recycle_busy>
+  <bloat_crewexpanded_recycle_lastone>That's the last [item] aboard, I'm using it.</bloat_crewexpanded_recycle_lastone>
+  <bloat_crewexpanded_recycle_unsupported>I can't work the fabricator: CrewExpanded doesn't support this game version for that.</bloat_crewexpanded_recycle_unsupported>
 </infotexts>

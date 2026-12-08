@@ -81,6 +81,35 @@ tools/barotest.sh --mod CrewExpanded ../CrewExpanded/tests/*.json
 | `deconstruct_load_full_pockets.json` | Deconstruct X3: with every pocket full, the bot carries ores in its hands and keeps the ten items it held; everything is stored |
 | `deconstruct_load_dismissed.json` | Deconstruct X3: a bot dismissed while carrying a load of marked ores puts them all back into storage, none fed or left on the bot |
 | `deconstruct_round_end_reload.json` | Deconstruct X2: the round ends while a bot carries output, the plugin reloads, a new bot's order stores everything again |
+| `recycle_toolfuel_refills_tank.json` | Recycle R1 (Tool fuel): an empty welding fuel tank and an ethanol are carried to the fabricator, the refill recipe is started through the private `StartFabricating` (reactor power), the full tank is stored |
+| `recycle_low_skill_slower.json` | Recycle R1: a bot with mechanical 0 still refills the tank; the fabricator is still running 10 s after the start |
+| `recycle_missing_ingredient_waits.json` | Recycle R1: without ethanol the bot says what's missing and leaves the tank; once ethanol appears it refills it |
+| `recycle_waits_for_player.json` | Recycle R1, 4.3: a crew member with the fabricator's screen open (stand-in for a player) keeps the bot away until it closes it |
+| `recycle_tank_back_into_tool.json` | Recycle R7: the empty tank of a welding tool in a cabinet is refilled and goes back into the same tool |
+| `recycle_unsupported_says_so.json` | Recycle R1: with the private call switched off (simulated game change) the bot says so, touches nothing, no errors; switched on, it refills |
+| `recycle_ammo_refills_boxes_only.json` | Recycle R2, R3 (Ammo): an empty coilgun box and an empty chaingun box come back as their own kinds; an empty oxygenite tank and fuel rod are left alone |
+| `recycle_all_refills_tank_and_rod.json` | Recycle R2 (All): an oxygenite tank and a fuel rod are refilled too |
+| `recycle_two_bots_two_fabricators.json` | Recycle R2: two bots, two tanks, two fabricators: each fabricator started once, no job fails on the other bot's items |
+| `recycle_dismiss_mid_job.json` | Recycle 4.3: dismissed while carrying the tank or the ethanol, the bot stores what it holds; the fabricator isn't started |
+| `recycle_interrupted_while_carrying.json` | Recycle 4.3: a Wait order pulls the bot away while it carries the ingredients; afterwards it puts them away and refills the tank |
+| `recycle_interrupted_while_running.json` | Recycle 4.2 step 1: a Wait order pulls the bot away while the fabricator runs; afterwards it collects the refilled tank from the output |
+| `recycle_ammo_flak_box_six_items.json` | Recycle R2: a flak cannon box (five requirements, six items) fits the five-slot input and is refilled |
+| `recycle_waits_for_player_mid_job.json` | Recycle 4.3: someone opens the fabricator mid-job; the bot loads nothing until they close it, then refills the tank |
+| `loot_vanilla_floor.json` | Loot Bodies L1: Cleanup Items, now our subclass, still puts loose floor items away |
+| `loot_vanilla_crate.json` | Loot Bodies L1: Cleanup Items targeted at a loose crate still unloads it |
+| `loot_pirate.json` | Loot Bodies L2: a dead hostile's gear goes to storage, the diving suit (with its tank) wear-carried to a suit locker; the ID card stays |
+| `loot_crewmate.json` | Loot Bodies L2/L8: a dead crewmate and an unconscious hostile keep their items, a living husk of a crewmate is judged as crew (a dead one can't be kept headless); a dead hostile is looted |
+| `loot_illegitimate.json` | Loot Bodies L5: an item marked as outpost property stays on the body; the rest is looted |
+| `loot_docked_outpost.json` | Loot Bodies L5: no looting while docked at an outpost, even on order; the same bot still puts a floor item away |
+| `loot_no_room.json` | Loot Bodies L2: with every suit locker full the suit stays on the body; it's looted once a locker has room |
+| `loot_hostile_in_hull.json` | Loot Bodies L2: a living hostile in the body's room: nothing is taken until it's gone |
+| `loot_floor_and_two_bots.json` | Loot Bodies L2: floor items and two bodies in one order, two bots: every item stored exactly once |
+| `loot_idle.json` | Loot Bodies L3: an idle assistant loots on its own only while `lootautonomousenabled` is on |
+| `loot_idle_prefers_job.json` | Loot Bodies L3: idle looting goes to the preferred job; the fallback lets another job loot, and stops it when off |
+| `loot_idle_yields_to_order.json` | Loot Bodies L3: an order interrupts idle looting mid-carry, nothing is dropped; dismissed, the bot loots the rest |
+| `loot_dismiss_mid_carry.json` | Loot Bodies L4: a bot dismissed while carrying loot puts it into storage |
+| `loot_despawn_mid_loot.json` | Loot Bodies L4: the body despawns (`despawnnow`) mid-loot: the bot gives up cleanly |
+| `loot_round_end_reload.json` | Loot Bodies L4: round end mid-loot, plugin reload, a new bot loots in the next round |
 
 ## Known failing
 
