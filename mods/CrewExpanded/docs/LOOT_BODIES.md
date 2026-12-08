@@ -278,48 +278,74 @@ no storage, AI search intervals, vanilla's corpse despawn timer, which adds `del
 Timeouts are written in simulated seconds with room to spare. The only step that is wall-clock bound is the two-client
 test in L4, which is done by hand in game, not as a scenario.
 
+**Results (2026-12-08):** all `tests/loot_*.json` pass at `--time-scale 16` on a headless dedicated server (several
+runs; see the PR for the full-suite result). ☑ = covered by a passing scenario; ☐ = not covered, with the reason.
+
+**Headless limits found while building:** a dedicated server with no players disables every character far from a
+player and *removes* dead characters on monster AI at once (`Character.UpdateAll`). So a dead crawler, or the dead
+husk of a crewmate, is gone before anyone could loot it, and there's no headless test for monster bodies or dead husks.
+Bodies being disabled is also why the bot walks to the body's spot and checks reach itself (4.3). Team2 counts as a
+player team in vanilla (`IsOnPlayerTeam`), but it isn't friendly to Team1, so the scenarios use Team2 humans as the
+hostile bodies.
+
 **L0 — Probes** (no feature code; answers LQ2 and LQ4)
-- ☐ A debug command makes a bot take an item off a dead hostile human and off a dead crawler (`TakeItem` through the
-  body's inventory): works on the server, the item leaves the body (`Container` changes), no errors.
-- ☐ The hidden order is accepted as an autonomous entry and doesn't show in the command menu *(menu: in game)*.
-- ☐ `markstolen` makes `Illegitimate` true for a player-team bot's check.
+- ☑ A bot takes items off a dead hostile human through the body's inventory, on the server (every L2 scenario).
+  ☐ Off a dead crawler: not testable headless (see above); needs an in-game check.
+- ☑ The hidden order is accepted as an autonomous entry (`loot_idle*.json`). ☐ That it doesn't show in the command menu:
+  in game (LQ1).
+- ☑ `markstolen` makes `Illegitimate` true for a player-team bot's check (`loot_illegitimate.json`).
 
 **L1 — Takeover with no change** (factory, subclass that only calls vanilla)
-- ☐ `loot_vanilla_floor.json`: an ordered assistant puts loose floor items away, as with vanilla.
-- ☐ `loot_vanilla_crate.json`: Cleanup Items targeted at a loose metal crate unloads it (proves the subclass passes
+- ☑ `loot_vanilla_floor.json`: an ordered assistant puts loose floor items away, as with vanilla.
+- ☑ `loot_vanilla_crate.json`: Cleanup Items targeted at a loose metal crate unloads it (proves the subclass passes
   `HasOrder<AIObjectiveCleanupItems>`).
-- ☐ `world_get` shows the order's objective as `cleanup items`; no errors; Restock's and Clean Stains' tests pass.
+- ☑ Both wait for the bot's objective to be `AIObjectiveCleanupAndLoot`; Restock's and Clean Stains' tests pass in the
+  same suite run.
 
 **L2 — Looting on order**
-- ☐ `loot_pirate.json`: a dead hostile human with a pistol in hand, a medkit in a pocket, a diving suit with a tank and a
-  helmet: everything except the ID card ends up in storage (suit with its tank in a suit locker if there's room).
-- ☐ `loot_crawler.json`: a dead crawler's alien blood goes to storage.
-- ☐ `loot_crewmate.json`: a dead crewmate's items stay on the body; a living hostile stays untouched; an unconscious
-  hostile (stunned, `IsUnconscious`) keeps its items.
-- ☐ `loot_illegitimate.json`: an item marked illegitimate (`bloat_crewexpanded_markstolen <id>`: sets
+- ☑ `loot_pirate.json`: a dead hostile human with a revolver, a bandage in a pocket, a diving suit with a tank and a
+  diving mask: everything except the ID card ends up in storage, the suit (worn to carry it) with its tank in a suit
+  locker. The headset stays if no storage takes it.
+- ☐ `loot_crawler.json`: dropped, not testable headless; a dead crawler's items need an in-game check.
+- ☑ `loot_crewmate.json`: a dead crewmate's items stay on the body; an unconscious hostile (`IsUnconscious`) keeps its
+  items; a living husk of a crewmate is judged "husked crewmate" (LQ3). ☐ A *dead* husk keeping its items: in game.
+- ☑ `loot_illegitimate.json`: an item marked illegitimate (`bloat_crewexpanded_markstolen <id>`: sets
   `SpawnedInNonPlayerOutpostOrSubmarine`, `AllowStealing` false) stays on the dead enemy; its other items are taken.
-- ☐ `loot_no_room.json`: all storage full: the items stay on the body, nothing is dropped.
-- ☐ `loot_hostile_in_hull.json`: a living hostile in the body's room: the bot waits until it's gone.
-- ☐ Floor items and bodies in one order: both get cleaned up; two ordered bots never take the same item.
+- ☑ `loot_docked_outpost.json` (L5): docked at an outpost, nothing is looted, even on order; the bot still puts a floor
+  item away.
+- ☑ `loot_no_room.json`: no storage for the item: it stays on the body, nothing is dropped; once there's room it's
+  looted.
+- ☑ `loot_hostile_in_hull.json`: a living hostile in the body's room: the bot waits until it's gone.
+- ☑ `loot_floor_and_two_bots.json`: floor items and bodies in one order both get cleaned up; two ordered bots never
+  take the same item (each "looting" line once).
 
 **L3 — Idle looting**
-- ☐ `loot_idle.json`: an idle assistant loots a dead enemy and says nothing; with `lootautonomousenabled` off
-  (`settings`), nothing is taken.
-- ☐ With the preferred job changed, only that job loots; the fallback lets any idle bot loot when none is free.
-- ☐ An outpost NPC never loots (vanilla behaviour), a spawned player bot does (watch for the spawned-bot team issue seen
-  with idle restocking).
-- ☐ Orders and emergencies come first (`loot_idle_yields_to_order.json`).
+- ☑ `loot_idle.json`: an idle assistant loots a dead enemy and says nothing; with `lootautonomousenabled` off, nothing
+  is taken.
+- ☑ `loot_idle_prefers_job.json`: only the preferred job loots while one is free; the fallback lets another job loot,
+  and with the fallback off nobody does.
+- ☐ An outpost NPC never loots: BaroRemote can't start a round with outpost NPCs. Covered by code only: the factory
+  builds the idle entry already abandoned for non-player teams, and `LootTargets.MayLoot` requires a player-team bot.
+- ☑ `loot_idle_yields_to_order.json`: an order interrupts idle looting mid-carry, nothing is dropped; dismissed, the
+  rebuilt idle entry takes the carried item over and loots the rest.
 
 **L4 — Hardening and release**
-- ☐ Dedicated server with two clients: the items leave the body for everyone, no errors.
-- ☐ Dismissal mid-carry: the item goes to storage (shared put-away).
-- ☐ Round end mid-loot and plugin unload; then vanilla Cleanup Items still works.
-- ☐ A corpse that despawns mid-loot: the bot abandons cleanly (LQ5). Uses vanilla's `despawnnow [character]` console command
-  (duffel bag and all) rather than waiting out `CorpseDespawnDelay`, so it runs at 16x like the rest.
+- ☐ Dedicated server with two clients: the items leave the body for everyone, no errors. In game.
+- ☑ `loot_dismiss_mid_carry.json`: dismissed mid-carry, the item goes to storage (shared put-away).
+- ☑ `loot_round_end_reload.json`: round end mid-loot and plugin unload; then Cleanup Items and looting work again.
+- ☑ `loot_despawn_mid_loot.json`: a corpse that despawns mid-loot (`despawnnow`): the bot stores what it carries and
+  leaves the duffel bag alone (LQ5).
+
+**Found while testing (fixed):** vanilla resets a loop objective each time it's selected (`AIObjective.OnSelected`), and
+`AIObjectiveLoop.Reset` leaves the old sub-objectives in its target map, where the next sync drops them without any
+event. An item a bot already holds is on no body, so `LootWork` keeps loot the bot holds listed until it's stored, and
+logs "looting" once per item. Two bots picking the same item at once: the item is reserved before a loot objective
+starts, so the second leaves it quietly.
 
 **Test helpers (cheat-only):** `bloat_crewexpanded_markstolen <id>` (marks an item as outpost property, for the theft
-test), `bloat_crewexpanded_lootables` lists lootable bodies and items with the reason any is
-skipped (friendly, alive, illegitimate, no room), and `bloat_crewexpanded_loottrace [on|off]`.
+test), `bloat_crewexpanded_lootables [bot name]` lists every other character (the living too) and the items of dead
+ones, each with the reason it's skipped (crew, alive, husked crewmate, illegitimate, ...), and
+`bloat_crewexpanded_loottrace [on|off]` (looting, stored, gave up with the reason, no room, dismissed, took over).
 
 ---
 
@@ -328,7 +354,7 @@ skipped (friendly, alive, illegitimate, no room), and `bloat_crewexpanded_loottr
 | # | Question | How we find out |
 |---|---|---|
 | LQ1 | `hidden="true"` keeps the order out of the command UI (`IsOrderAvailable`); does it also stay out of the context menu and the order report list, and does it show in a bot's order icon while it loots idly? | L0 probe, in game |
-| LQ2 | Can a bot reach every body: monsters whose collider is large or whose body is half in a wall, bodies in water? | L0 probe; `loot_crawler.json` |
+| LQ2 | Can a bot reach every body: monsters whose collider is large or whose body is half in a wall, bodies in water? | Open: monster bodies can't be kept on a headless server (section 6), so this needs an in-game check |
 | LQ3 | A husked crewmate (now a `Humanhusk`, hostile to us): loot it as an enemy (its gear is ours), or treat it as crew? | **Answered 2026-12-08: treat as crew.** The husk is a new character with team None and a copy of the crewmate's info (`AfflictionHusk.CreateAIHusk`), so `LootTargets.IsHuskedCrewmate` recognises it by name and job among the crew manager's infos. `loot_crewmate.json` |
 | LQ4 | Do some worn items refuse to come off a corpse (e.g. items with no `Any` slot whose take fails), and does `TakeItem` with `wear: false` move suits into pockets or hands? | **Answered 2026-12-08.** `TakeItem(wear: false)` only uses `Holdable`, so items with no `Any` slot and no hand slot (diving suits: `OuterClothes` only; bags: `Bag` only) can't be carried in pockets. User's choice: **wear-carry** them when the bot's slot is free (`AIObjectiveDeliver.MayWearToCarry`; nothing the bot wears is swapped out), and since suits fit only diving suit lockers, which `FindStorage` never picks, looted items go to `FindStorage` first, else the nearest container the item names as preferred (`LootTargets.FindDestination`). `loot_pirate.json`, `loot_no_room.json` |
 | LQ5 | Corpses despawn into a duffel bag (2.5), which neither vanilla nor this feature empties. Should idle looting also unload duffel bags of enemies? The bag only knows the name and job | After L2, if players report full bags |
