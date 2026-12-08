@@ -42,11 +42,11 @@ tools/barotest.sh --mod CrewExpanded ../CrewExpanded/tests/*.json
 | `restock_gear_suit_tank.json` | Gear restock: a stored suit's 10 % tank is swapped for one of at least 62.5 %, the old one stored |
 | `restock_gear_device_threshold.json` | Gear restock with the 25 % threshold: 20 % cell swapped, 30 % cell and a carried device's cell left alone |
 | `restock_gear_no_supply_idles.json` | Gear restock with no charged spare: the low device is left alone |
-| `known_failing/restock_gear_locker_left_alone.json` | Gear restock: a suit in a working diving suit locker is left alone, one in a cabinet isn't |
+| `restock_gear_locker_left_alone.json` | Gear restock: a suit in a diving suit locker that refills it is left alone, one in a cabinet isn't (reactor at full power, 95 % threshold) |
 | `restock_setting_autonomous_toggle.json` | `AutonomousEnabled` off stops idle restocking within seconds; on restores it |
-| `known_failing/restock_setting_preferred_jobs.json` | `AutonomousJobs`: the assistant restocks; a mechanic only while the assistant is knocked out |
-| `known_failing/restock_setting_no_fallback.json` | `AutonomousFallback` off: a mechanic alone never restocks until `AutonomousJobs` names it |
-| `known_failing/restock_idle_skips_npc_team.json` | A bot on a non-player team never restocks on its own; one on the crew, spawned the same way, does |
+| `restock_setting_preferred_jobs.json` | `AutonomousJobs`: the assistant restocks; a mechanic only while the assistant is knocked out |
+| `restock_setting_no_fallback.json` | `AutonomousFallback` off: a mechanic alone never restocks until `AutonomousJobs` names it |
+| `restock_idle_skips_npc_team.json` | A bot on a non-player team never restocks on its own; one on the crew, spawned mid-round the same way, does |
 | `mine_plants_full_trip.json` | Mine Nearby (plants): out, several plants in one trip, back in, haul stored; no safety turn-back |
 | `mine_turnback_low_tank.json` | Turn-back rule: the suit's tank drops below the return floor outside |
 | `mine_turnback_health.json` | Turn-back rule: a hurt bot stays in; hurt outside, it turns back |
@@ -76,18 +76,6 @@ tools/barotest.sh --mod CrewExpanded ../CrewExpanded/tests/*.json
 `known_failing/` holds scenarios that fail for a reason not fixed yet; `tests/*.json` leaves them out. Run them
 explicitly to work on them.
 
-- **Idle restocking by bots spawned mid-round** (`restock_setting_preferred_jobs`, `restock_setting_no_fallback`,
-  `restock_idle_skips_npc_team`). These need named bots (vanilla's `giveaffliction` and `heal` find characters by
-  name), so they spawn them with `world_spawn`, like vanilla's `spawn` command. Such a bot now gets the restock entry
-  (the fix in `Plugin.CreateRestockObjective`: its team is set only after it is created), but it still never
-  restocks: the target list stays empty where a round bot in the same setup restocks
-  (`restock_idle_refills_oxygen_tank`, `restock_setting_autonomous_toggle`). `HomeSub` and the round-start hook were
-  ruled out. Only bots added mid-round by a console or BaroRemote spawn are affected as far as known; campaign hires
-  and round-start crews restock.
-- **A suit in a working diving suit locker** (`restock_gear_locker_left_alone`). The scenario first checks that the
-  locker really refills the suit's tank (it rises, slowly: about 0.3 points in 30 s in this sandbox), then orders Load
-  Items. The bot still swaps that tank. The rule's check, vanilla's `ConditionIncreasedRecently`, apparently doesn't
-  catch a refill that slow. A mod question, not a test one: needs a decision on how "being refilled" is detected.
 - **Enemy nearby** (`mine_turnback_enemy`). A crawler spawned with `world_spawn` a few metres from the mining bot,
   alive, is never reported by `MiningSafety.FindEnemy`: the trip ends normally. A probe shows why: the crawler has
   `Enabled` false and `InDetectable` true. The game disables monsters that are far from every player, and the test
@@ -108,6 +96,13 @@ explicitly to work on them.
   physics (the distance to the closest player is `float.MaxValue`), which disables its limbs. Since 1.2.1 the order
   keeps a cutting bot in full physics (`FullPhysics`), so mineral scenarios work headless; before that the cutter fired
   but never cut anything (`mine_minerals_cut_far_from_players`).
+- **Restocking needs power.** Vanilla's Load Items check skips a refiller or charger that needs power and has none,
+  and so does ours (oxygen tank shelves, the oxygen generator, battery chargers). A round started with `"bots": 0` has
+  nobody to run the reactor, so restock scenarios with spawned bots switch it on first (`enablecheats`, then the
+  vanilla `power` command). This, not the spawn, was why bots spawned mid-round seemed never to restock. With a round
+  bot the reactor runs too, but it warms up for about a minute: until then the oxygen generator flickers around its
+  minimum voltage, and a diving suit locker refills only in short bursts (at full power it adds about 1 condition per
+  second, 0.5 % of a tank). The locker scenario therefore powers the reactor up before it starts.
 - **Restocking needs room and a stored spare.** The Dugong's oxygen tank shelves start full, and restocking only
   targets refillers with a free slot, so the restock scenarios take one full tank out first. The empty tank goes into a
   cabinet: a loose one may be stored by vanilla's Cleanup Items, and the scenario would pass without our code.

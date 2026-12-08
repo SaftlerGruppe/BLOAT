@@ -6,7 +6,8 @@
     "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 0, "difficulty": 0 },
     "refs": {
       "cabinet": { "kind": "item", "prefab": "mediumsteelcabinet" },
-      "shelf": { "kind": "item", "prefab": "oxygentankshelf2" }
+      "shelf": { "kind": "item", "prefab": "oxygentankshelf2" },
+      "generator": { "kind": "item", "prefab": "oxygenerator" }
     },
     "spawns": [
       { "ref": "mechanic", "kind": "character", "prefab": "human", "job": "mechanic", "name": "Mekano" }
@@ -16,13 +17,16 @@
     ]
   },
   "steps": [
+    { "comment": "Nobody runs the reactor in a round started without bots, and vanilla never restocks a refiller without power (shelves and the oxygen generator need it).", "call": "console_exec", "args": { "command": "enablecheats" } },
+    { "call": "console_exec", "args": { "command": "power" } },
+    { "wait_until": { "property": "Voltage", "component": "Powered", "of": { "id": "$shelf" }, "op": "ge", "value": 0.5 }, "timeout": 5 },
     { "call": "world_list", "args": { "kind": "item", "prefab": "oxygentank", "container": "$shelf" }, "ref": "full" },
     { "call": "world_remove", "args": { "id": "$full" } },
     { "call": "world_spawn", "args": { "kind": "item", "prefab": "oxygentank", "inventory": "$cabinet", "condition": 0 }, "ref": "tank" },
     { "tick": 40 },
     { "wait_until": { "all": [{ "property": "Container", "of": { "id": "$tank" }, "value": "$cabinet" }, { "not": { "property": "Objective", "of": { "id": "$mechanic" }, "op": "contains", "value": "loaditems" } }] }, "timeout": 1 },
     { "call": "mods_settings_set", "args": { "package": "CrewExpanded", "setting": "autonomousjobs", "value": "mechanic" } },
-    { "wait_until": { "property": "Container", "of": { "id": "$tank" }, "value": "$shelf" }, "timeout": 300 }
+    { "wait_until": { "any": [{ "property": "Container", "of": { "id": "$tank" }, "value": "$shelf" }, { "property": "Container", "of": { "id": "$tank" }, "value": "$generator" }] }, "timeout": 300 }
   ],
   "assert": [
     { "property": "Order", "of": { "id": "$mechanic" }, "op": "ne", "value": "loaditems" }

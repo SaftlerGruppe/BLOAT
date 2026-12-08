@@ -7,7 +7,8 @@
     "refs": {
       "cabinet": { "kind": "item", "prefab": "mediumsteelcabinet" },
       "supplies": { "kind": "item", "prefab": "suppliescabinet" },
-      "shelf": { "kind": "item", "prefab": "oxygentankshelf2" }
+      "shelf": { "kind": "item", "prefab": "oxygentankshelf2" },
+      "generator": { "kind": "item", "prefab": "oxygenerator" }
     },
     "spawns": [
       { "ref": "assistant", "kind": "character", "prefab": "human", "job": "assistant", "name": "Asisto" },
@@ -15,13 +16,15 @@
     ]
   },
   "steps": [
-    { "call": "console_exec", "args": { "command": "enablecheats" } },
+    { "comment": "Nobody runs the reactor in a round started without bots, and vanilla never restocks a refiller without power (shelves and the oxygen generator need it).", "call": "console_exec", "args": { "command": "enablecheats" } },
+    { "call": "console_exec", "args": { "command": "power" } },
+    { "wait_until": { "property": "Voltage", "component": "Powered", "of": { "id": "$shelf" }, "op": "ge", "value": 0.5 }, "timeout": 5 },
     { "call": "world_list", "args": { "kind": "item", "prefab": "oxygentank", "container": "$shelf" }, "ref": "full1" },
     { "call": "world_remove", "args": { "id": "$full1" } },
     { "call": "world_spawn", "args": { "kind": "item", "prefab": "oxygentank", "inventory": "$cabinet", "condition": 0 }, "ref": "tank1" },
     { "comment": "1) The assistant restocks; the mechanic doesn't.", "wait_until": { "property": "Objective", "of": { "id": "$assistant" }, "op": "contains", "value": "loaditems" }, "timeout": 120 },
     { "wait_until": { "not": { "property": "Objective", "of": { "id": "$mechanic" }, "op": "contains", "value": "loaditems" } }, "timeout": 1 },
-    { "wait_until": { "property": "Container", "of": { "id": "$tank1" }, "value": "$shelf" }, "timeout": 300 },
+    { "wait_until": { "any": [{ "property": "Container", "of": { "id": "$tank1" }, "value": "$shelf" }, { "property": "Container", "of": { "id": "$tank1" }, "value": "$generator" }] }, "timeout": 300 },
     { "wait_until": { "not": { "property": "Objective", "of": { "id": "$mechanic" }, "op": "contains", "value": "loaditems" } }, "timeout": 1 },
     { "comment": "2) Assistant knocked out: the mechanic restocks.", "call": "console_exec", "args": { "command": "giveaffliction internaldamage 130 Asisto" } },
     { "wait_until": { "property": "IsUnconscious", "of": { "id": "$assistant" }, "value": true }, "timeout": 5 },
