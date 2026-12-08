@@ -1,10 +1,12 @@
 ﻿using Barotrauma;
 using Barotrauma.Plugins;
 using CrewExpanded.Core;
+using CrewExpanded.Core.Fabrication;
 using CrewExpanded.Orders.Clean;
 using CrewExpanded.Orders.Deconstruct;
 using CrewExpanded.Orders.Loot;
 using CrewExpanded.Orders.Mine;
+using CrewExpanded.Orders.Recycle;
 using CrewExpanded.Orders.Restock;
 using Microsoft.Xna.Framework;
 
@@ -17,7 +19,8 @@ public partial class Plugin : IBarotraumaPlugin
     /// Vanilla's Cleanup Items, which Loot Bodies extends, is left out on purpose: on unload its orders stay with the
     /// characters (docs/LOOT_BODIES.md 4.5), only our objective for it goes.
     /// </remarks>
-    private static readonly Identifier[] OrderIdentifiers = [RestockOrder.Identifier, MineOrder.Identifier, CleanOrder.Identifier, DeconstructOrder.Identifier, LootOrder.IdleIdentifier];
+    private static readonly Identifier[] OrderIdentifiers = [RestockOrder.Identifier, MineOrder.Identifier, CleanOrder.Identifier, DeconstructOrder.Identifier,
+        RecycleOrder.Identifier, LootOrder.IdleIdentifier];
 
     public void Init()
     {
@@ -31,6 +34,7 @@ public partial class Plugin : IBarotraumaPlugin
         factory.Register(MineOrder.Identifier, CreateMineObjective);
         factory.Register(CleanOrder.Identifier, CreateCleanObjective);
         factory.Register(DeconstructOrder.Identifier, CreateDeconstructObjective);
+        factory.Register(RecycleOrder.Identifier, CreateRecycleObjective);
         // Loot Bodies extends vanilla's Cleanup Items with a subclass (docs/LOOT_BODIES.md L1) and adds a hidden idle order.
         factory.Register(LootOrder.CleanupIdentifier, AIObjectiveCleanupAndLoot.Create);
         factory.Register(LootOrder.IdleIdentifier, CreateLootObjective);
@@ -52,6 +56,7 @@ public partial class Plugin : IBarotraumaPlugin
         MineDebugCommands.Register();
         CleanDebugCommands.Register();
         DeconstructDebugCommands.Register();
+        RecycleDebugCommands.Register();
         LootDebugCommands.Register();
 
         InitProjectSpecific();
@@ -112,6 +117,11 @@ public partial class Plugin : IBarotraumaPlugin
         return new AIObjectiveDeconstruct(character, objectiveManager, priorityModifier);
     }
 
+    private static AIObjective CreateRecycleObjective(AIObjectiveManager objectiveManager, Order order, Character character, float priorityModifier)
+    {
+        return new AIObjectiveRecycle(character, objectiveManager, order.Option, priorityModifier);
+    }
+
     private static void OnPostUpdate(float deltaTime)
     {
         OrderWatcher.Update(deltaTime);
@@ -144,6 +154,9 @@ public partial class Plugin : IBarotraumaPlugin
         TargetReservations.Clear();
         AutonomousRestock.ClearCache();
         AutonomousCleaning.ClearCache();
+        // A mod enabled between rounds brings new recipes; a debug switch left on shouldn't outlive its round.
+        RefillRecipes.ClearCache();
+        FabricatorAccess.SimulateMissing = false;
         AutonomousLooting.ClearCache();
     }
 
@@ -168,6 +181,8 @@ public partial class Plugin : IBarotraumaPlugin
         MiningTargets.ClearCache();
         SprayerTools.ClearCache();
         AutonomousCleaning.ClearCache();
+        RefillRecipes.ClearCache();
+        FabricatorAccess.Clear();
         AutonomousLooting.ClearCache();
         ModSettings.ReleaseGameReferences();
         CleanSettings.ReleaseGameReferences();

@@ -71,4 +71,16 @@
   <bloat_crewexpanded_clean_nothing>There's nothing to clean right now.</bloat_crewexpanded_clean_nothing>
   <bloat_crewexpanded_clean_nosprayer>I can't find a sprayer to clean with.</bloat_crewexpanded_clean_nosprayer>
   <bloat_crewexpanded_clean_noethanol>I've got no ethanol for the sprayer, so I can't clean.</bloat_crewexpanded_clean_noethanol>
+  <!-- Recycle (docs/RECYCLE.md; option names in the order of Content/Orders/Orders.xml) -->
+  <ordername.bloat_crewexpanded_recycle>Recycle</ordername.bloat_crewexpanded_recycle>
+  <orderoptions.bloat_crewexpanded_recycle>Ammo, Tool fuel, All</orderoptions.bloat_crewexpanded_recycle>
+  <!-- Recycle: what an ordered bot says (at most every half minute) -->
+  <bloat_crewexpanded_recycle_nothing>There's nothing to refill right now.</bloat_crewexpanded_recycle_nothing>
+  <bloat_crewexpanded_recycle_done>Nothing left to refill.</bloat_crewexpanded_recycle_done>
+  <bloat_crewexpanded_recycle_missing>I need [items] to refill the [item].</bloat_crewexpanded_recycle_missing>
+  <bloat_crewexpanded_recycle_nofabricator>There's no fabricator I can use for this.</bloat_crewexpanded_recycle_nofabricator>
+  <bloat_crewexpanded_recycle_nopower>The fabricator has no power.</bloat_crewexpanded_recycle_nopower>
+  <bloat_crewexpanded_recycle_busy>The fabricator is in use, I'll wait.</bloat_crewexpanded_recycle_busy>
+  <bloat_crewexpanded_recycle_lastone>That's the last [item] aboard, I'm using it.</bloat_crewexpanded_recycle_lastone>
+  <bloat_crewexpanded_recycle_unsupported>I can't work the fabricator: CrewExpanded doesn't support this game version for that.</bloat_crewexpanded_recycle_unsupported>
 </infotexts>
