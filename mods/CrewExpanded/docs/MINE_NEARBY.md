@@ -192,6 +192,21 @@ airlock targeting and retry/unstuck logic. Fallbacks, in order: create vanilla's
 **Dismissed mid-trip:** the bot comes home through vanilla's FindSafety, and once inside puts the haul and the cutter away
 (the cleanup step of the order, run as a short-lived objective as Restock's put-away does).
 
+### 4.6 A swim that gets stuck outside
+
+Found while fixing 4.5 (`mine_death_releases_claim` failed in about half of all server processes, on main too).
+Outside, `AIObjectiveGoTo` paths over waypoints, and the sub's own outer waypoints count as level waypoints for a
+swimmer outside (`PathFinder.FindPath`, `includeOutsideSubWaypoints`). Now and then the path ends at the Dugong's stern
+waypoints, 50 m short of the spot; the GoTo reaches that end, plans the same short path again every second or so
+(`IndoorsSteeringManager.CalculateSteeringSeek`) and never completes, until the trip's time limit sends the bot home.
+Whether it happens differs from process to process (the replanning timer is random), not from run to run.
+
+The harvest now watches its swim (`AIObjectiveHarvest.Update`, since `Act` doesn't run while the GoTo does): outside a
+hull, if the bot hasn't got 1 m closer to the spot for 8 s and there's open water (no rock or sub wall) on the straight
+line to the spot, the GoTo is dropped and the bot swims straight at the spot at 2 m/s. If the straight line closes or
+that swim stalls for 8 s too, it goes back to a pathed swim (which counts against the 3 swims per resource). The trace
+prints the swim's position and path node every 5 s, and "swim stuck ... swimming straight at it" when this kicks in.
+
 ### 4.5 Cutting a mineral: stand-off and aiming
 
 Added after 1.2.2, after players saw bots swim right up to a mineral, push their hands and the cutter into the rock, and

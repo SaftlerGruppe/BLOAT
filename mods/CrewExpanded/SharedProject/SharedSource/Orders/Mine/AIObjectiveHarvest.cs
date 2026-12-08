@@ -18,7 +18,9 @@ namespace CrewExpanded.Orders.Mine;
 /// <item><b>Swim:</b> <see cref="AIObjectiveGoTo"/> with <c>AllowGoingOutside</c> (fetches a suit, passes the airlock)
 /// to a spot in open water in front of the resource, not to the resource itself: a GoTo to an item only completes once
 /// the bot can interact with it (AIObjectiveGoTo.CheckObjectiveState), and outside its wall avoidance keeps pushing the
-/// bot off the wall the resource grows on, so it circles forever.</item>
+/// bot off the wall the resource grows on, so it circles forever. Outside, vanilla's path can end at the sub's own outer
+/// waypoints and be planned there again and again; a swim that gets no closer for a few seconds, with open water to the
+/// spot, goes on straight at it.</item>
 /// <item><b>Close in:</b> steer straight at the spot, slowing down near it. Manual steering, because the steering
 /// manager in use may be the indoor one, whose seek follows waypoints (IndoorsSteeringManager.DoSteeringSeek). For a
 /// mineral the bot already holds the cutter and aims, so the arms and the cutter are in their working pose and the
@@ -114,11 +116,25 @@ public sealed class AIObjectiveHarvest : AIObjective
     private const float TankLogInterval = 2.0f;
     /// <summary>How often the swim may be restarted before the resource is given up.</summary>
     private const int MaxSwims = 3;
+    /// <summary>
+    /// A swim outside that gets no closer by <see cref="SwimProgress"/> for this long is stuck: vanilla's path outside can
+    /// end at the sub's own outer waypoints and be planned there again and again, short of the spot. With open water to
+    /// the spot, the bot then swims straight at it.
+    /// </summary>
+    private const float SwimStallSeconds = 8.0f;
+    private const float SwimProgress = 100.0f;
+    /// <summary>Speed in m/s for the straight swim (vanilla swims at about 2.5 m/s outside, 20 % less in a suit).</summary>
+    private const float StraightSwimSpeed = 2.0f;
 
     private AIObjectiveGoTo? goTo;
     private Phase phase = Phase.Swim;
     private float phaseTime;
     private int swims;
+    /// <summary>Swim progress watchdog: the closest the bot got to the spot, and how long it hasn't got closer.</summary>
+    private float swimBest = float.MaxValue;
+    private float swimStall;
+    /// <summary>Swimming straight at the spot instead of with a vanilla GoTo (after the GoTo got stuck).</summary>
+    private bool straightSwim;
     private int picksStarted;
     private OrderTarget? spot;
     /// <summary>Minerals: the direction from the mineral to the stand point, and the directions already given up on.</summary>
@@ -163,7 +179,65 @@ public sealed class AIObjectiveHarvest : AIObjective
         base.Update(deltaTime);
         // Act doesn't run while swimming (vanilla only acts once subobjectives are done): keep the claim alive here,
         // but only while this is what the bot is doing, so claims of interrupted trips run out.
-        if (!IsCompleted && !Abandon && IsInActiveChain()) { TargetReservations.TryReserve(Target, character); }
+        if (!IsCompleted && !Abandon && IsInActiveChain())
+        {
+            TargetReservations.TryReserve(Target, character);
+            // Act doesn't run while the GoTo does, so a stuck swim is caught here.
+            if (goTo != null && IsOutside() && SwimStalled(deltaTime))
+            {
+                if (IsOpenWater(character.WorldPosition, SpotPosition))
+                {
+                    MiningTrace.Log(character, $"swim stuck {Distance() / 100.0f:0.0} m from the spot, swimming straight at it");
+                    StopSwimming();
+                    straightSwim = true;
+                }
+                ResetSwimProgress();
+            }
+        }
+        TraceSwim(deltaTime);
+    }
+
+    private bool IsOutside() => character.Submarine == null && character.CurrentHull == null;
+
+    /// <summary>True once the bot hasn't got <see cref="SwimProgress"/> closer to the spot for <see cref="SwimStallSeconds"/>.</summary>
+    private bool SwimStalled(float deltaTime)
+    {
+        float distance = Distance();
+        if (distance < swimBest - SwimProgress)
+        {
+            swimBest = distance;
+            swimStall = 0.0f;
+            return false;
+        }
+        swimStall += deltaTime;
+        return swimStall > SwimStallSeconds;
+    }
+
+    private void ResetSwimProgress()
+    {
+        swimBest = float.MaxValue;
+        swimStall = 0.0f;
+    }
+
+    private float swimTraceTimer;
+
+    /// <summary>Trace only: where a running swim is and which path node it heads for, every few seconds.</summary>
+    private void TraceSwim(float deltaTime)
+    {
+        if (!MiningTrace.Enabled || goTo == null) { return; }
+        swimTraceTimer -= deltaTime;
+        if (swimTraceTimer > 0.0f) { return; }
+        swimTraceTimer = 5.0f;
+        string path = "no path";
+        if (character.AIController.SteeringManager is IndoorsSteeringManager steering && steering.CurrentPath is SteeringPath current)
+        {
+            WayPoint? node = current.CurrentNode;
+            path = $"node {current.CurrentIndex + 1}/{current.Nodes.Count}"
+                + (node == null ? "" : $" #{node.ID} at {node.WorldPosition.X:0},{node.WorldPosition.Y:0}{(node.Submarine != null ? " (sub)" : "")}")
+                + (current.Unreachable ? ", unreachable" : "") + (current.Finished ? ", finished" : "");
+        }
+        MiningTrace.Log(character, $"swimming at {character.WorldPosition.X:0},{character.WorldPosition.Y:0}, "
+            + $"{Distance() / 100.0f:0.0} m to the spot, hull {(character.CurrentHull?.ID.ToString() ?? "none")}, {path}");
     }
 
     protected override void Act(float deltaTime)
@@ -214,8 +288,21 @@ public sealed class AIObjectiveHarvest : AIObjective
                 if (distance < CloseInDistance)
                 {
                     StopSwimming();
+                    straightSwim = false;
                     SetPhase(Phase.CloseIn);
                     goto case Phase.CloseIn;
+                }
+                if (straightSwim)
+                {
+                    // Straight on while the water stays open and the bot gets closer; otherwise back to a pathed swim.
+                    if (IsOutside() && IsOpenWater(character.WorldPosition, SpotPosition) && !SwimStalled(deltaTime))
+                    {
+                        Steer(SpotPosition, distance, StraightSwimSpeed);
+                        break;
+                    }
+                    MiningTrace.Log(character, $"straight swim ended {distance / 100.0f:0.0} m from the spot, finding a path again");
+                    straightSwim = false;
+                    ResetSwimProgress();
                 }
                 SwimTo();
                 break;
@@ -671,6 +758,7 @@ public sealed class AIObjectiveHarvest : AIObjective
             return;
         }
         swims++;
+        ResetSwimProgress();
         MiningTrace.Log(character, $"swim #{swims} to the spot ({Distance() / 100.0f:0.0} m)");
         TryAddSubObjective(ref goTo,
             constructor: () => new AIObjectiveGoTo(spot ?? (ISpatialEntity)Target, character, objectiveManager, repeat: false,
@@ -781,6 +869,8 @@ public sealed class AIObjectiveHarvest : AIObjective
         goTo = null;
         phase = Phase.Swim;
         phaseTime = 0.0f;
+        straightSwim = false;
+        ResetSwimProgress();
     }
 
     public override string ToString() => $"{base.ToString()} ({Target.Name}, {phase})";
