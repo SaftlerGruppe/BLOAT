@@ -1,6 +1,6 @@
 {
   "name": "CrewExpanded Clean Stains: a stain wiped out by the spray meant for its neighbour is traced as cleaned too",
-  "description": "Stains overlap, so the spray that cleans one can also clean a neighbour nobody is working on; the tests count one 'cleaned' line per stain. Here two blood stains are placed on exactly the same spot, so they fade together and the neighbour is gone in the same update as the target. The ordered bot must clean the target, and the trace must name the neighbour as cleaned by overspray: two 'cleaned' lines, no stain left. Fails without the overspray line in the trace: only the target is named, and the wait for two lines times out (seen as a 1-in-20 flake of clean_idle_cleans_and_returns_sprayer.json).",
+  "description": "Stains overlap, so the spray that cleans one can also clean a neighbour nobody is working on; the tests count one 'cleaned' line per stain. Here two blood stains are placed on the same spot. Decal sizes are random, so they don't always fade together: usually the neighbour is gone in the same update as the target and the trace names it as cleaned by overspray; now and then the neighbour outlasts the target and the bot cleans it next. Either way there must be exactly two 'cleaned' lines and no stain left. Fails without the overspray line in the trace (3 of 3 runs): only the target is named, and the wait for two lines times out (seen as a 1-in-20 flake of clean_idle_cleans_and_returns_sprayer.json).",
   "setup": {
     "mods": ["CrewExpanded"],
     "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 1, "difficulty": 0 },
@@ -29,6 +29,6 @@
   ],
   "assert": [
     { "log": "cleaned blood in", "min": 2, "max": 2 },
-    { "log": "(overspray while spraying blood)", "min": 1, "max": 1 }
+    { "log": "(overspray while spraying blood)", "max": 1 }
   ]
 }
