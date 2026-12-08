@@ -80,6 +80,9 @@ tools/barotest.sh --mod CrewExpanded ../CrewExpanded/tests/*.json
 | `recycle_all_refills_tank_and_rod.json` | Recycle R2 (All): an oxygenite tank and a fuel rod are refilled too |
 | `recycle_two_bots_two_fabricators.json` | Recycle R2: two bots, two tanks, two fabricators: each fabricator started once, no job fails on the other bot's items |
 | `recycle_dismiss_mid_job.json` | Recycle 4.3: dismissed while carrying the tank or the ethanol, the bot stores what it holds; the fabricator isn't started |
+| `recycle_interrupted_while_carrying.json` | Recycle 4.3: a Wait order pulls the bot away while it carries the ingredients; afterwards it puts them away and refills the tank |
+| `recycle_interrupted_while_running.json` | Recycle 4.2 step 1: a Wait order pulls the bot away while the fabricator runs; afterwards it collects the refilled tank from the output |
+| `recycle_waits_for_player_mid_job.json` | Recycle 4.3: someone opens the fabricator mid-job; the bot loads nothing until they close it, then refills the tank |
 
 ## Known failing
 

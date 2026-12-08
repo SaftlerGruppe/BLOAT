@@ -156,7 +156,7 @@ public sealed class AIObjectiveFabricate : AIObjective
         }
         if (pending.Count > 0)
         {
-            if (!AtFabricator()) { return; }
+            if (!AtFabricator() || WaitForUser()) { return; }
             foreach (Item item in pending.Where(item => character.HasItem(item)))
             {
                 if (!input.CanBePut(item))
@@ -174,12 +174,7 @@ public sealed class AIObjectiveFabricate : AIObjective
             }
             return;
         }
-        if (!AtFabricator()) { return; }
-
-        Character? usedBy = Recipes.UsedByOther(Fabricator, character);
-        if (usedBy != WaitingFor && usedBy != null) { Log?.Invoke($"waiting: {usedBy.Name} is using {Describe(Fabricator)}"); }
-        WaitingFor = usedBy;
-        if (WaitingFor != null) { return; }
+        if (!AtFabricator() || WaitForUser()) { return; }
         if (Fabricator.IsActive)
         {
             if (!waitingForRun) { Log?.Invoke($"waiting: {Describe(Fabricator)} is running something else"); }
@@ -208,6 +203,18 @@ public sealed class AIObjectiveFabricate : AIObjective
         Started = true;
         startedAt = Timing.TotalTime;
         Log?.Invoke($"started {Recipe.TargetItem.Identifier} on {Describe(Fabricator)}");
+    }
+
+    /// <summary>
+    /// Whether someone else has the fabricator's screen open: then the bot neither loads nor starts it (plan 4.3), and
+    /// goes on once they leave.
+    /// </summary>
+    private bool WaitForUser()
+    {
+        Character? usedBy = Recipes.UsedByOther(Fabricator, character);
+        if (usedBy != WaitingFor && usedBy != null) { Log?.Invoke($"waiting: {usedBy.Name} is using {Describe(Fabricator)}"); }
+        WaitingFor = usedBy;
+        return WaitingFor != null;
     }
 
     /// <summary>

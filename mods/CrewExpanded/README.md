@@ -66,9 +66,10 @@ A new **Recycle** order (Maintenance): bots refill empty ammo boxes, fuel tanks 
 - **Where empties come from:** storage, the floor, and tools lying in storage (a welding tool's empty fuel tank). Never someone's hands or a turret's loader (that's Load Items' job). A tank taken out of a tool goes back into that tool once refilled.
 - **The fabricator is vanilla's:** the bot puts the empty item and the ingredients into the input and starts it with the same game call as the player's button, so time, skill, quality, skill gain, power and multiplayer sync are vanilla's. A low-skill bot is slower, as a player would be. The fabricator needs power.
 - **Ingredients** come from storage and the floor; when the bot uses the last of something aboard (e.g. the last ethanol), it says so. It never takes anything from someone's hands.
-- **Never in the way:** a fabricator someone has open is skipped; a bot that finds someone at the screen once it has loaded the input waits for them. No two bots use the same item or fabricator.
+- **Never in the way:** a fabricator someone has open is skipped; a bot that finds someone at the screen mid-job waits for them before it loads or starts anything. No two bots use the same item or fabricator.
 - **Nothing to do:** the bot says why (nothing to refill, what's missing, no fabricator, no power), at most every half minute, and waits.
 - **Dismissed:** what the bot carries goes into storage; what's already in the fabricator's input stays there.
+- **Interrupted** (a fire, a leak, another order): the bot puts away what it held and starts over later; a refilled item left in a fabricator meanwhile is collected and stored.
 - Only on order: it uses up materials, so idle bots never recycle.
 
 ### Idle bots restock on their own
@@ -128,7 +129,7 @@ Cheat commands (enable cheats first) for repeatable tests:
 - `bloat_crewexpanded_recycletrace [on|off]`: prints what Recycle bots decide (jobs, skipped fabricators, what they say) to the console.
 - `bloat_crewexpanded_fabricatoraccess [on|off]`: `off` makes the mod behave as if the game's private fabricator call were missing, for testing that case.
 - `bloat_crewexpanded_fabricate [fabricator id] [item identifier] [character id]`: starts a recipe on a fabricator with what's in its input, the way bots do.
-- `bloat_crewexpanded_puppet [character id] select [item id] | deselect | skill [identifier] [level]`: makes a character open or close an item's screen as a player would (its AI is off meanwhile), or sets one of its skills.
+- `bloat_crewexpanded_puppet [character id] select [item id] | deselect | skill [identifier] [level] | dismiss [order identifier]`: makes a character open or close an item's screen as a player would (its AI is off meanwhile), sets one of its skills, or dismisses one of its orders and keeps the others.
 - `bloat_crewexpanded_storage [item id or identifier] [character id]`: prints where a bot would put an item away, and that container's storage rank.
 
 Automated scenarios for [BaroRemote](../BaroRemote/README.md) are in [tests/](tests/README.md).

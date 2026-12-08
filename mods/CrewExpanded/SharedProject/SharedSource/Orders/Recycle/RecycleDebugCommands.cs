@@ -42,9 +42,10 @@ public static class RecycleDebugCommands
             Fabricate);
 
         DebugCommands.Register(PuppetCommand,
-            $"{PuppetCommand} [character id] select [item id] | deselect | skill [identifier] [level]: Makes a character "
-            + "open an item's screen as a player would (it is moved next to the item first), close it again, or sets one of "
-            + "its skills. While it has the screen open, its AI is off (as for a player at the screen). For testing.",
+            $"{PuppetCommand} [character id] select [item id] | deselect | skill [identifier] [level] | dismiss [order identifier]: Makes a character "
+            + "open an item's screen as a player would (it is moved next to the item first), close it again, sets one of "
+            + "its skills, or dismisses one of its orders and keeps the others, as the crew list does. While it has the "
+            + "screen open, its AI is off (as for a player at the screen). For testing.",
             Puppet);
     }
 
@@ -127,7 +128,7 @@ public static class RecycleDebugCommands
     {
         if (args.Length < 2 || FindEntity(args[0]) is not Character character)
         {
-            reply($"Usage: {PuppetCommand} [character id] select [item id] | deselect | skill [identifier] [level]");
+            reply($"Usage: {PuppetCommand} [character id] select [item id] | deselect | skill [identifier] [level] | dismiss [order identifier]");
             return;
         }
         switch (args[1].ToLowerInvariant())
@@ -150,8 +151,14 @@ public static class RecycleDebugCommands
                 character.Info.SetSkillLevel(args[2].ToIdentifier(), level);
                 reply($"{character.Name}'s {args[2]} is now {character.GetSkillLevel(args[2].ToIdentifier())}.");
                 break;
+            case "dismiss" when args.Length > 2
+                && character.CurrentOrders.FirstOrDefault(order => order.Identifier == args[2].ToIdentifier()) is Order order:
+                // A dismissal names its order, so the character's other orders stay (AIObjectiveManager.SetOrder).
+                character.SetOrder(order.GetDismissal(), isNewOrder: true, speak: false, force: true);
+                reply($"{character.Name} no longer has the order {order.Identifier}.");
+                break;
             default:
-                reply($"Usage: {PuppetCommand} [character id] select [item id] | deselect | skill [identifier] [level]");
+                reply($"Usage: {PuppetCommand} [character id] select [item id] | deselect | skill [identifier] [level] | dismiss [order identifier]");
                 break;
         }
     }

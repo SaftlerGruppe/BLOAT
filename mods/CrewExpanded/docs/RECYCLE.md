@@ -134,7 +134,7 @@ Tested in singleplayer and on a dedicated server. Version: the next minor releas
 - ☑ *Fuel tanks*: an empty welding fuel tank and ethanol in storage; the bot refills it and stores the full tank (`recycle_toolfuel_refills_tank`, reactor power).
 - ☑ A low-skill bot also manages, slower (`recycle_low_skill_slower`).
 - ☑ Missing ethanol: the bot says what's missing and waits (`recycle_missing_ingredient_waits`).
-- ☑ A player using the fabricator: the bot waits (`recycle_waits_for_player`; a crew member with the screen open stands in for the player).
+- ☑ A player using the fabricator: the bot waits (`recycle_waits_for_player`; a crew member with the screen open stands in for the player). Mid-job too: the bot neither loads nor starts it until they leave (`recycle_waits_for_player_mid_job`).
 - ☑ An empty tank in a stored welding tool: refilled and back in the same tool (`recycle_tank_back_into_tool`).
 - ☑ The private call missing (simulated): a clear message, no errors (`recycle_unsupported_says_so`).
 
@@ -142,12 +142,13 @@ Tested in singleplayer and on a dedicated server. Version: the next minor releas
 - ☑ *Ammo*: an empty coilgun box becomes a coilgun box; the same for another box type (`recycle_ammo_refills_boxes_only`, chaingun).
 - ☑ *All*: oxygenite tanks and fuel rods too (`recycle_all_refills_tank_and_rod`); *Ammo* never touches them (`recycle_ammo_refills_boxes_only`).
 - ☑ Two bots, two fabricators: no item or fabricator used twice (`recycle_two_bots_two_fabricators`).
+- ☑ Pulled away mid-job (vanilla resets the order objective when it is selected again): what the bot held is put away and the job redone (`recycle_interrupted_while_carrying`); a refilled item left in the output is collected (`recycle_interrupted_while_running`, plan 4.2 step 1).
 - ◐ Dismissal mid-job ☑ (`recycle_dismiss_mid_job`). Open: a dedicated server with two clients (a headless test server has none) and a hand check in singleplayer. Unload is covered only by the shared cleanup (the order is in `Plugin.OrderIdentifiers`), not by a Recycle scenario.
 
 **Test helpers (cheat-only):** `bloat_crewexpanded_refills` (refill recipes the sub could run now, and what's missing for
 the others) and a trace like the mining one (`bloat_crewexpanded_recycletrace`). Also added: `bloat_crewexpanded_fabricatoraccess`
 (simulates the missing private call), `bloat_crewexpanded_fabricate` (starts a recipe directly) and `bloat_crewexpanded_puppet`
-(opens or closes an item's screen for a character, sets a skill). All scenarios run at `--time-scale 16`.
+(opens or closes an item's screen for a character, sets a skill, dismisses one of its orders and keeps the others). All scenarios run at `--time-scale 16`.
 
 ---
 
@@ -203,3 +204,14 @@ the others) and a trace like the mining one (`bloat_crewexpanded_recycletrace`).
   walks (`AIObjectiveGoTo`) or idles (`AIObjectiveIdle`), which made the first version of `recycle_waits_for_player`
   flaky (passed alone, failed in the suite). `bloat_crewexpanded_puppet ... select` therefore switches the character's
   AI off (`AIController.Enabled`) until `deselect`.
+- **Vanilla resets an order objective whenever it is selected again** (`AIObjective.OnSelected` calls `Reset`, which
+  clears the subobjectives): after a fire, a leak or a higher order, the job is gone. `AIObjectiveRecycle.Reset` first
+  moves what the job held into the order's own list, which is put away before the next job, and stops the job's claims.
+  A fabricator left running finishes on its own; its refilled item is then collected by plan step 4.2.1, which takes
+  refilled items the option covers out of idle fabricators nobody else uses or claims (other output stays where it is).
+- **A screen opened mid-job.** The bot waits at the fabricator before it puts anything into the input, not only before
+  the start (4.3), and goes on once the screen is closed.
+- **Input capacity.** A recipe fits when the input has a slot per *requirement* (as `Fabricator` checks it), since
+  several items of one kind stack; counting single items refused the 6-item flak cannon boxes on a 5-slot input.
+- **"The last X aboard" with two bots.** An ingredient another bot has claimed doesn't count as aboard, so two bots
+  refilling at once can both say they use the last ethanol. Only the wording is off; left as it is.

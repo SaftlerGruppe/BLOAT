@@ -55,6 +55,7 @@ public sealed class AIObjectiveRecycle : AIObjective, IWatchedOrder
 
     private AIObjectiveFabricate? fabricate;
     private AIObjectiveDeliver? store;
+    private Item? collecting;
     private Job? job;
 
     private double nextPlanTime;
@@ -125,7 +126,19 @@ public sealed class AIObjectiveRecycle : AIObjective, IWatchedOrder
         }
         if (Timing.TotalTime < nextPlanTime) { return; }
         nextPlanTime = Timing.TotalTime + PlanIntervalSeconds;
+        if (FindOutputToCollect() is Item output)
+        {
+            CollectOutput(output);
+            return;
+        }
         if (FindJob(out _) is Job next) { StartJob(next); }
+    }
+
+    public override void Update(float deltaTime)
+    {
+        base.Update(deltaTime);
+        // Claims run out after a few seconds; Act doesn't run while a step does, so they're refreshed here.
+        if (collecting != null && store != null) { TargetReservations.TryReserve(collecting, character); }
     }
 
     // ---- Planning ----
@@ -134,6 +147,7 @@ public sealed class AIObjectiveRecycle : AIObjective, IWatchedOrder
     {
         idle = null;
         if (fabricate != null || store != null || carried.Any(item => !item.Removed && character.HasItem(item))) { return true; }
+        if (FindOutputToCollect() != null) { return true; }
         return FindJob(out idle) != null;
     }
 
@@ -378,6 +392,63 @@ public sealed class AIObjectiveRecycle : AIObjective, IWatchedOrder
     {
         carried.Remove(item);
         RemoveSubObjective(ref store);
+        if (collecting == item)
+        {
+            TargetReservations.Release(item, character);
+            collecting = null;
+        }
+    }
+
+    // ---- Refilled items left in a fabricator (plan 4.2 step 1) ----
+
+    /// <summary>
+    /// A refilled item the option covers, waiting in the output of an idle fabricator nobody else is using: left there
+    /// by a job that was interrupted while the fabricator ran (another objective took over, or the order was dismissed),
+    /// or refilled by a player. Other fabricated things stay where they are.
+    /// </summary>
+    private Item? FindOutputToCollect()
+    {
+        foreach (Fabricator fabricator in Recipes.FindFabricators(character))
+        {
+            if (fabricator.IsActive || IsIgnored(fabricator.Item)) { continue; }
+            if (TargetReservations.IsReservedByOther(fabricator.Item, character)) { continue; }
+            if (Recipes.UsedByOther(fabricator, character) != null) { continue; }
+            foreach (Item item in fabricator.OutputContainer.Inventory.AllItems)
+            {
+                if (item.Removed || IsIgnored(item) || TargetReservations.IsReservedByOther(item, character)) { continue; }
+                if (RefillRecipes.For(item.Prefab).Count == 0 || !RefillRecipes.Covers(kind, item.Prefab)) { continue; }
+                if (RefillRecipes.IsEmpty(item)) { continue; }
+                return item;
+            }
+        }
+        return null;
+    }
+
+    private void CollectOutput(Item output)
+    {
+        if (!TargetReservations.TryReserve(output, character)) { return; }
+        if (Destinations.FindStorage(output, character) is not ContainerSlot destination)
+        {
+            // Nowhere to put it: better in the fabricator than in the bot's hands. Look again later.
+            RecycleTrace.Log(character, $"no storage for {Describe(output)} in the fabricator's output, leaving it");
+            TargetReservations.Release(output, character);
+            ignoredUntil[output] = Timing.TotalTime + IgnoreSeconds;
+            return;
+        }
+        RecycleTrace.Log(character, $"collecting {Describe(output)} from a fabricator's output");
+        collecting = output;
+        TryAddSubObjective(ref store,
+            constructor: () => new AIObjectiveDeliver(character, objectiveManager, PriorityModifier, output, destination)
+            {
+                FindNewDestination = (held, failed) => Destinations.FindStorage(held, character, exclude: failed),
+            },
+            onCompleted: () => FinishStore(output),
+            onAbandon: () =>
+            {
+                ignoredUntil[output] = Timing.TotalTime + IgnoreSeconds;
+                if (character.HasItem(output) && !carried.Contains(output)) { carried.Add(output); }
+                FinishStore(output);
+            });
     }
 
     // ---- Talking ----
@@ -418,6 +489,8 @@ public sealed class AIObjectiveRecycle : AIObjective, IWatchedOrder
         store = null;
         job = null;
         carried.Clear();
+        if (collecting != null) { TargetReservations.Release(collecting, character); }
+        collecting = null;
         RecycleTrace.Log(character, $"order dismissed: {items.Count} item(s) to put away");
         return items;
     }
@@ -439,10 +512,20 @@ public sealed class AIObjectiveRecycle : AIObjective, IWatchedOrder
 
     public override void Reset()
     {
+        // Vanilla resets an objective each time it's selected again, e.g. after a fire or a leak took the bot away.
+        // What the bot holds for the dropped steps is put away next (Act); a fabricator left running is emptied by the
+        // output step (FindOutputToCollect). The other claims run out by themselves.
+        if (fabricate != null)
+        {
+            carried.AddRange(fabricate.CarriedItems().Where(item => !carried.Contains(item)));
+            fabricate.Stop();
+            RecycleTrace.Log(character, "job interrupted: putting away what I hold");
+        }
+        if (store?.Item is Item delivering && character.HasItem(delivering) && !carried.Contains(delivering)) { carried.Add(delivering); }
         base.Reset();
-        // Reset clears the subobjectives (e.g. when the order is selected again); the claims run out by themselves.
         fabricate = null;
         store = null;
         job = null;
+        collecting = null;
     }
 }

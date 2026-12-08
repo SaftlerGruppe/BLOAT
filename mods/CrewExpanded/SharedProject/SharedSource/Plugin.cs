@@ -135,6 +135,9 @@ public partial class Plugin : IBarotraumaPlugin
         TargetReservations.Clear();
         AutonomousRestock.ClearCache();
         AutonomousCleaning.ClearCache();
+        // A mod enabled between rounds brings new recipes; a debug switch left on shouldn't outlive its round.
+        RefillRecipes.ClearCache();
+        FabricatorAccess.SimulateMissing = false;
     }
 
     /// <summary>State shared between bots that references characters and items.</summary>

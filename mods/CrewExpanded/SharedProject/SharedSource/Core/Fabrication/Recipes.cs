@@ -55,7 +55,7 @@ public static class Recipes
     /// <summary>
     /// Whether <paramref name="fabricator"/> holds <paramref name="recipe"/> and the bot may run it: the same filter as
     /// the fabricator's own recipe list (suitable fabricators), no money, no traitor recipes, a recipe anyone has if one
-    /// is needed (public <see cref="Fabricator.MissingRequiredRecipe"/>), and an input with a slot per ingredient.
+    /// is needed (public <see cref="Fabricator.MissingRequiredRecipe"/>), and an input with a slot per requirement.
     /// </summary>
     public static bool CanRun(Fabricator fabricator, FabricationRecipe recipe, Character character)
     {
@@ -65,7 +65,8 @@ public static class Recipes
             return false;
         }
         if (recipe.RequiredMoney > 0 || recipe.HideForNonTraitors) { return false; }
-        if (recipe.RequiredItems.Sum(required => required.Amount) > fabricator.InputContainer.Capacity) { return false; }
+        // As vanilla checks (Fabricator.OnItemLoaded): one slot per requirement, since several of one kind stack.
+        if (recipe.RequiredItems.Length > fabricator.InputContainer.Capacity) { return false; }
         return !fabricator.MissingRequiredRecipe(recipe, character);
     }
 
