@@ -4,8 +4,9 @@ The mod's settings, as the game's mod settings menu shows them: one heading per 
 names it, each laid out the same way.
 
 1. **Enabled**: the order's on/off switch.
-2. **Idle mode**, for the orders that have one: whether idle bots do the work by themselves, which jobs prefer it, and
-   whether any idle bot steps in while none of those is free.
+2. **Idle mode**: whether idle bots do the work by themselves, which jobs prefer it, and whether any idle bot steps in
+   while none of those is free. Every order has one: on by default for Load Items, Clean Stains and Cleanup Items, off
+   for Mine Nearby, Deconstruct items, Recycle and Sort Storage (see [Idle modes](#idle-modes)).
 3. The order's **own settings**.
 4. **Advanced** tuning: timing and distances. It is hidden until *Show advanced settings* is ticked at the top of the
    page, because the defaults are the ones the test scenarios cover.
@@ -24,6 +25,36 @@ the behaviour the mod had before each setting existed.
 - The switch is read **when the order is given**: an order already running keeps going until it is given again or
   dismissed.
 - **Idle modes** check their own switch and the order's every time a bot looks for work, so they react at once.
+
+## Idle modes
+
+Every job gets an idle entry for each order; whether a bot acts on it is decided at runtime, so changing a setting needs
+no restart and nobody's objectives are rebuilt. All idle modes follow the same rules:
+
+- **Who:** only the players' bots, only while the order and its idle mode are both on, and only bots of the preferred
+  jobs, or any bot while none of those is alive, conscious and aboard and the fallback is on.
+- **Where:** never at an outpost.
+- **Silent:** idle bots never say why they aren't working or that they are done; only ordered bots do.
+- **Below everything else:** idle work ranks below every order, emergency and repair. Among themselves: Load Items
+  (0.3), Clean Stains (0.25), Cleanup Items (0.2), Deconstruct items (0.18), Recycle (0.15), Sort Storage (0.12), Mine
+  Nearby (0.1). An idle mining trip under way ranks above the other idle entries (0.35), so a bot outside isn't called in
+  to restock.
+- **Finished, not stranded:** a setting change stops a bot from starting new work, but what it carries is still put
+  away. An idle mining trip turns back and unloads. An order given meanwhile comes first; what the idle work left in
+  the bot's hands is stored once the bot is idle again. An order dismissed while the bot is outside never turns into an
+  idle trip unless idle mining may run.
+- **Separate from orders:** an idle entry never takes over what a dismissed order of the same kind left; the shared
+  put-away stores it.
+
+Mine Nearby, Deconstruct items, Recycle and Sort Storage were order-only until 1.8.0 ([MINE_NEARBY.md](MINE_NEARBY.md)
+E1, [DECONSTRUCT.md](DECONSTRUCT.md) X4, [RECYCLE.md](RECYCLE.md) R4, [SORT_STORAGE.md](SORT_STORAGE.md) T3), so their
+idle modes are off by default and more careful than the order:
+
+- **Mine Nearby:** collects minerals and plants with the same safety checks as the order, and rests a minute after
+  anything kept it in. No any-bot fallback by default: leaving the sub is risky.
+- **Deconstruct items:** only the items the players marked.
+- **Recycle:** everything the order's *All* option covers, but never the last of an ingredient aboard.
+- **Sort Storage:** leaves the bot's own pockets alone; what an idle bot carries may belong to work it only paused.
 
 ## Identifiers
 
@@ -60,11 +91,14 @@ Bots on Load Items, or idle bots, refill oxygen tanks, battery cells and ammo, a
 
 ### Mine Nearby
 
-Bots put on a diving suit, swim out and collect minerals and plants near the sub, and come back before it gets dangerous.
+Bots on Mine Nearby, or idle bots, put on a diving suit, swim out and collect minerals and plants near the sub, and come back before it gets dangerous.
 
 | Setting | Identifier | Default | Range | What it does |
 | --- | --- | --- | --- | --- |
-| Enabled | `mineenabled` | on |  | Off: bots given Mine Nearby say it is switched off and do nothing. The order stays in the menu, because the game can't hide an order while it runs. Applies to orders given after the change. |
+| Enabled | `mineenabled` | on |  | Off: bots given Mine Nearby say it is switched off and do nothing. The order stays in the menu, because the game can't hide an order while it runs. Applies to orders given after the change. Idle bots don't go mining either. |
+| Idle bots go mining on their own | `mineautonomousenabled` | off |  | Off by default. Bots with nothing else to do put on a diving suit and collect minerals and plants near the sub without being ordered to, silently, with the same safety checks as the order. A trip under way comes before idle restocking, cleaning and looting. Never at outposts, and only the players' crew. |
+| Preferred jobs | `mineautonomousjobs` | `assistant` |  | Comma-separated job identifiers (e.g. assistant, mechanic) whose idle bots go mining. Empty: only the setting below decides. |
+| Any idle bot if none of those is free | `mineautonomousfallback` | off |  | When no bot with a preferred job is alive, conscious and aboard, any idle bot goes mining instead. |
 | Search range | `miningrange` | 200 m | 50 m to 400 m | How far from the sub bots look for minerals and plants. |
 | Turn back at oxygen | `miningreturnoxygen` | 35 % | 10 % to 90 % | Bots outside head back when their diving suit's oxygen tank drops below this level. |
 | Longest trip | `miningmaxtriptime` | 150 s | 60 s to 600 s | Bots turn back after this long outside, counted from leaving the airlock. The swim home comes on top. |
@@ -96,23 +130,29 @@ Bots on Clean Stains, or idle bots, spray ethanol on blood, vomit and other stai
 
 ### Deconstruct items
 
-Bots carry several marked items to the deconstructor at once and put what it makes into storage.
+Bots on Deconstruct items, or idle bots, carry several marked items to the deconstructor at once and put what it makes into storage.
 
 | Setting | Identifier | Default | Range | What it does |
 | --- | --- | --- | --- | --- |
-| Enabled | `deconstructenabled` | on |  | Off: the Deconstruct items order works as in the unmodded game, one item at a time. Applies to orders given after the change. |
+| Enabled | `deconstructenabled` | on |  | Off: the Deconstruct items order works as in the unmodded game, one item at a time. Applies to orders given after the change. Idle bots don't deconstruct either. |
+| Idle bots deconstruct on their own | `deconstructautonomousenabled` | off |  | Off by default. Bots with nothing else to do carry the items the players marked for deconstruction to the deconstructor and store what it makes, without being ordered to, silently. Never at outposts, and only the players' crew. |
+| Preferred jobs | `deconstructautonomousjobs` | `assistant` |  | Comma-separated job identifiers (e.g. assistant, mechanic) whose idle bots deconstruct. Empty: only the setting below decides. |
+| Any idle bot if none of those is free | `deconstructautonomousfallback` | on |  | When no bot with a preferred job is alive, conscious and aboard, any idle bot deconstructs instead. |
 | Most items per trip | `deconstructmaxload` | 20 | 1 to 20 | How many marked items a bot brings to a deconstructor at once. The deconstructor's free slots and the bot's free hands and pockets limit it too. 1 works like the unmodded game. |
 | Retry delay *(advanced)* | `deconstructretrydelay` | 30 s | 10 s to 300 s | How long an item the bot gave up on is left alone before it tries again. |
 | Status line interval *(advanced)* | `deconstructspeechinterval` | 30 s | 10 s to 300 s | Shortest time before a bot repeats the same status line, e.g. that there is nothing to do. |
 
 ### Recycle
 
-Bots refill empty ammo boxes, fuel tanks and more at a fabricator, and put tanks back into the tools they came from.
+Bots on Recycle, or idle bots, refill empty ammo boxes, fuel tanks and more at a fabricator, and put tanks back into the tools they came from.
 
 | Setting | Identifier | Default | Range | What it does |
 | --- | --- | --- | --- | --- |
-| Enabled | `recycleenabled` | on |  | Off: bots given Recycle say it is switched off and do nothing. The order stays in the menu, because the game can't hide an order while it runs. Applies to orders given after the change. |
-| Use the last ingredient aboard | `recyclelastingredient` | on |  | On: a bot uses up the last of an ingredient (e.g. the last ethanol) and says so. Off: that refill waits until there is more aboard, and the bot says it is keeping it. |
+| Enabled | `recycleenabled` | on |  | Off: bots given Recycle say it is switched off and do nothing. The order stays in the menu, because the game can't hide an order while it runs. Applies to orders given after the change. Idle bots don't recycle either. |
+| Idle bots recycle on their own | `recycleautonomousenabled` | off |  | Off by default. Bots with nothing else to do refill empty items at a fabricator without being ordered to (everything the order's All option covers), silently. They never use the last of an ingredient aboard. Never at outposts, and only the players' crew. |
+| Preferred jobs | `recycleautonomousjobs` | `assistant` |  | Comma-separated job identifiers (e.g. assistant, mechanic) whose idle bots recycle. Empty: only the setting below decides. |
+| Any idle bot if none of those is free | `recycleautonomousfallback` | on |  | When no bot with a preferred job is alive, conscious and aboard, any idle bot recycles instead. |
+| Use the last ingredient aboard | `recyclelastingredient` | on |  | On: a bot given the order uses up the last of an ingredient (e.g. the last ethanol) and says so. Off: that refill waits until there is more aboard, and the bot says it is keeping it. Idle bots always keep the last one. |
 | Retry delay *(advanced)* | `recycleretrydelay` | 30 s | 10 s to 300 s | How long an item or fabricator the bot gave up on is left alone before it tries again. |
 | Status line interval *(advanced)* | `recyclespeechinterval` | 30 s | 10 s to 300 s | Shortest time before a bot repeats the same status line, e.g. that there is nothing to do. |
 
@@ -133,11 +173,14 @@ Bots on Cleanup Items, or idle bots, take the items off dead enemies inside the 
 
 ### Sort Storage
 
-Bots move stored items into the containers they belong in, unpack crates in racks and empty their own pockets.
+Bots on Sort Storage, or idle bots, move stored items into the containers they belong in, unpack crates in racks and empty their own pockets.
 
 | Setting | Identifier | Default | Range | What it does |
 | --- | --- | --- | --- | --- |
-| Enabled | `sortenabled` | on |  | Off: bots given Sort Storage say it is switched off and do nothing. The order stays in the menu, because the game can't hide an order while it runs. Applies to orders given after the change. |
+| Enabled | `sortenabled` | on |  | Off: bots given Sort Storage say it is switched off and do nothing. The order stays in the menu, because the game can't hide an order while it runs. Applies to orders given after the change. Idle bots don't sort either. |
+| Idle bots sort storage on their own | `sortautonomousenabled` | off |  | Off by default. Bots with nothing else to do move stored items into the containers they belong in without being ordered to, silently. They leave their own pockets alone. Never at outposts, and only the players' crew. |
+| Preferred jobs | `sortautonomousjobs` | `assistant` |  | Comma-separated job identifiers (e.g. assistant, mechanic) whose idle bots sort storage. Empty: only the setting below decides. |
+| Any idle bot if none of those is free | `sortautonomousfallback` | on |  | When no bot with a preferred job is alive, conscious and aboard, any idle bot sorts storage instead. |
 | Empty own pockets first | `sortpockets` | on |  | The ordered bot first puts away what it carries but doesn't need. Worn gear, its ID card, headset and job items always stay. |
 | Unpack crates in racks | `sortrackedcrates` | on |  | Take items out of crates standing in a crate rack. Loose crates on the floor are always left to Cleanup Items. |
 | Keep a carried weapon | `sortkeepheldweapon` | on |  | A weapon in the bot's hands or slung on its back stays with it. Off: it is put away like anything else the bot doesn't need (job items still stay). |
@@ -152,6 +195,10 @@ Bots move stored items into the containers they belong in, unpack crates in rack
   Registration order is display order.
 - `Core/Settings/SettingsRegistry.cs` registers them with the game and remembers their heading; `IdleMode.cs` is the
   shared idle mode (enabled, preferred jobs, fallback) every idle order uses.
+- `Core/IdleWork.cs` is the idle entry of the four orders that gained one in 1.8.0: the job entry, who may act on it,
+  and the idle priority. Each of those orders' objectives runs as either the order or the idle entry
+  (`IsAutonomous`); the factory in `Plugin.cs` builds the mod's objective for the idle entry even while the order is
+  switched off.
 - `ClientProject/ClientSource/SettingsPage.cs` lays out the page through the game's `ISettingsService.OverrideUI`. Each
   setting still draws its own controls, so saving, resetting and multiplayer sync stay the game's.
 - The cheat-only console command `bloat_crewexpanded_settings` lists the settings by heading and any text a setting or

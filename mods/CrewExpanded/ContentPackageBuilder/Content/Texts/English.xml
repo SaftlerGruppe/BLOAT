@@ -82,9 +82,15 @@
   <bloat_crewexpanded_setting_restocksearchinterval_tooltip>How often a restocking bot looks for new things to restock. Shorter reacts faster but costs more performance with many bots.</bloat_crewexpanded_setting_restocksearchinterval_tooltip>
 
   <!-- Settings: Mine Nearby -->
-  <bloat_crewexpanded_settinggroup_mine_description>Bots put on a diving suit, swim out and collect minerals and plants near the sub, and come back before it gets dangerous.</bloat_crewexpanded_settinggroup_mine_description>
+  <bloat_crewexpanded_settinggroup_mine_description>Bots on Mine Nearby, or idle bots, put on a diving suit, swim out and collect minerals and plants near the sub, and come back before it gets dangerous.</bloat_crewexpanded_settinggroup_mine_description>
   <bloat_crewexpanded_setting_mineenabled>Enabled</bloat_crewexpanded_setting_mineenabled>
-  <bloat_crewexpanded_setting_mineenabled_tooltip>Off: bots given Mine Nearby say it is switched off and do nothing. The order stays in the menu, because the game can't hide an order while it runs. Applies to orders given after the change.</bloat_crewexpanded_setting_mineenabled_tooltip>
+  <bloat_crewexpanded_setting_mineenabled_tooltip>Off: bots given Mine Nearby say it is switched off and do nothing. The order stays in the menu, because the game can't hide an order while it runs. Applies to orders given after the change. Idle bots don't go mining either.</bloat_crewexpanded_setting_mineenabled_tooltip>
+  <bloat_crewexpanded_setting_mineautonomousenabled>Idle bots go mining on their own</bloat_crewexpanded_setting_mineautonomousenabled>
+  <bloat_crewexpanded_setting_mineautonomousenabled_tooltip>Off by default. Bots with nothing else to do put on a diving suit and collect minerals and plants near the sub without being ordered to, silently, with the same safety checks as the order. A trip under way comes before idle restocking, cleaning and looting. Never at outposts, and only the players' crew.</bloat_crewexpanded_setting_mineautonomousenabled_tooltip>
+  <bloat_crewexpanded_setting_mineautonomousjobs>Preferred jobs</bloat_crewexpanded_setting_mineautonomousjobs>
+  <bloat_crewexpanded_setting_mineautonomousjobs_tooltip>Comma-separated job identifiers (e.g. assistant, mechanic) whose idle bots go mining. Empty: only the setting below decides.</bloat_crewexpanded_setting_mineautonomousjobs_tooltip>
+  <bloat_crewexpanded_setting_mineautonomousfallback>Any idle bot if none of those is free</bloat_crewexpanded_setting_mineautonomousfallback>
+  <bloat_crewexpanded_setting_mineautonomousfallback_tooltip>When no bot with a preferred job is alive, conscious and aboard, any idle bot goes mining instead.</bloat_crewexpanded_setting_mineautonomousfallback_tooltip>
   <bloat_crewexpanded_setting_miningrange>Search range</bloat_crewexpanded_setting_miningrange>
   <bloat_crewexpanded_setting_miningrange_tooltip>How far from the sub bots look for minerals and plants.</bloat_crewexpanded_setting_miningrange_tooltip>
   <bloat_crewexpanded_setting_miningreturnoxygen>Turn back at oxygen</bloat_crewexpanded_setting_miningreturnoxygen>
@@ -132,9 +138,15 @@
   <bloat_crewexpanded_setting_cleanspeechinterval_tooltip>Shortest time before a bot repeats the same status line, e.g. that there is nothing to do.</bloat_crewexpanded_setting_cleanspeechinterval_tooltip>
 
   <!-- Settings: Deconstruct items -->
-  <bloat_crewexpanded_settinggroup_deconstruct_description>Bots carry several marked items to the deconstructor at once and put what it makes into storage.</bloat_crewexpanded_settinggroup_deconstruct_description>
+  <bloat_crewexpanded_settinggroup_deconstruct_description>Bots on Deconstruct items, or idle bots, carry several marked items to the deconstructor at once and put what it makes into storage.</bloat_crewexpanded_settinggroup_deconstruct_description>
   <bloat_crewexpanded_setting_deconstructenabled>Enabled</bloat_crewexpanded_setting_deconstructenabled>
-  <bloat_crewexpanded_setting_deconstructenabled_tooltip>Off: the Deconstruct items order works as in the unmodded game, one item at a time. Applies to orders given after the change.</bloat_crewexpanded_setting_deconstructenabled_tooltip>
+  <bloat_crewexpanded_setting_deconstructenabled_tooltip>Off: the Deconstruct items order works as in the unmodded game, one item at a time. Applies to orders given after the change. Idle bots don't deconstruct either.</bloat_crewexpanded_setting_deconstructenabled_tooltip>
+  <bloat_crewexpanded_setting_deconstructautonomousenabled>Idle bots deconstruct on their own</bloat_crewexpanded_setting_deconstructautonomousenabled>
+  <bloat_crewexpanded_setting_deconstructautonomousenabled_tooltip>Off by default. Bots with nothing else to do carry the items the players marked for deconstruction to the deconstructor and store what it makes, without being ordered to, silently. Never at outposts, and only the players' crew.</bloat_crewexpanded_setting_deconstructautonomousenabled_tooltip>
+  <bloat_crewexpanded_setting_deconstructautonomousjobs>Preferred jobs</bloat_crewexpanded_setting_deconstructautonomousjobs>
+  <bloat_crewexpanded_setting_deconstructautonomousjobs_tooltip>Comma-separated job identifiers (e.g. assistant, mechanic) whose idle bots deconstruct. Empty: only the setting below decides.</bloat_crewexpanded_setting_deconstructautonomousjobs_tooltip>
+  <bloat_crewexpanded_setting_deconstructautonomousfallback>Any idle bot if none of those is free</bloat_crewexpanded_setting_deconstructautonomousfallback>
+  <bloat_crewexpanded_setting_deconstructautonomousfallback_tooltip>When no bot with a preferred job is alive, conscious and aboard, any idle bot deconstructs instead.</bloat_crewexpanded_setting_deconstructautonomousfallback_tooltip>
   <bloat_crewexpanded_setting_deconstructmaxload>Most items per trip</bloat_crewexpanded_setting_deconstructmaxload>
   <bloat_crewexpanded_setting_deconstructmaxload_tooltip>How many marked items a bot brings to a deconstructor at once. The deconstructor's free slots and the bot's free hands and pockets limit it too. 1 works like the unmodded game.</bloat_crewexpanded_setting_deconstructmaxload_tooltip>
   <bloat_crewexpanded_setting_deconstructretrydelay>Retry delay</bloat_crewexpanded_setting_deconstructretrydelay>
@@ -143,11 +155,17 @@
   <bloat_crewexpanded_setting_deconstructspeechinterval_tooltip>Shortest time before a bot repeats the same status line, e.g. that there is nothing to do.</bloat_crewexpanded_setting_deconstructspeechinterval_tooltip>
 
   <!-- Settings: Recycle -->
-  <bloat_crewexpanded_settinggroup_recycle_description>Bots refill empty ammo boxes, fuel tanks and more at a fabricator, and put tanks back into the tools they came from.</bloat_crewexpanded_settinggroup_recycle_description>
+  <bloat_crewexpanded_settinggroup_recycle_description>Bots on Recycle, or idle bots, refill empty ammo boxes, fuel tanks and more at a fabricator, and put tanks back into the tools they came from.</bloat_crewexpanded_settinggroup_recycle_description>
   <bloat_crewexpanded_setting_recycleenabled>Enabled</bloat_crewexpanded_setting_recycleenabled>
-  <bloat_crewexpanded_setting_recycleenabled_tooltip>Off: bots given Recycle say it is switched off and do nothing. The order stays in the menu, because the game can't hide an order while it runs. Applies to orders given after the change.</bloat_crewexpanded_setting_recycleenabled_tooltip>
+  <bloat_crewexpanded_setting_recycleenabled_tooltip>Off: bots given Recycle say it is switched off and do nothing. The order stays in the menu, because the game can't hide an order while it runs. Applies to orders given after the change. Idle bots don't recycle either.</bloat_crewexpanded_setting_recycleenabled_tooltip>
+  <bloat_crewexpanded_setting_recycleautonomousenabled>Idle bots recycle on their own</bloat_crewexpanded_setting_recycleautonomousenabled>
+  <bloat_crewexpanded_setting_recycleautonomousenabled_tooltip>Off by default. Bots with nothing else to do refill empty items at a fabricator without being ordered to (everything the order's All option covers), silently. They never use the last of an ingredient aboard. Never at outposts, and only the players' crew.</bloat_crewexpanded_setting_recycleautonomousenabled_tooltip>
+  <bloat_crewexpanded_setting_recycleautonomousjobs>Preferred jobs</bloat_crewexpanded_setting_recycleautonomousjobs>
+  <bloat_crewexpanded_setting_recycleautonomousjobs_tooltip>Comma-separated job identifiers (e.g. assistant, mechanic) whose idle bots recycle. Empty: only the setting below decides.</bloat_crewexpanded_setting_recycleautonomousjobs_tooltip>
+  <bloat_crewexpanded_setting_recycleautonomousfallback>Any idle bot if none of those is free</bloat_crewexpanded_setting_recycleautonomousfallback>
+  <bloat_crewexpanded_setting_recycleautonomousfallback_tooltip>When no bot with a preferred job is alive, conscious and aboard, any idle bot recycles instead.</bloat_crewexpanded_setting_recycleautonomousfallback_tooltip>
   <bloat_crewexpanded_setting_recyclelastingredient>Use the last ingredient aboard</bloat_crewexpanded_setting_recyclelastingredient>
-  <bloat_crewexpanded_setting_recyclelastingredient_tooltip>On: a bot uses up the last of an ingredient (e.g. the last ethanol) and says so. Off: that refill waits until there is more aboard, and the bot says it is keeping it.</bloat_crewexpanded_setting_recyclelastingredient_tooltip>
+  <bloat_crewexpanded_setting_recyclelastingredient_tooltip>On: a bot given the order uses up the last of an ingredient (e.g. the last ethanol) and says so. Off: that refill waits until there is more aboard, and the bot says it is keeping it. Idle bots always keep the last one.</bloat_crewexpanded_setting_recyclelastingredient_tooltip>
   <bloat_crewexpanded_setting_recycleretrydelay>Retry delay</bloat_crewexpanded_setting_recycleretrydelay>
   <bloat_crewexpanded_setting_recycleretrydelay_tooltip>How long an item or fabricator the bot gave up on is left alone before it tries again.</bloat_crewexpanded_setting_recycleretrydelay_tooltip>
   <bloat_crewexpanded_setting_recyclespeechinterval>Status line interval</bloat_crewexpanded_setting_recyclespeechinterval>
@@ -173,9 +191,15 @@
   <bloat_crewexpanded_setting_lootretrydelay_tooltip>How long an item the bot gave up on is left alone before it tries again.</bloat_crewexpanded_setting_lootretrydelay_tooltip>
 
   <!-- Settings: Sort Storage -->
-  <bloat_crewexpanded_settinggroup_sort_description>Bots move stored items into the containers they belong in, unpack crates in racks and empty their own pockets.</bloat_crewexpanded_settinggroup_sort_description>
+  <bloat_crewexpanded_settinggroup_sort_description>Bots on Sort Storage, or idle bots, move stored items into the containers they belong in, unpack crates in racks and empty their own pockets.</bloat_crewexpanded_settinggroup_sort_description>
   <bloat_crewexpanded_setting_sortenabled>Enabled</bloat_crewexpanded_setting_sortenabled>
-  <bloat_crewexpanded_setting_sortenabled_tooltip>Off: bots given Sort Storage say it is switched off and do nothing. The order stays in the menu, because the game can't hide an order while it runs. Applies to orders given after the change.</bloat_crewexpanded_setting_sortenabled_tooltip>
+  <bloat_crewexpanded_setting_sortenabled_tooltip>Off: bots given Sort Storage say it is switched off and do nothing. The order stays in the menu, because the game can't hide an order while it runs. Applies to orders given after the change. Idle bots don't sort either.</bloat_crewexpanded_setting_sortenabled_tooltip>
+  <bloat_crewexpanded_setting_sortautonomousenabled>Idle bots sort storage on their own</bloat_crewexpanded_setting_sortautonomousenabled>
+  <bloat_crewexpanded_setting_sortautonomousenabled_tooltip>Off by default. Bots with nothing else to do move stored items into the containers they belong in without being ordered to, silently. They leave their own pockets alone. Never at outposts, and only the players' crew.</bloat_crewexpanded_setting_sortautonomousenabled_tooltip>
+  <bloat_crewexpanded_setting_sortautonomousjobs>Preferred jobs</bloat_crewexpanded_setting_sortautonomousjobs>
+  <bloat_crewexpanded_setting_sortautonomousjobs_tooltip>Comma-separated job identifiers (e.g. assistant, mechanic) whose idle bots sort storage. Empty: only the setting below decides.</bloat_crewexpanded_setting_sortautonomousjobs_tooltip>
+  <bloat_crewexpanded_setting_sortautonomousfallback>Any idle bot if none of those is free</bloat_crewexpanded_setting_sortautonomousfallback>
+  <bloat_crewexpanded_setting_sortautonomousfallback_tooltip>When no bot with a preferred job is alive, conscious and aboard, any idle bot sorts storage instead.</bloat_crewexpanded_setting_sortautonomousfallback_tooltip>
   <bloat_crewexpanded_setting_sortpockets>Empty own pockets first</bloat_crewexpanded_setting_sortpockets>
   <bloat_crewexpanded_setting_sortpockets_tooltip>The ordered bot first puts away what it carries but doesn't need. Worn gear, its ID card, headset and job items always stay.</bloat_crewexpanded_setting_sortpockets_tooltip>
   <bloat_crewexpanded_setting_sortrackedcrates>Unpack crates in racks</bloat_crewexpanded_setting_sortrackedcrates>

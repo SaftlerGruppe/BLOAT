@@ -74,6 +74,8 @@ public static class ModSettings
     {
         /// <summary>Off: bots given the order say it's switched off and do nothing.</summary>
         public static BoolOption Enabled { get; private set; } = null!;
+        /// <summary>Idle bots do it on their own; off by default (docs/SETTINGS.md, idle modes).</summary>
+        public static IdleMode Idle { get; private set; } = null!;
         /// <summary>Search radius around the sub, in meters.</summary>
         public static FloatOption RangeMeters { get; private set; } = null!;
         /// <summary>Bots outside turn back when the suit's tank drops below this fraction.</summary>
@@ -103,6 +105,9 @@ public static class ModSettings
         {
             SettingGroup group = SettingGroup.Mine;
             Enabled = SettingsRegistry.Bool(group, "mineenabled", true);
+            Idle = new IdleMode(group, Enabled, "mineautonomousenabled", "mineautonomousjobs", "mineautonomousfallback",
+                // No fallback by default: leaving the sub is risky, so only bots of the preferred jobs go out unless asked to.
+                defaultEnabled: false, defaultJobs: "assistant", defaultFallback: false);
             RangeMeters = SettingsRegistry.Float(group, "miningrange", 200f, 50f, 400f, 10f, SettingUnit.Meters);
             ReturnOxygen = SettingsRegistry.Float(group, "miningreturnoxygen", 0.35f, 0.1f, 0.9f, 0.05f, SettingUnit.Percent);
             MaxTripTime = SettingsRegistry.Float(group, "miningmaxtriptime", 150f, 60f, 600f, 10f, SettingUnit.Seconds);
@@ -154,6 +159,8 @@ public static class ModSettings
     {
         /// <summary>Off: vanilla's Deconstruct Items runs as if the mod weren't there.</summary>
         public static BoolOption Enabled { get; private set; } = null!;
+        /// <summary>Idle bots do it on their own; off by default (docs/SETTINGS.md, idle modes).</summary>
+        public static IdleMode Idle { get; private set; } = null!;
         /// <summary>Most items a bot brings to a deconstructor in one trip.</summary>
         public static FloatOption MaxLoad { get; private set; } = null!;
         /// <summary>Advanced: seconds an item the bot gave up on is left alone.</summary>
@@ -165,6 +172,8 @@ public static class ModSettings
         {
             SettingGroup group = SettingGroup.Deconstruct;
             Enabled = SettingsRegistry.Bool(group, "deconstructenabled", true);
+            Idle = new IdleMode(group, Enabled, "deconstructautonomousenabled", "deconstructautonomousjobs", "deconstructautonomousfallback",
+                defaultEnabled: false, defaultJobs: "assistant", defaultFallback: true);
             MaxLoad = SettingsRegistry.Float(group, "deconstructmaxload", 20f, 1f, 20f, 1f, SettingUnit.Count);
             RetryDelay = SettingsRegistry.Float(group, "deconstructretrydelay", 30f, 10f, 300f, 5f, SettingUnit.Seconds, advanced: true);
             SpeechInterval = SettingsRegistry.Float(group, "deconstructspeechinterval", 30f, 10f, 300f, 10f, SettingUnit.Seconds, advanced: true);
@@ -176,6 +185,8 @@ public static class ModSettings
     {
         /// <summary>Off: bots given the order say it's switched off and do nothing.</summary>
         public static BoolOption Enabled { get; private set; } = null!;
+        /// <summary>Idle bots do it on their own; off by default (docs/SETTINGS.md, idle modes).</summary>
+        public static IdleMode Idle { get; private set; } = null!;
         /// <summary>Off: a refill that would use up the last of an ingredient aboard is skipped.</summary>
         public static BoolOption UseLastIngredient { get; private set; } = null!;
         /// <summary>Advanced: seconds an item or fabricator the bot gave up on is left alone.</summary>
@@ -187,6 +198,8 @@ public static class ModSettings
         {
             SettingGroup group = SettingGroup.Recycle;
             Enabled = SettingsRegistry.Bool(group, "recycleenabled", true);
+            Idle = new IdleMode(group, Enabled, "recycleautonomousenabled", "recycleautonomousjobs", "recycleautonomousfallback",
+                defaultEnabled: false, defaultJobs: "assistant", defaultFallback: true);
             UseLastIngredient = SettingsRegistry.Bool(group, "recyclelastingredient", true);
             RetryDelay = SettingsRegistry.Float(group, "recycleretrydelay", 30f, 10f, 300f, 5f, SettingUnit.Seconds, advanced: true);
             SpeechInterval = SettingsRegistry.Float(group, "recyclespeechinterval", 30f, 10f, 300f, 10f, SettingUnit.Seconds, advanced: true);
@@ -226,6 +239,8 @@ public static class ModSettings
     {
         /// <summary>Off: bots given the order say it's switched off and do nothing.</summary>
         public static BoolOption Enabled { get; private set; } = null!;
+        /// <summary>Idle bots do it on their own; off by default (docs/SETTINGS.md, idle modes).</summary>
+        public static IdleMode Idle { get; private set; } = null!;
         /// <summary>The ordered bot first puts away what it carries but doesn't need (T8).</summary>
         public static BoolOption Pockets { get; private set; } = null!;
         /// <summary>Crates standing in a crate rack are unpacked (T2).</summary>
@@ -243,6 +258,8 @@ public static class ModSettings
         {
             SettingGroup group = SettingGroup.Sort;
             Enabled = SettingsRegistry.Bool(group, "sortenabled", true);
+            Idle = new IdleMode(group, Enabled, "sortautonomousenabled", "sortautonomousjobs", "sortautonomousfallback",
+                defaultEnabled: false, defaultJobs: "assistant", defaultFallback: true);
             Pockets = SettingsRegistry.Bool(group, "sortpockets", true);
             RackedCrates = SettingsRegistry.Bool(group, "sortrackedcrates", true);
             KeepHeldWeapon = SettingsRegistry.Bool(group, "sortkeepheldweapon", true);

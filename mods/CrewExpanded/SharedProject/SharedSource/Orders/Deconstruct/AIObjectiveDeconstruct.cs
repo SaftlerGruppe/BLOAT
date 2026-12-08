@@ -78,10 +78,18 @@ public sealed class AIObjectiveDeconstruct : AIObjective, IWatchedOrder
     private bool hasWork;
     private bool checkedDeconstructorExists;
 
-    public AIObjectiveDeconstruct(Character character, AIObjectiveManager objectiveManager, float priorityModifier)
+    /// <param name="neverRuns">An idle entry on a bot that may never deconstruct, created only to be discarded (see the factory in Plugin).</param>
+    public AIObjectiveDeconstruct(Character character, AIObjectiveManager objectiveManager, float priorityModifier, bool idle = false, bool neverRuns = false)
         : base(character, objectiveManager, priorityModifier)
     {
+        this.idle = idle;
+        // Before any early return: even a discarded order objective may sit in the bot's orders until cleanup.
         ObjectiveTracker.Track(objectiveManager, character);
+        if (neverRuns)
+        {
+            Abandon = true;
+            return;
+        }
         OrderWatcher.Register(character, this);
         // Failed steps are handled in their callbacks; the order itself never gives up.
         AbandonWhenCannotCompleteSubObjectives = false;
@@ -91,15 +99,22 @@ public sealed class AIObjectiveDeconstruct : AIObjective, IWatchedOrder
 
     protected override float GetPriority()
     {
+        LatchOrder();
         if (!IsAllowed)
         {
             HandleDisallowed();
             return Priority;
         }
-        // Only ever an order: vanilla has no idle deconstructing (X4).
-        if (!objectiveManager.IsOrder(this))
+        if (IsAutonomous)
         {
-            Priority = 0.0f;
+            // A load or a storage trip under way is finished whatever the settings say now. New work starts only while
+            // the idle mode allows it; idle bots stay silent.
+            if (Timing.TotalTime >= nextWorkCheckTime)
+            {
+                nextWorkCheckTime = Timing.TotalTime + WorkCheckIntervalSeconds;
+                hasWork = IsBusy || (DeconstructOrder.Idle.MayWork(character) && HasWork());
+            }
+            Priority = IdleWork.Priority(PriorityModifier, hasWork || IsBusy);
             return Priority;
         }
         if (Timing.TotalTime >= nextWorkCheckTime)
@@ -120,6 +135,33 @@ public sealed class AIObjectiveDeconstruct : AIObjective, IWatchedOrder
         Priority = hasWork ? objectiveManager.GetOrderPriority(this) : 0.0f;
         return Priority;
     }
+
+    /// <summary>
+    /// Running as the job's idle entry (off by default; <see cref="DeconstructOrder.Idle"/>, docs/SETTINGS.md), not as an
+    /// order. Vanilla has no idle deconstructing (X4): this is the mod's own idle mode, only for the items the players
+    /// marked, and never at an outpost.
+    /// </summary>
+    private bool IsAutonomous => idle;
+    /// <summary>
+    /// Built for the job's idle entry (the bot gave itself the order). Only ever turns into an order, never back: a
+    /// dismissed order is no longer among the bot's orders, but must not start acting as an idle entry. A player who
+    /// orders their own character also gives the order to themselves; that objective becomes an order the first time
+    /// it is among the bot's orders (<see cref="LatchOrder"/>).
+    /// </summary>
+    private bool idle;
+
+    private void LatchOrder()
+    {
+        if (idle && objectiveManager.IsOrder(this)) { idle = false; }
+    }
+
+    /// <summary>The idle entry never takes over a dismissed order's items: the shared put-away stores them.</summary>
+    public bool CanAdopt => !IsAutonomous;
+
+    /// <summary>The bot carries output or marked items, or a load, a collection or a storage trip is under way.</summary>
+    private bool IsBusy => store != null || feed != null || collectFrom != null || loadTarget != null
+        || carried.Any(item => !item.Removed && character.HasItem(item))
+        || gathered.Any(item => !item.Removed && character.HasItem(item));
 
     public override void Update(float deltaTime)
     {
@@ -176,6 +218,12 @@ public sealed class AIObjectiveDeconstruct : AIObjective, IWatchedOrder
         }
         if (Timing.TotalTime < nextPlanTime) { return; }
         nextPlanTime = Timing.TotalTime + PlanIntervalSeconds;
+        // Nothing under way: an idle bot only starts something new while the idle mode allows it.
+        if (IsAutonomous && !DeconstructOrder.Idle.MayWork(character))
+        {
+            StopWalking();
+            return;
+        }
 
         List<Deconstructor> usable = DeconstructorQueries.FindUsable(character);
         if (FindOutputToCollect(usable) is (Deconstructor source, List<Item> output))
@@ -774,11 +822,14 @@ public sealed class AIObjectiveDeconstruct : AIObjective, IWatchedOrder
 
     private void SayNoDeconstructor()
     {
+        if (IsAutonomous) { return; }
         character.Speak(TextManager.Get(NoDeconstructorText).Value, identifier: NoDeconstructorText, minDurationBetweenSimilar: SpeechIntervalSeconds);
     }
 
     private void Say(string textTag)
     {
+        // Idle bots stay silent.
+        if (IsAutonomous) { return; }
         character.Speak(TextManager.Get(textTag).Value, identifier: textTag.ToIdentifier(), minDurationBetweenSimilar: SpeechIntervalSeconds);
     }
 
@@ -820,7 +871,7 @@ public sealed class AIObjectiveDeconstruct : AIObjective, IWatchedOrder
         walkTarget = null;
         carried.Clear();
         started.Clear();
-        DeconstructTrace.Log(character, $"order dismissed: {items.Count} item(s) to put away");
+        DeconstructTrace.Log(character, $"{(idle ? "idle entry dropped" : "order dismissed")}: {items.Count} item(s) to put away");
         return items;
     }
 

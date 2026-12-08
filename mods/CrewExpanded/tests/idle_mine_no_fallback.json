@@ -1,0 +1,21 @@
+{
+  "name": "CrewExpanded idle modes: idle mining has no any-bot fallback by default; only a preferred job goes out until the fallback is switched on",
+  "description": "docs/SETTINGS.md, mineautonomousfallback (off by default, unlike the other idle modes, because leaving the sub is risky). Idle mining is on, the only bot is a mechanic, and the preferred jobs are the default (assistant). The mechanic stays in. With the fallback switched on it goes out. Fails if the fallback defaulted to on.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 1, "jobs": ["mechanic"], "difficulty": 0, "lock_sub": true },
+    "settings": [{ "package": "CrewExpanded", "setting": "mineautonomousenabled", "value": true }]
+  },
+  "steps": [
+    { "call": "console_exec", "args": { "command": "enablecheats" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_minetrace on" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_spawnresources plants 3" } },
+    { "tick": 60 },
+    { "wait_until": { "property": "Hull", "of": { "id": "$crew1" }, "op": "ne", "value": 0 }, "timeout": 1 },
+    { "call": "mods_settings_set", "args": { "package": "CrewExpanded", "setting": "mineautonomousfallback", "value": true } },
+    { "wait_until": { "property": "Hull", "of": { "id": "$crew1" }, "value": 0 }, "timeout": 180 }
+  ],
+  "assert": [
+    { "log": "Inside -> Trip", "min": 1 }
+  ]
+}

@@ -22,6 +22,13 @@ namespace CrewExpanded.Orders.Mine;
 /// </list>
 /// When the order is dismissed, <see cref="OrderWatcher"/> calls <see cref="OnDismissed"/> and has the haul and the
 /// cutter put away by <see cref="AIObjectivePutAway"/>.
+/// <para>
+/// Also every job's idle entry when the idle mode is on (off by default; <see cref="MineOrder.Idle"/>, docs/SETTINGS.md).
+/// Idle, the bot is silent and only sets out while the idle mode allows it and the same checks as the order pass; it
+/// rests a while after anything stopped it. A trip under way outranks the other idle entries, so it isn't broken off
+/// for restocking or cleaning, and turns back when the idle mode no longer allows it. The haul is always unloaded,
+/// and a cutter the idle trip fetched goes back to storage.
+/// </para>
 /// </remarks>
 public sealed class AIObjectiveMineNearby : AIObjective, IWatchedOrder
 {
@@ -75,6 +82,13 @@ public sealed class AIObjectiveMineNearby : AIObjective, IWatchedOrder
     private const double BlockedRetrySeconds = 60.0;
     /// <summary>Drain is only measured over trips at least this long (seconds); short ones are mostly noise.</summary>
     private const double MinDrainSampleSeconds = 20.0;
+    /// <summary>How long an idle bot rests after something kept it from setting out (it is checked again then).</summary>
+    private const double IdleRestSeconds = 60.0;
+    /// <summary>
+    /// The priority modifier of an idle trip once under way: above idle restocking (0.3), cleaning and looting, so a bot
+    /// outside isn't called in for them. Still far below orders, emergencies and repairs.
+    /// </summary>
+    private const float IdleTripPriorityModifier = 0.35f;
 
     /// <summary>When the last bot of each sub set out; shared by all orders (<see cref="ClearShared"/>).</summary>
     private static readonly Dictionary<Submarine, double> lastTripStart = new();
@@ -137,16 +151,32 @@ public sealed class AIObjectiveMineNearby : AIObjective, IWatchedOrder
 
     private enum SearchBlock { None, TooDeep, Oxygen }
 
-    public AIObjectiveMineNearby(Character character, AIObjectiveManager objectiveManager, Identifier option, float priorityModifier)
+    /// <summary>Idle: until then the bot doesn't set out (something kept it in).</summary>
+    private double idleRestUntil;
+    /// <summary>Idle: whether the last check found everything ready for a trip.</summary>
+    private bool idleReady;
+    private double nextIdleCheckTime;
+
+    /// <param name="neverRuns">An idle entry on a bot that may never mine, created only to be discarded (see the factory in Plugin).</param>
+    public AIObjectiveMineNearby(Character character, AIObjectiveManager objectiveManager, Identifier option, float priorityModifier, bool idle = false, bool neverRuns = false)
         // No option (e.g. an order from an old save) means everything.
         : base(character, objectiveManager, priorityModifier, option == Identifier.Empty ? MineOrder.Options.All : option)
     {
+        this.idle = idle;
+        // Before any early return: even a discarded order objective may sit in the bot's orders until cleanup.
         ObjectiveTracker.Track(objectiveManager, character);
+        if (neverRuns)
+        {
+            Abandon = true;
+            return;
+        }
         OrderWatcher.Register(character, this);
         // Failed steps are handled in their callbacks; the order itself never gives up.
         AbandonWhenCannotCompleteSubObjectives = false;
-        // Given (or reloaded) while outside: get back in first.
-        State = character.CurrentHull == null ? MiningState.Return : MiningState.Inside;
+        // Given (or reloaded) while outside: get back in first. Not an idle entry vanilla rebuilt while the bot was outside
+        // (e.g. a Mine Nearby order dismissed mid-trip) unless idle mining may run: otherwise it would claim a trip and
+        // keep FindSafety from bringing the bot in.
+        State = character.CurrentHull == null && (!idle || MineOrder.Idle.MayWork(character)) ? MiningState.Return : MiningState.Inside;
     }
 
     /// <summary>Like vanilla's looping orders it never completes on its own; it stays until dismissed.</summary>
@@ -156,6 +186,80 @@ public sealed class AIObjectiveMineNearby : AIObjective, IWatchedOrder
     protected override bool ConcurrentObjectives => true;
 
     protected override bool CheckObjectiveState() => false;
+
+    // ---- Idle ----
+
+    /// <summary>Running as the job's idle entry, not as an order.</summary>
+    public bool IsAutonomous => idle;
+    /// <summary>
+    /// Built for the job's idle entry (the bot gave itself the order). Only ever turns into an order, never back: a
+    /// dismissed order is no longer among the bot's orders, but must not start acting as an idle entry. A player who
+    /// orders their own character also gives the order to themselves; that objective becomes an order the first time
+    /// it is among the bot's orders (<see cref="LatchOrder"/>).
+    /// </summary>
+    private bool idle;
+
+    private void LatchOrder()
+    {
+        if (idle && objectiveManager.IsOrder(this)) { idle = false; }
+    }
+
+    /// <summary>The idle entry never takes over a dismissed order's items: the shared put-away stores them.</summary>
+    public bool CanAdopt => !IsAutonomous;
+
+    /// <summary>
+    /// Idle: the bot may set out now (settings, rest). Never while it has an order, even one with nothing to do right now
+    /// (vanilla would let idle work run then): a bot the players gave an order doesn't swim off on its own.
+    /// </summary>
+    private bool IdleMayStart => IdleMayGoOut && Timing.TotalTime >= idleRestUntil;
+
+    /// <summary>Idle: the settings allow mining and the bot has no order.</summary>
+    private bool IdleMayGoOut => MineOrder.Idle.MayWork(character) && !objectiveManager.HasOrders();
+
+    /// <summary>Holds the cutter it fetched itself, which goes back to storage unless another trip follows.</summary>
+    private bool HoldsFetchedCutter => FetchedCutter is Item cutter && !cutter.Removed && character.HasItem(cutter);
+
+    /// <summary>A trip, the unloading or the getting ready is under way, or a fetched cutter is still to be put back.</summary>
+    private bool IsUnderWay => State != MiningState.Inside || haul.Count > 0 || SubObjectives.Any() || preparing || HoldsFetchedCutter;
+
+    protected override float GetPriority()
+    {
+        LatchOrder();
+        if (!IsAllowed)
+        {
+            HandleDisallowed();
+            return Priority;
+        }
+        if (!IsAutonomous)
+        {
+            Priority = objectiveManager.GetOrderPriority(this);
+            return Priority;
+        }
+        bool underWay = IsUnderWay;
+        if (!underWay && Timing.TotalTime >= nextIdleCheckTime)
+        {
+            nextIdleCheckTime = Timing.TotalTime + SearchIntervalSeconds;
+            bool ready = IdleMayStart && IsReadyToSetOut();
+            if (ready != idleReady) { MiningTrace.Log(character, $"idle mining {(ready ? "ready" : "not ready")}"); }
+            idleReady = ready;
+        }
+        float modifier = State != MiningState.Inside ? IdleTripPriorityModifier : PriorityModifier;
+        Priority = IdleWork.Priority(modifier, underWay || (idleReady && IdleMayStart));
+        return Priority;
+    }
+
+    /// <summary>
+    /// The quick checks before an idle bot gets ready: the sub is stopped, the bot is fit and has room, no enemy is at
+    /// the sub and something is in range. The rest (cutter, suit, depth, oxygen) is found out on the way, as for the order.
+    /// </summary>
+    private bool IsReadyToSetOut()
+    {
+        if (ItemQueries.HomeSub(character) is not Submarine home || Timing.TotalTime < nextTripTime) { return false; }
+        if (!IsSubStopped(home) || !MiningSafety.IsFit(character) || !HasRoomForMore()) { return false; }
+        if (MiningSafety.FindEnemy(character, nearSubOf: character) != null) { return false; }
+        return MiningTargets.Find(home.WorldPosition, ModSettings.Mine.RangeMeters.Value, Option, character)
+            .Any(resource => !ignoredUntil.TryGetValue(resource.Item, out double until) || until < Timing.TotalTime);
+    }
 
     protected override void Act(float deltaTime)
     {
@@ -205,6 +309,18 @@ public sealed class AIObjectiveMineNearby : AIObjective, IWatchedOrder
         if (haul.FirstOrDefault() is Item item)
         {
             Unload(ai, item);
+            return;
+        }
+        if (IsAutonomous && !IdleMayStart)
+        {
+            // Idle and not (or no longer) allowed to set out: put back a cutter fetched for it, then rest.
+            preparing = false;
+            if (HoldsFetchedCutter && FetchedCutter is Item cutter)
+            {
+                MiningTrace.Log(character, "idle: putting the cutter back");
+                FetchedCutter = null;
+                haul.Add(cutter);
+            }
             return;
         }
         // A tank fetched for the cutter or the suit has arrived: put it in.
@@ -276,10 +392,20 @@ public sealed class AIObjectiveMineNearby : AIObjective, IWatchedOrder
         outsideTank = null;
     }
 
-    /// <summary>Says why the bot isn't going out and lets the suit come off; checked again on the next update.</summary>
+    /// <summary>
+    /// Says why the bot isn't going out and lets the suit come off; checked again on the next update. An idle bot says
+    /// nothing and rests a while instead.
+    /// </summary>
     private void Wait(string textTag, params (string Variable, string Value)[] variables)
     {
         preparing = false;
+        if (IsAutonomous)
+        {
+            MiningTrace.Log(character, $"idle: not setting out ({textTag}), resting");
+            idleRestUntil = Timing.TotalTime + IdleRestSeconds;
+            idleReady = false;
+            return;
+        }
         Say(textTag, variables);
     }
 
@@ -565,6 +691,8 @@ public sealed class AIObjectiveMineNearby : AIObjective, IWatchedOrder
         if (!IsSubStopped(home)) { return Trace(TurnBack.Done, "the sub is moving"); }
         if (!HasRoomForMore()) { return Trace(TurnBack.Done, "inventory full"); }
         if (outsideSince is double since && Timing.TotalTime - since > ModSettings.Mine.MaxTripTime.Value) { return Trace(TurnBack.Done, "time limit"); }
+        if (IsAutonomous && !MineOrder.Idle.MayWork(character)) { return Trace(TurnBack.Done, "idle mining no longer allowed"); }
+        if (IsAutonomous && objectiveManager.HasOrders()) { return Trace(TurnBack.Done, "the bot got an order"); }
         return null;
     }
 
@@ -738,6 +866,8 @@ public sealed class AIObjectiveMineNearby : AIObjective, IWatchedOrder
     /// <summary>Says a line at most once a minute; checked here first so waiting doesn't look up texts every update.</summary>
     private void Say(string textTag, params (string Variable, string Value)[] variables)
     {
+        // Idle bots stay silent.
+        if (IsAutonomous) { return; }
         if (lastSpoken.TryGetValue(textTag, out double last) && Timing.TotalTime - last < SpeechIntervalSeconds) { return; }
         lastSpoken[textTag] = Timing.TotalTime;
         string text = TextManager.Get(textTag).Value;
@@ -787,7 +917,7 @@ public sealed class AIObjectiveMineNearby : AIObjective, IWatchedOrder
 
         var items = new List<Item>(haul);
         if (FetchedCutter is Item cutter && !cutter.Removed && character.HasItem(cutter)) { items.Add(cutter); }
-        MiningTrace.Log(character, $"order dismissed: {haul.Count} item(s) to put away{(items.Count > haul.Count ? " and the cutter" : "")}");
+        MiningTrace.Log(character, $"{(idle ? "idle entry dropped" : "order dismissed")}: {haul.Count} item(s) to put away{(items.Count > haul.Count ? " and the cutter" : "")}");
         return items;
     }
 

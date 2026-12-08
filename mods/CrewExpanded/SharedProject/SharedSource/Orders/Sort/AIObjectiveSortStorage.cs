@@ -17,8 +17,10 @@ namespace CrewExpanded.Orders.Sort;
 /// from; it is never handed to vanilla's put-away, which might drop it.</item>
 /// <item>With nothing misplaced, say so once and idle (priority 0), checking again every 30 s.</item>
 /// </list>
-/// Only ever an order (T3). When the order is dismissed, <see cref="OrderWatcher"/> calls <see cref="OnDismissed"/> and
-/// has what the bot carries put away by <see cref="AIObjectivePutAway"/>.
+/// Also every job's idle entry when the idle mode is on (off by default; <see cref="SortOrder.Idle"/>, docs/SETTINGS.md):
+/// then it stays silent, leaves the bot's own pockets alone, and only works while the idle mode allows it, though a move
+/// under way is always finished. When the order is dismissed (or vanilla drops the idle entry), <see cref="OrderWatcher"/>
+/// calls <see cref="OnDismissed"/> and has what the bot carries put away by <see cref="AIObjectivePutAway"/>.
 /// </remarks>
 public sealed class AIObjectiveSortStorage : AIObjective, IWatchedOrder
 {
@@ -38,6 +40,12 @@ public sealed class AIObjectiveSortStorage : AIObjective, IWatchedOrder
     private const string SortedText = "bloat_crewexpanded_sort_done";
 
     private readonly Dictionary<Item, double> ignoredUntil = new();
+    /// <summary>
+    /// Items this objective took out of storage and hasn't delivered yet. Idle sorting leaves the bot's pockets alone,
+    /// except for these: a move interrupted by vanilla (an order, a fire) resets the objective, and the item stays in the
+    /// bot's pockets until it is delivered.
+    /// </summary>
+    private readonly HashSet<Item> taken = new();
     /// <summary>Found by the last scan, started on the next <see cref="Act"/>.</summary>
     private SortMove? planned;
     /// <summary>Under way.</summary>
@@ -47,10 +55,18 @@ public sealed class AIObjectiveSortStorage : AIObjective, IWatchedOrder
     /// <summary>"Storage is sorted" was said and nothing moved since.</summary>
     private bool saidSorted;
 
-    public AIObjectiveSortStorage(Character character, AIObjectiveManager objectiveManager, float priorityModifier)
+    /// <param name="neverRuns">An idle entry on a bot that may never sort, created only to be discarded (see the factory in Plugin).</param>
+    public AIObjectiveSortStorage(Character character, AIObjectiveManager objectiveManager, float priorityModifier, bool idle = false, bool neverRuns = false)
         : base(character, objectiveManager, priorityModifier)
     {
+        this.idle = idle;
+        // Before any early return: even a discarded order objective may sit in the bot's orders until cleanup.
         ObjectiveTracker.Track(objectiveManager, character);
+        if (neverRuns)
+        {
+            Abandon = true;
+            return;
+        }
         OrderWatcher.Register(character, this);
         // Failed steps are handled in their callbacks; the order itself never gives up.
         AbandonWhenCannotCompleteSubObjectives = false;
@@ -60,15 +76,23 @@ public sealed class AIObjectiveSortStorage : AIObjective, IWatchedOrder
 
     protected override float GetPriority()
     {
+        LatchOrder();
         if (!IsAllowed)
         {
             HandleDisallowed();
             return Priority;
         }
-        // Only ever an order (T3).
-        if (!objectiveManager.IsOrder(this))
+        if (IsAutonomous)
         {
-            Priority = 0.0f;
+            // A move under way is finished whatever the settings say now, so nothing is left in the bot's hands.
+            // So is an item it took out of storage and still holds after an interruption.
+            if (deliver == null)
+            {
+                bool mayWork = SortOrder.Idle.MayWork(character);
+                if (!mayWork && !HoldsTaken) { planned = null; }
+                else if (planned == null && Timing.TotalTime >= nextScanTime) { Scan(storage: mayWork); }
+            }
+            Priority = IdleWork.Priority(PriorityModifier, deliver != null || planned != null);
             return Priority;
         }
         if (deliver == null && planned == null && Timing.TotalTime >= nextScanTime) { Scan(); }
@@ -76,15 +100,42 @@ public sealed class AIObjectiveSortStorage : AIObjective, IWatchedOrder
         return Priority;
     }
 
-    private void Scan()
+    /// <summary>Running as the job's idle entry, not as an order.</summary>
+    private bool IsAutonomous => idle;
+    /// <summary>
+    /// Built for the job's idle entry (the bot gave itself the order). Only ever turns into an order, never back: a
+    /// dismissed order is no longer among the bot's orders, but must not start acting as an idle entry. A player who
+    /// orders their own character also gives the order to themselves; that objective becomes an order the first time
+    /// it is among the bot's orders (<see cref="LatchOrder"/>).
+    /// </summary>
+    private bool idle;
+
+    private void LatchOrder()
     {
-        planned = MisplacedItems.FindNext(character, IsIgnored);
+        if (idle && objectiveManager.IsOrder(this)) { idle = false; }
+    }
+
+    /// <summary>The idle entry never takes over a dismissed order's items: the shared put-away stores them.</summary>
+    public bool CanAdopt => !IsAutonomous;
+
+    /// <summary>Holds an item this objective took out of storage and hasn't delivered.</summary>
+    private bool HoldsTaken => taken.Any(item => !item.Removed && character.HasItem(item));
+
+    /// <param name="storage">Idle only: also look at stored items (the idle mode allows new moves), not just what it took.</param>
+    private void Scan(bool storage = true)
+    {
+        taken.RemoveWhere(item => item.Removed || !character.HasItem(item));
+        // What it took and still holds first (also for the order, whose pockets-first rule may be switched off).
+        planned = MisplacedItems.FindInPockets(character, item => IsIgnored(item) || !taken.Contains(item)).FirstOrDefault()
+            ?? (!IsAutonomous ? MisplacedItems.FindNext(character, IsIgnored)
+                : storage ? MisplacedItems.FindNext(character, IsIgnored, pockets: false) : null);
         if (planned != null)
         {
             nextScanTime = Timing.TotalTime + ScanIntervalSeconds;
             return;
         }
-        if (!saidSorted)
+        // Idle bots stay silent.
+        if (!saidSorted && !IsAutonomous)
         {
             saidSorted = true;
             SortTrace.Log(character, "storage is sorted");
@@ -136,6 +187,7 @@ public sealed class AIObjectiveSortStorage : AIObjective, IWatchedOrder
 
         move = next;
         saidSorted = false;
+        if (next.Source != null) { taken.Add(item); }
         SortTrace.Log(character, $"moving {MisplacedItems.Describe(next, character)}");
         TryAddSubObjective(ref deliver,
             constructor: () => new AIObjectiveDeliver(character, objectiveManager, PriorityModifier, item, destination)
@@ -174,6 +226,7 @@ public sealed class AIObjectiveSortStorage : AIObjective, IWatchedOrder
             ContainerSlot? destination = deliver?.Destination;
             if (delivered && deliver is { HandedOff: false } && destination != null && destination.Contains(item))
             {
+                taken.Remove(item);
                 SortTrace.Log(character, $"moved {MisplacedItems.Describe(item)} into {MisplacedItems.Describe(destination.Item)}");
             }
             else
@@ -215,6 +268,9 @@ public sealed class AIObjectiveSortStorage : AIObjective, IWatchedOrder
         var items = new List<Item>();
         // What the bot carries at dismissal goes to the shared put-away (3.5).
         if (move?.Item is Item carried && !carried.Removed && character.HasItem(carried) && move.Source != null) { items.Add(carried); }
+        // And what it took before an interruption reset it.
+        items.AddRange(taken.Where(item => !item.Removed && character.HasItem(item) && !items.Contains(item)));
+        taken.Clear();
         ReleaseClaims();
         foreach (AIObjective step in SubObjectives.ToList())
         {
@@ -224,7 +280,7 @@ public sealed class AIObjectiveSortStorage : AIObjective, IWatchedOrder
         deliver = null;
         move = null;
         planned = null;
-        SortTrace.Log(character, $"order dismissed: {items.Count} item(s) to put away");
+        SortTrace.Log(character, $"{(idle ? "idle entry dropped" : "order dismissed")}: {items.Count} item(s) to put away");
         return items;
     }
 

@@ -1,4 +1,5 @@
 using Barotrauma;
+using CrewExpanded.Core;
 
 namespace CrewExpanded.Orders.Mine;
 
@@ -19,4 +20,10 @@ public static class MineOrder
         public static readonly Identifier Plants = "plants".ToIdentifier();
         public static readonly Identifier All = "all".ToIdentifier();
     }
+
+    /// <summary>
+    /// Idle mining of minerals and plants, off by default (and without the any-bot fallback). Lowest of all the idle
+    /// entries: leaving the sub is the riskiest thing a bot does on its own.
+    /// </summary>
+    public static readonly IdleWork Idle = new(() => ModSettings.Mine.Idle, Identifier, Options.All, 0.1f);
 }

@@ -78,6 +78,20 @@ public partial class Plugin : IBarotraumaPlugin
         AutonomousRestock.AddToJobs();
         AutonomousCleaning.AddToJobs();
         AutonomousLooting.AddToJobs();
+        foreach (IdleWork idle in IdleEntries) { idle.AddToJobs(); }
+    }
+
+    /// <summary>The idle entries of the orders that gained an idle mode with the settings (docs/SETTINGS.md).</summary>
+    private static readonly IdleWork[] IdleEntries = [DeconstructOrder.Idle, RecycleOrder.Idle, SortOrder.Idle, MineOrder.Idle];
+
+    /// <summary>
+    /// The bot gave itself this order from a job entry, but may never act on it (an outpost NPC, a pirate): the
+    /// objective is abandoned right away, so vanilla doesn't add it at all. Only when the team is already known: bots
+    /// spawned by console or tool get it after their autonomous objectives are built, and the idle checks see it then.
+    /// </summary>
+    private static bool NeverRunsIdle(Order order, Character character)
+    {
+        return order.OrderGiver == character && character.TeamID != CharacterTeamType.None && !character.IsOnPlayerTeam;
     }
 
     private static AIObjective? CreateRestockObjective(AIObjectiveManager objectiveManager, Order order, Character character, float priorityModifier)
@@ -103,8 +117,12 @@ public partial class Plugin : IBarotraumaPlugin
 
     private static AIObjective CreateMineObjective(AIObjectiveManager objectiveManager, Order order, Character character, float priorityModifier)
     {
-        if (!ModSettings.Mine.Enabled.Value) { return SwitchedOff(objectiveManager, character, priorityModifier, MineOrder.ObjectiveIdentifier); }
-        return new AIObjectiveMineNearby(character, objectiveManager, order.Option, priorityModifier);
+        // An order a player gave; the idle entry stays the real objective and checks the switch whenever it looks for work.
+        if (!ModSettings.Mine.Enabled.Value && order.OrderGiver != character)
+        {
+            return SwitchedOff(objectiveManager, character, priorityModifier, MineOrder.ObjectiveIdentifier);
+        }
+        return new AIObjectiveMineNearby(character, objectiveManager, order.Option, priorityModifier, idle: order.OrderGiver == character, neverRuns: NeverRunsIdle(order, character));
     }
 
     private static AIObjective CreateCleanObjective(AIObjectiveManager objectiveManager, Order order, Character character, float priorityModifier)
@@ -132,21 +150,29 @@ public partial class Plugin : IBarotraumaPlugin
 
     private static AIObjective? CreateDeconstructObjective(AIObjectiveManager objectiveManager, Order order, Character character, float priorityModifier)
     {
-        // Switched off: vanilla's Deconstruct Items, one item at a time.
-        if (!ModSettings.Deconstruct.Enabled.Value) { return null; }
-        return new AIObjectiveDeconstruct(character, objectiveManager, priorityModifier);
+        // Switched off: vanilla's Deconstruct Items, one item at a time. Only the idle entry the mod added to every job
+        // stays ours: vanilla would otherwise put its own objective there, which never works as an idle task and would
+        // keep the idle mode from coming back when the order is switched on again. The idle mode checks the switch itself.
+        if (!ModSettings.Deconstruct.Enabled.Value && !DeconstructOrder.Idle.IsIdleEntry(order, character)) { return null; }
+        return new AIObjectiveDeconstruct(character, objectiveManager, priorityModifier, idle: order.OrderGiver == character, neverRuns: NeverRunsIdle(order, character));
     }
 
     private static AIObjective CreateRecycleObjective(AIObjectiveManager objectiveManager, Order order, Character character, float priorityModifier)
     {
-        if (!ModSettings.Recycle.Enabled.Value) { return SwitchedOff(objectiveManager, character, priorityModifier, RecycleOrder.Identifier); }
-        return new AIObjectiveRecycle(character, objectiveManager, order.Option, priorityModifier);
+        if (!ModSettings.Recycle.Enabled.Value && order.OrderGiver != character)
+        {
+            return SwitchedOff(objectiveManager, character, priorityModifier, RecycleOrder.Identifier);
+        }
+        return new AIObjectiveRecycle(character, objectiveManager, order.Option, priorityModifier, idle: order.OrderGiver == character, neverRuns: NeverRunsIdle(order, character));
     }
 
     private static AIObjective CreateSortObjective(AIObjectiveManager objectiveManager, Order order, Character character, float priorityModifier)
     {
-        if (!ModSettings.Sort.Enabled.Value) { return SwitchedOff(objectiveManager, character, priorityModifier, SortOrder.ObjectiveIdentifier); }
-        return new AIObjectiveSortStorage(character, objectiveManager, priorityModifier);
+        if (!ModSettings.Sort.Enabled.Value && order.OrderGiver != character)
+        {
+            return SwitchedOff(objectiveManager, character, priorityModifier, SortOrder.ObjectiveIdentifier);
+        }
+        return new AIObjectiveSortStorage(character, objectiveManager, priorityModifier, idle: order.OrderGiver == character, neverRuns: NeverRunsIdle(order, character));
     }
 
     private static AIObjective? CreateCleanupObjective(AIObjectiveManager objectiveManager, Order order, Character character, float priorityModifier)
@@ -175,6 +201,7 @@ public partial class Plugin : IBarotraumaPlugin
         // autonomous objectives before this hook runs, so idle player bots rebuild theirs.
         // Both run: no short-circuit.
         bool added = AutonomousRestock.AddToJobs() | AutonomousCleaning.AddToJobs() | AutonomousLooting.AddToJobs();
+        foreach (IdleWork idle in IdleEntries) { added |= idle.AddToJobs(); }
         if (!added) { return; }
         foreach (Character character in Character.CharacterList)
         {
@@ -198,6 +225,7 @@ public partial class Plugin : IBarotraumaPlugin
         RefillRecipes.ClearCache();
         FabricatorAccess.SimulateMissing = false;
         AutonomousLooting.ClearCache();
+        foreach (IdleWork idle in IdleEntries) { idle.ClearCache(); }
     }
 
     /// <summary>State shared between bots that references characters and items.</summary>
@@ -224,6 +252,7 @@ public partial class Plugin : IBarotraumaPlugin
         RefillRecipes.ClearCache();
         FabricatorAccess.Clear();
         AutonomousLooting.ClearCache();
+        foreach (IdleWork idle in IdleEntries) { idle.ClearCache(); }
         DisposeProjectSpecific();
         SettingsRegistry.ReleaseGameReferences();
         Services.DebugConsole.NewMessage("[CrewExpanded] Plugin unloaded.", Color.Red);

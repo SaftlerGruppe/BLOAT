@@ -1,4 +1,5 @@
 using Barotrauma;
+using CrewExpanded.Core;
 
 namespace CrewExpanded.Orders.Recycle;
 
@@ -14,6 +15,9 @@ public static class RecycleOrder
     public static readonly Identifier AmmoOption = "ammo".ToIdentifier();
     public static readonly Identifier ToolFuelOption = "toolfuel".ToIdentifier();
     public static readonly Identifier AllOption = "all".ToIdentifier();
+
+    /// <summary>Idle recycling, off by default; everything the order's "All" option covers.</summary>
+    public static readonly IdleWork Idle = new(() => ModSettings.Recycle.Idle, Identifier, AllOption, 0.15f);
 
     /// <summary>What the order's option covers (RQ3, answered 2026-12-08).</summary>
     public static RecycleKind KindOf(Identifier option)

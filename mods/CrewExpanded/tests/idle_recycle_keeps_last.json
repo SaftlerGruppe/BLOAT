@@ -1,0 +1,47 @@
+{
+  "name": "CrewExpanded idle modes: Recycle's idle mode is off by default, refills when switched on, and never uses the last ethanol aboard",
+  "description": "docs/SETTINGS.md, recycleautonomousenabled. Every welding fuel tank and ethanol bottle aboard the Humpback is removed; one empty welding fuel tank and two ethanol go into the supplies cabinet. With the defaults the idle assistant leaves the tank empty. Switched on, it refills the tank without an order, which leaves one ethanol. A second empty tank then stays empty: idle bots never use the last of an ingredient, although the order's 'use the last ingredient' setting is on. Fails without the change: Recycle had no idle entry.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": { "mode": "sandbox", "submarine": "Humpback", "level_seed": "baroremote", "bots": 1, "jobs": ["assistant"], "difficulty": 0, "lock_sub": true },
+    "refs": {
+      "fabricator": { "kind": "item", "prefab": "fabricator" },
+      "supplies": { "kind": "item", "prefab": "suppliescabinet" }
+    }
+  },
+  "steps": [
+    { "call": "console_exec", "args": { "command": "enablecheats" } },
+    { "call": "console_exec", "args": { "command": "power" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_recycletrace on" } },
+    { "comment": "Round-start loot is random and can fill the 6-slot supply cabinet: empty it so the spawned items fit.", "call": "world_remove", "args": { "filter": { "kind": "item", "container": "$supplies" }, "match": "all", "max": 60 } },
+    { "call": "world_remove", "args": { "filter": { "kind": "item", "prefab": "weldingfueltank" }, "match": "all" } },
+    { "call": "world_remove", "args": { "filter": { "kind": "item", "prefab": "ethanol" }, "match": "all" } },
+    { "wait_until": { "all": [{ "exists": { "kind": "item", "prefab": "weldingfueltank" }, "max": 0 }, { "exists": { "kind": "item", "prefab": "ethanol" }, "max": 0 }] }, "timeout": 5 },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "weldingfueltank", "inventory": "$supplies", "condition": 0 }, "ref": "tank" },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "ethanol", "inventory": "$supplies" } },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "ethanol", "inventory": "$supplies" } },
+    { "comment": "Off by default: the tank stays empty.", "tick": 40 },
+    { "wait_until": { "property": "ConditionPercentage", "of": { "id": "$tank" }, "op": "lt", "value": 1 }, "timeout": 1 },
+    { "call": "mods_settings_set", "args": { "package": "CrewExpanded", "setting": "recycleautonomousenabled", "value": true } },
+    { "wait_until": { "log": "started weldingfueltank" }, "timeout": 300 },
+    {
+      "wait_until": { "all": [
+        { "exists": { "kind": "item", "prefab": "ethanol" }, "count": 1 },
+        { "property": "ConditionPercentage", "of": { "kind": "item", "prefab": "weldingfueltank" }, "op": "ge", "value": 99 },
+        { "property": "Container", "of": { "kind": "item", "prefab": "weldingfueltank" }, "op": "ne", "value": 0 },
+        { "property": "Container", "of": { "kind": "item", "prefab": "weldingfueltank" }, "op": "ne", "value": "$fabricator" },
+        { "property": "Container", "of": { "kind": "item", "prefab": "weldingfueltank" }, "op": "ne", "value": "$crew1" }
+      ] },
+      "timeout": 300
+    },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "weldingfueltank", "inventory": "$supplies", "condition": 0 }, "ref": "tank2" },
+    { "tick": 60 }
+  ],
+  "assert": [
+    { "property": "Order", "of": { "id": "$crew1" }, "op": "ne", "value": "bloat_crewexpanded_recycle" },
+    { "log": "started weldingfueltank", "min": 1, "max": 1 },
+    { "log": "keeping the last", "min": 1 },
+    { "property": "ConditionPercentage", "of": { "id": "$tank2" }, "op": "lt", "value": 1 },
+    { "exists": { "kind": "item", "prefab": "ethanol" }, "count": 1 }
+  ]
+}

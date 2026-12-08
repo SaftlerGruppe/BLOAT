@@ -1,4 +1,5 @@
 using Barotrauma;
+using CrewExpanded.Core;
 
 namespace CrewExpanded.Orders.Sort;
 
@@ -11,4 +12,7 @@ public static class SortOrder
 
     /// <summary>Identifier of the order's objective (vanilla renames an objective made from an order to the order's).</summary>
     public static readonly Identifier ObjectiveIdentifier = "bloat_crewexpanded_sortstorage".ToIdentifier();
+
+    /// <summary>Idle sorting, off by default. Lowest of the storage chores: sorting is tidying, never urgent.</summary>
+    public static readonly IdleWork Idle = new(() => ModSettings.Sort.Idle, Identifier, Identifier.Empty, 0.12f);
 }
