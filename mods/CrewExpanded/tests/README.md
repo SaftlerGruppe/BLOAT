@@ -70,6 +70,21 @@ tools/barotest.sh --mod CrewExpanded ../CrewExpanded/tests/*.json
 | `deconstruct_load_full_pockets.json` | Deconstruct X3: with every pocket full, the bot carries ores in its hands and keeps the ten items it held; everything is stored |
 | `deconstruct_load_dismissed.json` | Deconstruct X3: a bot dismissed while carrying a load of marked ores puts them all back into storage, none fed or left on the bot |
 | `deconstruct_round_end_reload.json` | Deconstruct X2: the round ends while a bot carries output, the plugin reloads, a new bot's order stores everything again |
+| `loot_vanilla_floor.json` | Loot Bodies L1: Cleanup Items, now our subclass, still puts loose floor items away |
+| `loot_vanilla_crate.json` | Loot Bodies L1: Cleanup Items targeted at a loose crate still unloads it |
+| `loot_pirate.json` | Loot Bodies L2: a dead hostile's gear goes to storage, the diving suit (with its tank) wear-carried to a suit locker; the ID card stays |
+| `loot_crewmate.json` | Loot Bodies L2/L8: a dead crewmate, an unconscious hostile and a husked crewmate keep their items; a dead hostile is looted |
+| `loot_illegitimate.json` | Loot Bodies L5: an item marked as outpost property stays on the body; the rest is looted |
+| `loot_docked_outpost.json` | Loot Bodies L5: no looting while docked at an outpost, even on order |
+| `loot_no_room.json` | Loot Bodies L2: with every suit locker full the suit stays on the body; it's looted once a locker has room |
+| `loot_hostile_in_hull.json` | Loot Bodies L2: a living hostile in the body's room: nothing is taken until it's gone |
+| `loot_floor_and_two_bots.json` | Loot Bodies L2: floor items and two bodies in one order, two bots: every item stored exactly once |
+| `loot_idle.json` | Loot Bodies L3: an idle assistant loots on its own only while `lootautonomousenabled` is on |
+| `loot_idle_prefers_job.json` | Loot Bodies L3: idle looting goes to the preferred job; the fallback lets another job loot, and stops it when off |
+| `loot_idle_yields_to_order.json` | Loot Bodies L3: an order interrupts idle looting mid-carry, nothing is dropped; dismissed, the bot loots the rest |
+| `loot_dismiss_mid_carry.json` | Loot Bodies L4: a bot dismissed while carrying loot puts it into storage |
+| `loot_despawn_mid_loot.json` | Loot Bodies L4: the body despawns (`despawnnow`) mid-loot: the bot gives up cleanly |
+| `loot_round_end_reload.json` | Loot Bodies L4: round end mid-loot, plugin reload, a new bot loots in the next round |
 
 ## Known failing
 

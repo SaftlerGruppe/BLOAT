@@ -1,0 +1,33 @@
+{
+  "name": "CrewExpanded Loot Bodies L5: no looting while docked at an outpost",
+  "description": "A mission round, whose level has an outpost at its end. Before docking the assistant may loot (control). teleportsub endoutpost then docks the sub to that outpost, and a dead hostile with a bandage is put in our crew quarters: the assistant may no longer loot, and even with the Cleanup Items order the bandage stays on the body for 60 s. Fails without the mod: the loot check never reports 'may loot True'.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": {"mode": "mission", "submarine": "Dugong", "level_seed": "baroremote", "jobs": ["assistant"], "lock_sub": true, "difficulty": 0},
+    "refs": {
+      "room": {"kind": "hull", "name": "crew"}
+    }
+  },
+  "steps": [
+    {"call": "console_exec", "args": {"command": "enablecheats"}},
+    {"call": "console_exec", "args": {"command": "power"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_loottrace on"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_lootables"}},
+    {"call": "console_exec", "args": {"command": "teleportsub endoutpost"}},
+    {"tick": 2},
+    {"call": "world_spawn", "args": {"kind": "character", "prefab": "human", "job": "assistant", "name": "Pirata", "team": "Team2", "add_to_crew": false, "hull": "$room"}, "ref": "pirate"},
+    {"tick": 1},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "antibleeding1", "inventory": "$pirate"}, "ref": "bandage"},
+    {"call": "console_exec", "args": {"command": "kill Pirata"}},
+    {"tick": 1},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_lootables"}},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "cleanupitems"}},
+    {"tick": 60}
+  ],
+  "assert": [
+    {"log": ": may loot True", "min": 1},
+    {"log": ": may loot False", "min": 1},
+    {"property": "Container", "of": {"id": "$bandage"}, "value": "$pirate"},
+    {"log": "looting antibleeding1", "count": 0}
+  ]
+}

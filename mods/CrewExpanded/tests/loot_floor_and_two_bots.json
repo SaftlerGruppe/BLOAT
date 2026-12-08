@@ -29,7 +29,7 @@
     {"tick": 1},
     {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "cleanupitems"}},
     {"call": "character_order", "args": {"character": "$crew2", "action": "order", "order": "cleanupitems"}},
-    {"wait_until": {"all": [{"log": "stored antibleeding1", "min": 1}, {"log": "stored revolver", "min": 1}, {"log": "stored alienblood", "min": 1}, {"log": "stored antibleeding2", "min": 1}, {"log": "stored smg", "min": 1}, {"log": "stored fiberplant", "min": 1}, {"property": "Container", "of": {"id": "$wrench"}, "op": "ne", "value": 0}, {"property": "Container", "of": {"id": "$driver"}, "op": "ne", "value": 0}]}, "timeout": 400},
+    {"wait_until": {"all": [{"log": "stored antibleeding1", "min": 1}, {"log": "stored revolver", "min": 1}, {"log": "stored alienblood", "min": 1}, {"log": "stored antibleeding2", "min": 1}, {"log": "stored smg", "min": 1}, {"log": "stored fiberplant", "min": 1}, {"property": "Container", "of": {"id": "$wrench"}, "op": "ne", "value": 0}, {"property": "Container", "of": {"id": "$driver"}, "op": "ne", "value": 0}, {"property": "Container", "of": {"id": "$wrench"}, "op": "ne", "value": "$crew1"}, {"property": "Container", "of": {"id": "$wrench"}, "op": "ne", "value": "$crew2"}, {"property": "Container", "of": {"id": "$driver"}, "op": "ne", "value": "$crew1"}, {"property": "Container", "of": {"id": "$driver"}, "op": "ne", "value": "$crew2"}]}, "timeout": 400},
     {"tick": 5}
   ],
   "assert": [

@@ -86,6 +86,10 @@ public sealed class LootWork
         {
             if (listed.Add(item)) { list.Add(item); }
         }
+        foreach (Item item in known)
+        {
+            if (IsHeld(item) && listed.Add(item)) { list.Add(item); }
+        }
         return list;
     }
 
@@ -93,7 +97,7 @@ public sealed class LootWork
     public bool IsLootItem(Item item, Dictionary<Item, AIObjective> objectives)
     {
         if (objectives.TryGetValue(item, out AIObjective? objective) && objective is AIObjectiveLootItem) { return true; }
-        if (adopted.Contains(item)) { return true; }
+        if (adopted.Contains(item) || (known.Contains(item) && IsHeld(item))) { return true; }
         return LootTargets.BodyOf(item) is Character body && body != character;
     }
 
@@ -107,10 +111,12 @@ public sealed class LootWork
         if (objectives.TryGetValue(item, out AIObjective? objective) && objective is AIObjectiveLootItem) { return !item.Removed; }
         if (adopted.Contains(item))
         {
-            if (!item.Removed && character.HasItem(item)) { return true; }
+            if (IsHeld(item)) { return true; }
             adopted.Remove(item);
             return false;
         }
+        // Loot the bot holds stays a target even if vanilla's loop dropped its objective (see Construct).
+        if (known.Contains(item) && IsHeld(item)) { return true; }
         if (LootTargets.BodyOf(item) is not Character body || body == character) { return null; }
         // Items on characters are never vanilla's business, so a refusal here changes nothing for other bots.
         if (!mayLoot(character)) { return false; }
@@ -136,21 +142,28 @@ public sealed class LootWork
         {
             if (carried && character.AIController is HumanAIController ai)
             {
-                // Adopted from a dismissed objective and nowhere left: vanilla's put-away is better than keeping it.
+                // Carried, and nowhere left to put it: vanilla's put-away is better than keeping it in hand.
+                LootTrace.Log(character, $"nowhere to store carried {item.Prefab.Identifier} ({item.ID})");
                 ai.StoreItem(item);
                 adopted.Remove(item);
+                known.Remove(item);
                 return null;
             }
             LootTrace.Log(character, $"no room for {item.Prefab.Identifier} ({item.ID})");
             skippedUntil[item] = Timing.TotalTime + RetrySeconds;
             return null;
         }
-        adopted.Remove(item);
+        // Not taken off `adopted`, and remembered in `known`: vanilla's loop drops a sub-objective without any event
+        // when its target misses one target update (AIObjectiveLoop's sync), and an item the bot holds is on no body,
+        // so only these sets keep it listed until it's stored.
         known.Add(item);
         return new AIObjectiveLootItem(character, objectiveManager, item, destination, priorityModifier);
     }
 
-    /// <summary>Call from the loop's <c>Update</c>: retries loot items on its ignore list after a while.</summary>
+    /// <summary>
+    /// Call from the loop's <c>Update</c>: retries loot items on its ignore list after a while, and forgets loot that's
+    /// been put somewhere (so an item the bot later takes out of a cabinet for its own use isn't "loot" again).
+    /// </summary>
     public void Update(HashSet<Item> ignoreList)
     {
         if (known.Count == 0) { return; }
@@ -163,28 +176,45 @@ public sealed class LootWork
                 ignoreList.Remove(item);
                 continue;
             }
-            if (!ignoreList.Contains(item)) { continue; }
-            if (!ignoredUntil.TryGetValue(item, out double until))
+            if (ignoreList.Contains(item))
             {
-                // Just abandoned: leave it alone for a while, then let the loop try again.
-                ignoredUntil[item] = Timing.TotalTime + RetrySeconds;
+                if (!ignoredUntil.TryGetValue(item, out double until))
+                {
+                    // Just abandoned: leave it alone for a while, then let the loop try again.
+                    ignoredUntil[item] = Timing.TotalTime + RetrySeconds;
+                }
+                else if (Timing.TotalTime >= until)
+                {
+                    ignoreList.Remove(item);
+                    ignoredUntil.Remove(item);
+                }
+                continue;
             }
-            else if (Timing.TotalTime >= until)
-            {
-                ignoreList.Remove(item);
-                ignoredUntil.Remove(item);
-                known.Remove(item);
-            }
+            // Neither on a body nor held: stored (or dropped, which vanilla's Cleanup Items handles).
+            if (!IsHeld(item) && LootTargets.BodyOf(item) == null) { known.Remove(item); }
         }
     }
 
     /// <summary>The loot the bot carries right now (for <see cref="IWatchedOrder.OnDismissed"/>).</summary>
     public IReadOnlyCollection<Item> Carried(Dictionary<Item, AIObjective> objectives)
     {
-        var carried = objectives.Values.OfType<AIObjectiveLootItem>().Where(loot => loot.IsCarrying).Select(loot => loot.Item).ToList();
-        carried.AddRange(adopted.Where(item => !item.Removed && character.HasItem(item)));
+        var carried = objectives.Values.OfType<AIObjectiveLootItem>().Where(loot => loot.IsCarrying).Select(loot => loot.Item)
+            .Concat(adopted.Where(IsHeld)).Concat(known.Where(IsHeld)).Distinct().ToList();
+        LootTrace.Log(character, $"dismissed, carrying {Describe(carried)}");
         return carried;
     }
 
-    public void Adopt(IReadOnlyCollection<Item> items) => adopted.UnionWith(items);
+    public void Adopt(IReadOnlyCollection<Item> items)
+    {
+        LootTrace.Log(character, $"took over {Describe(items)}");
+        adopted.UnionWith(items);
+    }
+
+    private bool IsHeld(Item item) => !item.Removed && character.HasItem(item);
+
+    private static string Describe(IEnumerable<Item> items)
+    {
+        string text = string.Join(", ", items.Select(static item => $"{item.Prefab.Identifier} ({item.ID})"));
+        return text.Length > 0 ? text : "nothing";
+    }
 }

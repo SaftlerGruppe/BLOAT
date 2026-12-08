@@ -84,13 +84,20 @@ public sealed class AIObjectiveLootItem : AIObjective
         }
         if (!character.HasItem(Item))
         {
+            // Reserved before anything is logged or claimed: two bots may have picked the same item in the same
+            // moment; the second quietly leaves it (and retries later, by when it's gone).
             if (!LootTargets.IsLootableItem(Item, character)
+                || !TargetReservations.TryReserve(Item, character)
                 || !TargetReservations.TryClaimSpace(destination.Item, character, Math.Max(destination.FreeSlotsFor(Item), 1)))
             {
                 Abandon = true;
                 return;
             }
             LootTrace.Log(character, $"looting {Item.Prefab.Identifier} ({Item.ID}) off {LootTargets.BodyOf(Item)?.Name} for {destination.Item.Prefab.Identifier} ({destination.Item.ID})");
+        }
+        else
+        {
+            LootTrace.Log(character, $"storing carried {Item.Prefab.Identifier} ({Item.ID}) in {destination.Item.Prefab.Identifier} ({destination.Item.ID})");
         }
         TryAddSubObjective(ref deliver,
             constructor: () => new AIObjectiveDeliver(character, objectiveManager, PriorityModifier, Item, destination)
@@ -126,6 +133,7 @@ public sealed class AIObjectiveLootItem : AIObjective
         base.OnAbandon();
         if (deliver?.Destination is ContainerSlot target) { TargetReservations.ReleaseSpace(target.Item, character); }
         TargetReservations.ReleaseSpace(destination.Item, character);
+        TargetReservations.Release(Item, character);
     }
 
     public override void Reset()

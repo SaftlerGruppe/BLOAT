@@ -204,7 +204,7 @@ vanilla's objective. That is what makes the takeover safe for characters this fe
 
 **Lootable body** (L2, L3, L6): `IsDead`, not removed; `!HumanAIController.IsFriendly(bot, body)`; in our sub
 (`CurrentHull != null`, same rules as `IsItemInsideValidSubmarine` and not an outpost); not a crewmate (same team as the
-bot is always friendly, so never). A husked crewmate is an open question (LQ3).
+bot is always friendly, so never); not a husked crewmate (LQ3, recognised by name and job among the crew's infos).
 
 **Lootable item** on such a body (L4, L5): every item directly in an inventory slot except `Card`, `HealthInterface` and
 the prosthetic slots; not `DontCleanUp`; not `Illegitimate` (player-team bot); `item.IsInteractable(bot)`; not claimed by
@@ -215,9 +215,13 @@ trip.
 
 1. **Destination first:** `Destinations.FindStorage(item, bot)`, claimed. None: the item stays on the body, skipped for
    60 s (the order says nothing: Cleanup Items doesn't speak about single items either).
-2. **Fetch from the body:** `AIObjectiveDeliver` in **FromBody** mode: walk to the body (`AIObjectiveGoTo` to the
-   character), then `HumanAIController.TakeItem` (equip if it fits the hands, never wear). FromBody accepts a root owner
-   that is a character only if `LootTargets.IsLootableItem` still holds; the normal mode still refuses characters, so no
+2. **Fetch from the body:** `AIObjectiveDeliver` with `MayTakeFromBody`: walk to the body's spot, then
+   `HumanAIController.TakeItem` (hands, else any free slot; suits and bags, which fit neither, are worn to carry them if
+   the bot's slot is free: `MayWearToCarry`, LQ4). The walk goes to an `OrderTarget` at the body's position, not to the
+   character, and "in reach" is the bot's own check (200 units from the body or its main limb, same room or in sight):
+   vanilla's `CanInteractWith(Character)` refuses disabled characters, and a server disables every body no player is
+   near (`Character.UpdateAll`), so a walk "to the character" never ends. `MayTakeFromBody` accepts a root owner that
+   is a character only if `LootTargets.IsLootableItem` still holds; without it Deliver still refuses characters, so no
    other order can take from anyone (T8).
 3. **Deliver:** as for every other order; a lost destination is re-planned (`FindNewDestination` → `FindStorage`).
 4. Two bots never take the same item (claims), but may work on the same body.
