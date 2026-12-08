@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Mine Nearby, Minerals: a cluster of crystals on rock. -->
+  <polygon points="54,96 54,48 64,30 74,48 74,96" fill="url(#glyph)"/>
+  <polygon points="36,96 34,66 40,54 50,62 52,96" transform="rotate(-12 44 96)" fill="url(#glyph)"/>
+  <polygon points="76,96 78,62 86,52 94,62 92,96" transform="rotate(14 84 96)" fill="url(#glyph)"/>
+  <path d="M64 30 L64 96 M40 54 L44 96 M86 52 L84 96" stroke="#000" stroke-width="1.8" opacity="0.5"/>
+  <path d="M34 100 Q38 90 50 92 Q64 87 78 92 Q90 90 94 100 Z" fill="url(#detail)"/>
+</svg>

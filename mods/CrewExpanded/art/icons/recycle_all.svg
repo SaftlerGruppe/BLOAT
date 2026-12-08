@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Recycle, All: a shell and a fuel tank inside the refill cycle. -->
+  <path d="M82.8,33.5 A37.5,37.5 0 0 1 76.8,101.2 L78.4,105.5 L66.9,99.9 L72.9,90.4 L74.4,94.7 A30.5,30.5 0 0 0 79.2,39.6 Z" fill="url(#detail)"/>
+  <path d="M45.3,98.5 A37.5,37.5 0 0 1 51.2,30.8 L49.6,26.5 L61.1,32.1 L55.1,41.6 L53.6,37.3 A30.5,30.5 0 0 0 48.8,92.4 Z" fill="url(#detail)"/>
+  <path d="M48 88 L48 62 Q48 50 54 45 Q60 50 60 62 L60 88 Z" fill="url(#glyph)"/>
+  <rect x="68" y="56" width="16" height="32" rx="6" fill="url(#glyph)"/>
+  <rect x="72" y="49" width="8" height="8" fill="url(#glyph)"/>
+</svg>

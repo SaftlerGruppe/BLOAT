@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Cleanup Items, Loose items: things on the floor, picked up. -->
+  <rect x="34" y="76" width="24" height="18" rx="2" transform="rotate(-14 46 85)" fill="url(#glyph)"/>
+  <rect x="66" y="70" width="12" height="24" rx="4" transform="rotate(22 72 82)" fill="url(#glyph)"/>
+  <circle cx="90" cy="88" r="6" fill="url(#glyph)"/>
+  <rect x="28" y="96" width="72" height="5" rx="1" fill="url(#detail)"/>
+  <path d="M64 60 L64 38" stroke="url(#detail)" stroke-width="6" stroke-linecap="round"/>
+  <polygon points="52,42 76,42 64,28" fill="url(#detail)"/>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Loot Bodies: a loot sack marked with a skull. -->
+  <path d="M50 40 L78 40 L72 50 Q100 62 98 86 Q96 102 64 102 Q32 102 30 86 Q28 62 56 50 Z" fill="url(#glyph)"/>
+  <path d="M54 50 L74 50" stroke="#000" stroke-width="3" opacity="0.7"/>
+  <path d="M52 34 Q64 26 76 34" stroke="url(#detail)" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M64 64 Q76 64 76 76 Q76 82 71 84 L71 90 L57 90 L57 84 Q52 82 52 76 Q52 64 64 64 Z" fill="#000" opacity="0.8"/>
+  <circle cx="59" cy="76" r="3.4" fill="url(#glyph)"/><circle cx="69" cy="76" r="3.4" fill="url(#glyph)"/>
+  <path d="M62 86 L62 90 M66 86 L66 90" stroke="url(#glyph)" stroke-width="1.6"/>
+</svg>

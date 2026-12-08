@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Mine Nearby: a pickaxe over a crystal cluster. -->
+  <line x1="34" y1="94" x2="74" y2="46" stroke="url(#detail)" stroke-width="8" stroke-linecap="round"/>
+  <path d="M48 32 Q86 20 98 62 L92 64 Q80 40 50 40 Z" fill="url(#detail)"/>
+  <polygon points="70,98 70,70 81,52 92,70 92,98" fill="url(#glyph)"/>
+  <polygon points="92,98 93,76 99,68 104,78 101,98" fill="url(#glyph)"/>
+  <path d="M81 52 L81 98" stroke="#000" stroke-width="2" opacity="0.55"/>
+</svg>

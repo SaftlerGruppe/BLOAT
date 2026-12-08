@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Sort Storage: an item moved from a crate into the cabinet it belongs in. -->
+  <rect x="28" y="70" width="32" height="30" rx="2" fill="url(#detail)"/>
+  <path d="M31 73 L57 97 M57 73 L31 97" stroke="#000" stroke-width="3" opacity="0.6"/>
+  <rect x="68" y="56" width="32" height="44" rx="2" fill="url(#glyph)"/>
+  <path d="M68 70.5 L100 70.5 M68 85 L100 85" stroke="#000" stroke-width="2.4" opacity="0.7"/>
+  <rect x="80" y="62" width="8" height="3" fill="#000" opacity="0.7"/>
+  <rect x="80" y="76" width="8" height="3" fill="#000" opacity="0.7"/>
+  <rect x="80" y="90" width="8" height="3" fill="#000" opacity="0.7"/>
+  <path d="M42 64 Q46 30 78 36" stroke="url(#glyph)" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <polygon points="75,28 90,40 73,45" fill="url(#glyph)"/>
+</svg>

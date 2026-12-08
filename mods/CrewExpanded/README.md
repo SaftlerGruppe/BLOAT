@@ -170,6 +170,7 @@ Automated scenarios for [BaroRemote](../BaroRemote/README.md) are in [tests/](te
 
 - **`SharedProject/SharedSource/Core/`**: reusable parts: order takeover (`IOrderObjectiveFactory`), settings, the delivery step machine (`AIObjectiveDeliver`), destination search and storage ranking, reservations, autonomous objectives, the dismissal watcher with its put-away (`OrderWatcher`, `AIObjectivePutAway`) and cleanup on round end and unload, and the fabrication core (`Core/Fabrication/`: starting a fabricator, recipes, ingredients, one fabrication job), shared by Recycle and a later Fabricate order.
 - **`SharedProject/SharedSource/Orders/`**: the order modules built on the core: Restock (Load Items), Mine Nearby, Clean Stains, Deconstruct, Recycle and Sort Storage.
+- **`art/`**: the order icons as SVG sources (`art/icons/`) and `render_icons.py`, which renders them onto the game's disc style into `Content/UI/OrderIcons.png` (needs only Python and the system's librsvg and cairo). Edit an SVG, run `python3 art/render_icons.py`, commit both.
 
 ## Planned Orders
 

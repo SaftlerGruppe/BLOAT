@@ -3,6 +3,10 @@
   CrewExpanded takes over vanilla's "Load Items" order (plan, decision D3).
   The plugin's objective factory (Core/OrderObjectiveFactory.cs) answers this order before vanilla does, so the vanilla
   button runs the mod's Restock Equipment behaviour. This override only adds the "all" option.
+
+  Icons of the mod's own orders and options: Content/UI/OrderIcons.png, 128x128 cells. Drawn as SVGs in art/icons and
+  rendered by art/render_icons.py, which prints each icon's sourcerect. Vanilla's orders and options keep vanilla's
+  icons; every order and option the mod adds has its own.
 -->
 <Orders>
   <Override>
@@ -10,7 +14,7 @@
       Same as vanilla's loaditems (Content/Orders.xml, game version 1.15.34.1) plus the "all" option.
       - "all" is last, so the first three option indices stay the same as in vanilla (orders are networked by index).
       - targetitems is per option, separated by ";" in option order; "all" lists every container tag.
-      - Option sprites are matched to options by position; "all" uses the main Load Items sprite.
+      - Option sprites are matched to options by position; "all" has the mod's own icon (Content/UI/OrderIcons.png).
       - Option names come from the text OrderOptions.loaditems, which Content/Texts overrides for every language.
       - ignoreatoutpost is false (vanilla: true): ordered bots standing in a friendly outpost walk over to the docked sub
         and restock it, but never use anything from the station (plan Q10). Idle restocking still skips outposts.
@@ -27,7 +31,7 @@
         <Sprite name="Command_LoadItems_BatteryCells" texture="Content/UI/CommandUIBackground.png" sheetindex="6,7" sheetelementsize="128,128" />
         <Sprite name="Command_LoadItems_OxygenTanks" texture="Content/UI/CommandUIBackground.png" sheetindex="7,7" sheetelementsize="128,128" />
         <Sprite name="Command_LoadItems_TurretAmmo" texture="Content/UI/CommandUIBackground.png" sheetindex="5,7" sheetelementsize="128,128" />
-        <Sprite name="Command_LoadItems" texture="Content/UI/CommandUIBackground.png" sheetindex="4,7" sheetelementsize="128,128" />
+        <Sprite name="bloat_crewexpanded_icon_restock_all" texture="%ModDir%/Content/UI/OrderIcons.png" sourcerect="384,256,128,128" />
       </OptionSprites>
     </Order>
 
@@ -50,10 +54,9 @@
            ignoreatoutpost="true">
       <Sprite name="Command_PumpWater" texture="Content/UI/CommandUIAtlas.png" sourcerect="896,512,128,128"/>
       <OptionSprites>
-        <Sprite name="Command_PumpWater" texture="Content/UI/CommandUIAtlas.png" sourcerect="896,512,128,128"/>
-        <Sprite name="Command_CleanStains" texture="Content/Items/InventoryIconAtlas2.png" sourcerect="128,256,64,64" origin="0.5,0.5" />
-        <!-- A crate: vanilla's metal crate icon (left in the atlas, unused by the item itself). -->
-        <Sprite name="Command_SortStorage" texture="Content/Items/InventoryIconAtlas.png" sourcerect="448,128,64,64" origin="0.5,0.5" />
+        <Sprite name="bloat_crewexpanded_icon_cleanup_loose" texture="%ModDir%/Content/UI/OrderIcons.png" sourcerect="0,384,128,128" />
+        <Sprite name="bloat_crewexpanded_icon_clean_stains" texture="%ModDir%/Content/UI/OrderIcons.png" sourcerect="384,0,128,128" />
+        <Sprite name="bloat_crewexpanded_icon_sort_storage" texture="%ModDir%/Content/UI/OrderIcons.png" sourcerect="0,128,128,128" />
       </OptionSprites>
     </Order>
 
@@ -76,16 +79,18 @@
     - Not ignored at outposts: outpost levels have no resources, so the order simply finds nothing there.
     - Under Movement, next to Prepare for expedition: the bots leave the sub.
   -->
+  <!-- Own colour (a pinker violet than the Movement category, to stand apart from vanilla's Follow and Wait). The game tints the icon with it, as it does for vanilla's report orders. -->
   <Order identifier="bloat_crewexpanded_minenearby"
+         color="214,120,226,250"
          category="movement"
          options="minerals,plants,all"
          appropriatejobs="mechanic,assistant"
          assignmentpriority="80">
-    <Sprite name="Command_DeconstructItems" texture="Content/UI/CommandUIAtlas.png" sourcerect="640,258,128,128" />
+    <Sprite name="bloat_crewexpanded_icon_mine_nearby" texture="%ModDir%/Content/UI/OrderIcons.png" sourcerect="0,0,128,128" />
     <OptionSprites>
-      <Sprite name="Command_RepairMechanical" texture="Content/UI/CommandUIAtlas.png" sourcerect="384,128,128,128" />
-      <Sprite name="Command_Garden" texture="Content/UI/CampaignUIAtlas2.png" sourcerect="1024,640,128,128" />
-      <Sprite name="Command_DeconstructItems" texture="Content/UI/CommandUIAtlas.png" sourcerect="640,258,128,128" />
+      <Sprite name="bloat_crewexpanded_icon_mine_minerals" texture="%ModDir%/Content/UI/OrderIcons.png" sourcerect="128,0,128,128" />
+      <Sprite name="bloat_crewexpanded_icon_mine_plants" texture="%ModDir%/Content/UI/OrderIcons.png" sourcerect="256,0,128,128" />
+      <Sprite name="bloat_crewexpanded_icon_mine_all" texture="%ModDir%/Content/UI/OrderIcons.png" sourcerect="128,256,128,128" />
     </OptionSprites>
   </Order>
 
@@ -105,7 +110,7 @@
          appropriatejobs="assistant"
          assignmentpriority="70"
          ignoreatoutpost="true">
-    <Sprite name="Command_CleanStains" texture="Content/Items/InventoryIconAtlas2.png" sourcerect="128,256,64,64" origin="0.5,0.5" />
+    <Sprite name="bloat_crewexpanded_icon_clean_stains" texture="%ModDir%/Content/UI/OrderIcons.png" sourcerect="384,0,128,128" />
   </Order>
 
   <!--
@@ -120,7 +125,7 @@
          category="maintenance"
          hidden="true"
          ignoreatoutpost="true">
-    <Sprite name="Command_PumpWater" texture="Content/UI/CommandUIAtlas.png" sourcerect="896,512,128,128" />
+    <Sprite name="bloat_crewexpanded_icon_loot_bodies" texture="%ModDir%/Content/UI/OrderIcons.png" sourcerect="0,256,128,128" />
   </Order>
 
   <!--
@@ -134,17 +139,19 @@
     - ignoreatoutpost: it only ever uses the players' own sub and its fabricators.
     - Under Operate, next to Deconstruct: it runs the fabricator.
   -->
+  <!-- Own colour (teal instead of the Operate category's green, to stand apart from Deconstruct). The game tints the icon with it, as it does for vanilla's report orders. -->
   <Order identifier="bloat_crewexpanded_recycle"
+         color="96,214,226,250"
          category="operate"
          options="ammo,toolfuel,all"
          appropriatejobs="mechanic,assistant"
          assignmentpriority="60"
          ignoreatoutpost="true">
-    <Sprite name="Command_LoadItems" texture="Content/UI/CommandUIBackground.png" sheetindex="4,7" sheetelementsize="128,128" />
+    <Sprite name="bloat_crewexpanded_icon_recycle" texture="%ModDir%/Content/UI/OrderIcons.png" sourcerect="128,128,128,128" />
     <OptionSprites>
-      <Sprite name="Command_LoadItems_TurretAmmo" texture="Content/UI/CommandUIBackground.png" sheetindex="5,7" sheetelementsize="128,128" />
-      <Sprite name="Command_RepairMechanical" texture="Content/UI/CommandUIAtlas.png" sourcerect="384,128,128,128" />
-      <Sprite name="Command_LoadItems" texture="Content/UI/CommandUIBackground.png" sheetindex="4,7" sheetelementsize="128,128" />
+      <Sprite name="bloat_crewexpanded_icon_recycle_ammo" texture="%ModDir%/Content/UI/OrderIcons.png" sourcerect="256,128,128,128" />
+      <Sprite name="bloat_crewexpanded_icon_recycle_toolfuel" texture="%ModDir%/Content/UI/OrderIcons.png" sourcerect="384,128,128,128" />
+      <Sprite name="bloat_crewexpanded_icon_recycle_all" texture="%ModDir%/Content/UI/OrderIcons.png" sourcerect="256,256,128,128" />
     </OptionSprites>
   </Order>
 
@@ -165,6 +172,6 @@
          appropriatejobs="assistant"
          assignmentpriority="60"
          ignoreatoutpost="true">
-    <Sprite name="Command_SortStorage" texture="Content/Items/InventoryIconAtlas.png" sourcerect="448,128,64,64" origin="0.5,0.5" />
+    <Sprite name="bloat_crewexpanded_icon_sort_storage" texture="%ModDir%/Content/UI/OrderIcons.png" sourcerect="0,128,128,128" />
   </Order>
 </Orders>
