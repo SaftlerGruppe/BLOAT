@@ -1,0 +1,166 @@
+{
+  "name": "CrewExpanded Sort Storage: dismissed while carrying, the bot puts the item away",
+  "description": "docs/SORT_STORAGE.md 3.5. On the Humpback a bandage is spawned into the engineering cabinet and the assistant gets Sort Storage. As soon as the bot holds the bandage the order is dismissed: the order watcher must hand the bandage to the shared put-away, which stores it in the medical cabinet (Destinations.FindStorage's best container), not leave it in the bot's hands or on the floor. Fails without the mod (no order, the bot never picks the bandage up).",
+  "setup": {
+    "mods": [
+      "CrewExpanded"
+    ],
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Humpback",
+      "level_seed": "baroremote",
+      "bots": 1,
+      "jobs": [
+        "assistant"
+      ],
+      "difficulty": 0
+    },
+    "refs": {
+      "medcab": {
+        "kind": "item",
+        "prefab": "medcabinet"
+      },
+      "engcab": {
+        "kind": "item",
+        "prefab": "mediumsteelcabinet",
+        "tag": "engcab"
+      },
+      "reactorcab": {
+        "kind": "item",
+        "prefab": "mediumsteelcabinet",
+        "tag": "reactorcab"
+      },
+      "storagecab": {
+        "kind": "item",
+        "prefab": "mediumsteelcabinet",
+        "tag": "storagecab"
+      },
+      "mineralcab": {
+        "kind": "item",
+        "prefab": "steelcabinet",
+        "tag": "mineralcab"
+      },
+      "armory": {
+        "kind": "item",
+        "prefab": "steelcabinet",
+        "tag": "secarmcab"
+      },
+      "supplies": {
+        "kind": "item",
+        "prefab": "suppliescabinet"
+      },
+      "rack": {
+        "kind": "item",
+        "prefab": "crateshelf"
+      }
+    }
+  },
+  "steps": [
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "enablecheats"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_crewexpanded_sorttrace on"
+      }
+    },
+    {
+      "call": "world_remove",
+      "args": {
+        "filter": {
+          "kind": "item",
+          "prefab": "antibleeding1"
+        },
+        "match": "all",
+        "max": 200
+      }
+    },
+    {
+      "call": "world_remove",
+      "args": {
+        "filter": {
+          "kind": "item",
+          "prefab": "antidama1"
+        },
+        "match": "all",
+        "max": 200
+      }
+    },
+    {
+      "call": "world_remove",
+      "args": {
+        "filter": {
+          "kind": "item",
+          "prefab": "weldingtool"
+        },
+        "match": "all",
+        "max": 200
+      }
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "antibleeding1",
+        "inventory": "$engcab"
+      },
+      "ref": "bandage"
+    },
+    {
+      "tick": 1
+    },
+    {
+      "call": "character_order",
+      "args": {
+        "character": "$crew1",
+        "action": "order",
+        "order": "bloat_crewexpanded_sortstorage"
+      }
+    },
+    {
+      "wait_until": {
+        "property": "Container",
+        "of": {
+          "id": "$bandage"
+        },
+        "value": "$crew1"
+      },
+      "timeout": 200
+    },
+    {
+      "call": "character_order",
+      "args": {
+        "character": "$crew1",
+        "action": "dismiss"
+      }
+    },
+    {
+      "wait_until": {
+        "property": "Container",
+        "of": {
+          "id": "$bandage"
+        },
+        "value": "$medcab"
+      },
+      "timeout": 200
+    }
+  ],
+  "assert": [
+    {
+      "property": "Container",
+      "of": {
+        "id": "$bandage"
+      },
+      "value": "$medcab"
+    },
+    {
+      "log": "(${crew1}): order dismissed: 1 item(s) to put away",
+      "min": 1,
+      "max": 1
+    }
+  ]
+}

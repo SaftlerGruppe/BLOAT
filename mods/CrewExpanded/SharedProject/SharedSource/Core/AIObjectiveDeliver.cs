@@ -56,6 +56,12 @@ public sealed class AIObjectiveDeliver : AIObjective
     /// </summary>
     public Func<Item, IReadOnlyCollection<Item>, ContainerSlot?>? FindNewDestination { get; init; }
 
+    /// <summary>
+    /// Never hand the item to vanilla's put-away, which may pick any container or drop it: with no destination left the
+    /// bot keeps it in its pockets (Sort Storage's strict upgrades, docs/SORT_STORAGE.md 3.4).
+    /// </summary>
+    public bool KeepIfUndelivered { get; init; }
+
     /// <summary>Whether walking may fetch diving gear for flooded rooms (vanilla Load Items allows it under an order).</summary>
     public bool AllowFindDivingGear { get; init; }
 
@@ -247,9 +253,17 @@ public sealed class AIObjectiveDeliver : AIObjective
     /// <summary>Last resort: vanilla's put-away. Better than leaving the item in the bot's hands.</summary>
     private void HandOff(HumanAIController ai, Item item)
     {
-        ai.StoreItem(item);
+        if (KeepIfUndelivered) { KeepInPockets(item); }
+        else { ai.StoreItem(item); }
         HandedOff = true;
         Complete();
+    }
+
+    /// <summary>Moves the item from the bot's hands into a free pocket if there is one; never drops it.</summary>
+    private void KeepInPockets(Item item)
+    {
+        if (!character.HeldItems.Contains(item)) { return; }
+        character.Inventory.TryPutItem(item, character, [InvSlotType.Any]);
     }
 
     private void WalkTo(ISpatialEntity target, Action onFail)
@@ -297,7 +311,8 @@ public sealed class AIObjectiveDeliver : AIObjective
         // Don't leave the item in the bot's hands.
         if (Item != null && !Item.Removed && character.HasItem(Item) && character.AIController is HumanAIController ai)
         {
-            ai.StoreItem(Item);
+            if (KeepIfUndelivered) { KeepInPockets(Item); }
+            else { ai.StoreItem(Item); }
         }
         ReleaseClaims();
     }

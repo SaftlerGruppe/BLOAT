@@ -12,6 +12,17 @@ tools/barotest.sh --mod CrewExpanded ../CrewExpanded/tests/*.json
 | Scenario | Checks |
 | --- | --- |
 | `core_storage_ranking.json` | `Destinations.FindStorage` / `StorageRank`: cabinets before crates, player restrictions rank 4, crates only as a last resort and never for items that prefer other storage |
+| `core_storage_primary_no_crewcab.json` | `Destinations.FindStorage`: an item's primary container before its secondary one; never a personal locker (`crewcab`), for every order |
+| `sort_moves_to_primary.json` | Sort Storage T1: a welding fuel tank leaves the medical cabinet for the engineering cabinet, a bandage goes the other way |
+| `sort_primary_full.json` | Sort Storage T1, T8: primary container full: a screwdriver goes to its secondary container, a welding fuel tank already in its secondary one stays, a bike horn with no container for it stays in the bot's pocket |
+| `sort_second_run_moves_nothing.json` | Sort Storage T1: once sorted, a second bot with the order moves nothing |
+| `sort_skips_lockers_and_floor.json` | Sort Storage T1, T4, T5: a personal locker's contents and an item on the floor are left alone |
+| `sort_pockets_first.json` | Sort Storage T8: the bot puts away a spare bandage and titanite it carries; its job item, held rifle, ID card and headset stay; another bot's pockets are untouched |
+| `sort_respects_restrictions.json` | Sort Storage T1, rule 4: a container a player restricted keeps what fits, and gets more of it |
+| `sort_racked_crates.json` | Sort Storage T2: a crate in the crate rack is unpacked into the cabinets and stays; a loose crate is left to Cleanup Items |
+| `sort_keeps_other_orders_work.json` | Sort Storage T2, T7: the iron Deconstruct stored is not moved again |
+| `sort_two_bots.json` | Sort Storage T2: two bots, every item moved exactly once, no destination taken on arrival |
+| `sort_dismiss_mid_carry.json` | Sort Storage 3.5: dismissed while carrying, the bot stores the item through the shared put-away |
 | `core_mine_dismiss_puts_haul_away.json` | `OrderWatcher` + `AIObjectivePutAway`: a dismissed Mine Nearby bot stores its haul |
 | `core_mine_reorder_takes_over_haul.json` | `OrderWatcher` adoption: a new Mine Nearby order takes over the dismissed order's haul |
 | `core_mine_dismiss_returns_cutter.json` | `OrderWatcher` + `AIObjectivePutAway`: the plasma cutter the order fetched goes back |
