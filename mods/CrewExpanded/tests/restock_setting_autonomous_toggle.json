@@ -1,12 +1,13 @@
 {
   "name": "CrewExpanded: turning AutonomousEnabled off stops idle restocking within seconds, turning it on restores it",
-  "description": "Plan M3. Needs BaroRemote 0.2.0 (mods_settings_set, round jobs). Same setup as restock_idle_refills_oxygen_tank: one free slot in a shelf, an empty tank in a cabinet, one idle assistant, no order. Once the assistant restocks on its own, the setting is switched off: the objective must go within 10 s, and the tank must not reach the shelf in the next 20 s. Switched on again, the assistant must finish the job. No restart in between.",
+  "description": "Plan M3. Needs BaroRemote 0.2.0 (mods_settings_set, round jobs). Same setup as restock_idle_refills_oxygen_tank: one free slot in a shelf, an empty tank in a cabinet, one idle assistant, no order. Once the assistant restocks on its own, the setting is switched off: the objective must go within 10 s, and the tank must not reach a refiller in the next 20 s. Switched on again, the assistant must finish the job (the shelf or the oxygen generator, both refillers with room). No restart in between.",
   "setup": {
     "mods": ["CrewExpanded"],
     "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 1, "jobs": ["assistant"], "difficulty": 0 },
     "refs": {
       "cabinet": { "kind": "item", "prefab": "mediumsteelcabinet" },
-      "shelf": { "kind": "item", "prefab": "oxygentankshelf2" }
+      "shelf": { "kind": "item", "prefab": "oxygentankshelf2" },
+      "generator": { "kind": "item", "prefab": "oxygenerator" }
     }
   },
   "steps": [
@@ -17,9 +18,9 @@
     { "call": "mods_settings_set", "args": { "package": "CrewExpanded", "setting": "autonomousenabled", "value": false } },
     { "wait_until": { "not": { "property": "Objective", "of": { "id": "$crew1" }, "op": "contains", "value": "loaditems" } }, "timeout": 10 },
     { "tick": 20 },
-    { "wait_until": { "not": { "property": "Container", "of": { "id": "$tank" }, "value": "$shelf" } }, "timeout": 1 },
+    { "comment": "Not delivered to either refiller while switched off.", "wait_until": { "not": { "any": [{ "property": "Container", "of": { "id": "$tank" }, "value": "$shelf" }, { "property": "Container", "of": { "id": "$tank" }, "value": "$generator" }] } }, "timeout": 1 },
     { "call": "mods_settings_set", "args": { "package": "CrewExpanded", "setting": "autonomousenabled", "value": true } },
-    { "wait_until": { "property": "Container", "of": { "id": "$tank" }, "value": "$shelf" }, "timeout": 300 }
+    { "comment": "The oxygen generator is a refiller with room too: either will do.", "wait_until": { "any": [{ "property": "Container", "of": { "id": "$tank" }, "value": "$shelf" }, { "property": "Container", "of": { "id": "$tank" }, "value": "$generator" }] }, "timeout": 300 }
   ],
   "assert": [
     { "property": "Order", "of": { "id": "$crew1" }, "op": "ne", "value": "loaditems" }

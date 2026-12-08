@@ -15,7 +15,7 @@ tools/barotest.sh --mod CrewExpanded ../CrewExpanded/tests/*.json
 | `core_mine_dismiss_puts_haul_away.json` | `OrderWatcher` + `AIObjectivePutAway`: a dismissed Mine Nearby bot stores its haul |
 | `core_mine_reorder_takes_over_haul.json` | `OrderWatcher` adoption: a new Mine Nearby order takes over the dismissed order's haul |
 | `core_mine_dismiss_returns_cutter.json` | `OrderWatcher` + `AIObjectivePutAway`: the plasma cutter the order fetched goes back |
-| `loaditems_refills_oxygen_tank.json` | Load Items order: an empty tank goes from a cabinet into the refiller with room |
+| `loaditems_refills_oxygen_tank.json` | Load Items order: an empty tank goes from a cabinet into a refiller with room (the shelf with a free slot, or the oxygen generator once powered) |
 | `core_mine_option_change.json` | `OrderWatcher` adoption when the order is given again with another option |
 | `core_round_end_cleanup.json` | Round end while a bot mines and carries a haul: no errors from the cleanup |
 | `core_round_end_removed_bot.json` | Round end after a tracked bot was removed mid-round: `ObjectiveTracker` resets it without a network event for the removed character |
@@ -28,6 +28,7 @@ tools/barotest.sh --mod CrewExpanded ../CrewExpanded/tests/*.json
 | `clean_order_without_tools.json` | Clean Stains C2: no sprayer, then no ethanol: the ordered bot says so and waits |
 | `clean_dismiss_returns_sprayer.json` | Clean Stains C2: a dismissed bot puts the fetched sprayer back (`OrderWatcher`) |
 | `clean_idle_cleans_and_returns_sprayer.json` | Clean Stains C3: an idle assistant cleans silently and puts the sprayer back |
+| `clean_overspray_counts_neighbour.json` | Clean Stains trace: a stain the spray wipes out next to the target gets its own "cleaned" line, so tests can count one line per stain |
 | `clean_idle_prefers_job.json` | Clean Stains C3: idle cleaning goes to the preferred job while one is aboard |
 | `clean_two_bots_share_stains.json` | Clean Stains C3, rule 2: two bots split the stains, each cleaned exactly once |
 | `clean_idle_yields_to_order.json` | Clean Stains C3: an order interrupts idle cleaning; afterwards the rebuilt idle entry takes over the sprayer (`OrderWatcher`, idle path) |

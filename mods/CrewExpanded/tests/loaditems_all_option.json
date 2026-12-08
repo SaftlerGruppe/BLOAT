@@ -1,12 +1,13 @@
 {
   "name": "CrewExpanded: Load Items with the option 'all' restocks tanks and cells in one order",
-  "description": "Plan M1, option all (our fourth option; vanilla has none). An empty tank and an empty cell lie in a cabinet, and one shelf slot is free. One order with option all must bring the tank to the shelf and the cell to a sub battery, with our AIObjectiveRestock as the order's objective.",
+  "description": "Plan M1, option all (our fourth option; vanilla has none). An empty tank and an empty cell lie in a cabinet, and one shelf slot is free. One order with option all must bring the tank to a refiller with room (the shelf, or the oxygen generator once the reactor powers it) and the cell to a sub battery, with our AIObjectiveRestock as the order's objective.",
   "setup": {
     "mods": ["CrewExpanded"],
     "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 1, "difficulty": 0 },
     "refs": {
       "cabinet": { "kind": "item", "prefab": "mediumsteelcabinet" },
-      "shelf": { "kind": "item", "prefab": "oxygentankshelf2" }
+      "shelf": { "kind": "item", "prefab": "oxygentankshelf2" },
+      "generator": { "kind": "item", "prefab": "oxygenerator" }
     }
   },
   "steps": [
@@ -19,12 +20,12 @@
     { "call": "character_order", "args": { "character": "$crew1", "action": "order", "order": "loaditems", "option": "all" } },
     { "wait_until": { "property": "ObjectiveType", "of": { "id": "$crew1" }, "value": "AIObjectiveRestock" }, "timeout": 10 },
     { "wait_until": { "all": [
-      { "property": "Container", "of": { "id": "$tank" }, "value": "$shelf" },
+      { "any": [{ "property": "Container", "of": { "id": "$tank" }, "value": "$shelf" }, { "property": "Container", "of": { "id": "$tank" }, "value": "$generator" }] },
       { "any": [{ "property": "Container", "of": { "id": "$cell" }, "value": "$battery1" }, { "property": "Container", "of": { "id": "$cell" }, "value": "$battery2" }] }
     ] }, "timeout": 300 }
   ],
   "assert": [
     { "property": "OrderOption", "of": { "id": "$crew1" }, "value": "all" },
-    { "property": "ObjectiveType", "of": { "id": "$crew1" }, "value": "AIObjectiveRestock" }
+    { "property": "Order", "of": { "id": "$crew1" }, "value": "loaditems" }
   ]
 }

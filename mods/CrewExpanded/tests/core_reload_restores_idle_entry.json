@@ -14,11 +14,13 @@
       "call": "world_list", "args": { "kind": "character", "team": "Team1" }, "ref": "bot" },
     { "call": "world_list", "args": { "kind": "item", "prefab": "mediumsteelcabinet" }, "ref": "cabinet" },
     { "call": "world_list", "args": { "kind": "item", "prefab": "oxygentankshelf2" }, "ref": "shelf" },
+    { "call": "world_list", "args": { "kind": "item", "prefab": "oxygenerator" }, "ref": "generator" },
     { "call": "world_list", "args": { "kind": "item", "prefab": "oxygentank", "container": "$shelf" }, "ref": "full" },
     { "call": "world_remove", "args": { "id": "$full" } },
     { "call": "world_spawn", "args": { "kind": "item", "prefab": "oxygentank", "inventory": "$cabinet", "condition": 0 }, "ref": "tank" },
     { "wait_until": { "property": "Objective", "of": { "id": "$bot" }, "op": "contains", "value": "loaditems" }, "timeout": 120 },
-    { "wait_until": { "property": "Container", "of": { "id": "$tank" }, "value": "$shelf" }, "timeout": 300 }
+    { "comment": "The oxygen generator is a refiller with room too: either will do.",
+      "wait_until": { "any": [{ "property": "Container", "of": { "id": "$tank" }, "value": "$shelf" }, { "property": "Container", "of": { "id": "$tank" }, "value": "$generator" }] }, "timeout": 300 }
   ],
   "assert": [
     { "property": "Order", "of": { "id": "$bot" }, "op": "ne", "value": "loaditems" }
