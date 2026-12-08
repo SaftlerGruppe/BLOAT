@@ -1,6 +1,6 @@
 {
   "name": "vanilla: a campaign level rebuilt from its level data",
-  "description": "round_start with level_data, mirror and sub_position builds a level from a singleplayer campaign (Cold Caverns, taken from the save) and puts the Dugong where it hovered in that campaign, above a cave. The three Graphite deposits are where the campaign had them. With level_seed alone the game would pick its own biome, size and generation parameters, and the minerals would be elsewhere.",
+  "description": "round_start with level_data, mirror and sub_position builds a level from a singleplayer campaign (Cold Caverns, taken from the save) and puts the Dugong where it hovered in that campaign, above a cave. The three Graphite deposits are where the campaign had them. With level_seed alone the game would pick its own biome, size and generation parameters, and the minerals would be elsewhere. The coordinates are those of game version 1.15.34.1: a game update that changes level generation moves them, which is no BaroRemote bug.",
   "setup": {
     "round": {
       "mode": "sandbox", "submarine": "Dugong", "bots": 1, "lock_sub": true,
