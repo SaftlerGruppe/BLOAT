@@ -315,10 +315,21 @@ public sealed class AIObjectiveCleanStain : AIObjective
         }
         float strength = SprayerTools.GetStats(Sprayer)?.CleanStrength ?? 0.0f;
         float perSection = strength / sections.Count * deltaTime;
+        // Stains overlap, so one spray can also wipe out a neighbour nobody is working on. The trace names it too, so it
+        // has one "cleaned" line per stain like the target (tests count these lines). A stain another bot has claimed is
+        // left to that bot's trace, which logs it when it notices.
+        List<Stain>? neighbours = CleanTrace.Enabled
+            ? StainRegistry.All().Where(stain => stain.Hull == hull && stain.Decal != Target.Decal
+                && !StainRegistry.IsClaimedByOther(stain, character)).ToList()
+            : null;
         foreach (BackgroundSection section in sections)
         {
             // Negative: cleaning lowers the stains' alpha and the section's grime.
             hull.CleanSection(section, -perSection, updateRequired: true);
+        }
+        foreach (Stain neighbour in neighbours?.Where(stain => !stain.IsAlive) ?? [])
+        {
+            CleanTrace.Log(character, $"cleaned {neighbour.Kind} in {hull.DisplayName} (overspray while spraying {Target.Kind})");
         }
         cleanTime += deltaTime;
         alphaLogTimer -= deltaTime;

@@ -15,7 +15,7 @@ tools/barotest.sh --mod CrewExpanded ../CrewExpanded/tests/*.json
 | `core_mine_dismiss_puts_haul_away.json` | `OrderWatcher` + `AIObjectivePutAway`: a dismissed Mine Nearby bot stores its haul |
 | `core_mine_reorder_takes_over_haul.json` | `OrderWatcher` adoption: a new Mine Nearby order takes over the dismissed order's haul |
 | `core_mine_dismiss_returns_cutter.json` | `OrderWatcher` + `AIObjectivePutAway`: the plasma cutter the order fetched goes back |
-| `loaditems_refills_oxygen_tank.json` | Load Items order: an empty tank goes from a cabinet into the refiller with room |
+| `loaditems_refills_oxygen_tank.json` | Load Items order: an empty tank goes from a cabinet into a refiller with room (the shelf with a free slot, or the oxygen generator once powered) |
 | `core_mine_option_change.json` | `OrderWatcher` adoption when the order is given again with another option |
 | `core_round_end_cleanup.json` | Round end while a bot mines and carries a haul: no errors from the cleanup |
 | `core_round_end_removed_bot.json` | Round end after a tracked bot was removed mid-round: `ObjectiveTracker` resets it without a network event for the removed character |
@@ -28,6 +28,7 @@ tools/barotest.sh --mod CrewExpanded ../CrewExpanded/tests/*.json
 | `clean_order_without_tools.json` | Clean Stains C2: no sprayer, then no ethanol: the ordered bot says so and waits |
 | `clean_dismiss_returns_sprayer.json` | Clean Stains C2: a dismissed bot puts the fetched sprayer back (`OrderWatcher`) |
 | `clean_idle_cleans_and_returns_sprayer.json` | Clean Stains C3: an idle assistant cleans silently and puts the sprayer back |
+| `clean_overspray_counts_neighbour.json` | Clean Stains trace: a stain the spray wipes out next to the target gets its own "cleaned" line, so tests can count one line per stain |
 | `clean_idle_prefers_job.json` | Clean Stains C3: idle cleaning goes to the preferred job while one is aboard |
 | `clean_two_bots_share_stains.json` | Clean Stains C3, rule 2: two bots split the stains, each cleaned exactly once |
 | `clean_idle_yields_to_order.json` | Clean Stains C3: an order interrupts idle cleaning; afterwards the rebuilt idle entry takes over the sprayer (`OrderWatcher`, idle path) |
@@ -59,6 +60,16 @@ tools/barotest.sh --mod CrewExpanded ../CrewExpanded/tests/*.json
 | `mine_minerals_wall_standoff.json` | Minerals: a mineral sunk 40 px into the wall, every bot in full physics; the bot cuts it from a stand-off, never fires with the muzzle in the rock, and frees it within 30 s of the first shot |
 | `mine_minerals_welding_fuel_swapped.json` | Minerals: welding fuel comes out of the cutter and an oxygen tank goes in before the first shot |
 | `mine_all_without_cutter_picks_plants.json` | All, with no plasma cutter aboard: plants only, no cutter fired, no mineral carried |
+| `deconstruct_output_to_storage.json` | Deconstruct X1: three iron ores are deconstructed and all twelve iron end up in a cabinet, none left in the deconstructor or on the bot |
+| `deconstruct_no_spill.json` | Deconstruct X1: thirteen ores with six kinds of output (more than the five output slots): everything is stored, nothing spills |
+| `deconstruct_linked_container.json` | Deconstruct X1: a deconstructor linked to a nearly full crate: vanilla fills the crate, the bot stores only what's left |
+| `deconstruct_linked_fabricator.json` | Deconstruct X1, rule 5 (Remora): the output of a deconstructor linked to the fabricator stays; only the biggest stack is stored when the next item would spill |
+| `deconstruct_two_bots.json` | Deconstruct X1, rule 2: two ordered bots, eight ores, every output stored, no bot fails to feed |
+| `deconstruct_dismiss_puts_output_away.json` | Deconstruct X2: a bot dismissed while carrying output puts it into storage (`OrderWatcher`) |
+| `deconstruct_load_one_trip.json` | Deconstruct X3: three marked ores are carried over in one trip and fed together; all twelve iron are taken out at once and stored |
+| `deconstruct_load_full_pockets.json` | Deconstruct X3: with every pocket full, the bot carries ores in its hands and keeps the ten items it held; everything is stored |
+| `deconstruct_load_dismissed.json` | Deconstruct X3: a bot dismissed while carrying a load of marked ores puts them all back into storage, none fed or left on the bot |
+| `deconstruct_round_end_reload.json` | Deconstruct X2: the round ends while a bot carries output, the plugin reloads, a new bot's order stores everything again |
 
 ## Known failing
 
@@ -114,3 +125,7 @@ explicitly to work on them.
 - **No sprayer or ethanol on the Dugong.** The Clean Stains scenarios spawn them into cabinets; idle cleaning needs more
   ethanol bottles than the reserve setting (default 3).
 - **Never use the vanilla `cleanhulls` command** in a Clean Stains scenario: it cleans everything without our code.
+- **Deconstructors need power.** A sandbox round runs no reactor, so the Deconstruct scenarios set the deconstructor's
+  `PowerConsumption` to 0 (it then works unpowered). Its output goes to the best storage for the bot's position, which
+  on the Humpback is one of two cabinets; the scenarios accept either, by exact count, and check that the output is
+  nowhere else.

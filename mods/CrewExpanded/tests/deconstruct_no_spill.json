@@ -1,0 +1,617 @@
+{
+  "name": "CrewExpanded Deconstruct: more than five kinds of output in a row, nothing spills",
+  "description": "X1. Thirteen ores of six kinds are marked: six kinds of metal are more than the five output slots hold, so vanilla drops the sixth kind on the floor and leaves the rest in the output. With the mod the bot empties the output before it fills. Each ore yields a fixed amount (iron 4, copper 2, lead 2, tin 3, zinc 3, lithium 1), and the full amount of every kind must be in storage: anything spilled or left behind would be missing from the count. Destinations.FindStorage picks the nearest top-ranked cabinet (rank 3) from where the bot stands at the deconstructor: on the Humpback that is the steel cabinet in the same room or the medium steel cabinet one deck up, nearly equally far, so either is accepted; every item must be in one of them. The deconstructor is made to work without power (no reactor runs in a sandbox round).",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": { "mode": "sandbox", "submarine": "Humpback", "level_seed": "baroremote", "bots": 1, "difficulty": 0 },
+    "refs": {
+      "decon": { "kind": "item", "prefab": "deconstructor" },
+      "fabricator": { "kind": "item", "prefab": "fabricator" },
+      "supplies": { "kind": "item", "prefab": "suppliescabinet" }
+    },
+    "set": [{ "id": "$decon", "component": "Deconstructor", "property": "PowerConsumption", "value": 0 }]
+  },
+  "steps": [
+    { "call": "console_exec", "args": { "command": "enablecheats" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_deconstructtrace on" } },
+    {
+      "call": "world_list",
+      "args": { "kind": "item", "prefab": "steelcabinet", "near": "$fabricator", "radius": 300 },
+      "ref": "cabinet"
+    },
+    {
+      "call": "world_list",
+      "args": { "kind": "item", "prefab": "mediumsteelcabinet", "near": "$decon", "radius": 650 },
+      "ref": "upstairs"
+    },
+    {
+      "comment": "None of the outputs is in the candidate cabinets or the deconstructor yet, so every one counted later came from the deconstructor.",
+      "wait_until": {
+        "all": [
+          { "exists": { "kind": "item", "prefab": "iron", "container": "$cabinet" }, "max": 0 },
+          { "exists": { "kind": "item", "prefab": "iron", "container": "$upstairs" }, "max": 0 },
+          { "exists": { "kind": "item", "prefab": "iron", "container": "$decon" }, "max": 0 },
+          { "exists": { "kind": "item", "prefab": "copper", "container": "$cabinet" }, "max": 0 },
+          { "exists": { "kind": "item", "prefab": "copper", "container": "$upstairs" }, "max": 0 },
+          { "exists": { "kind": "item", "prefab": "copper", "container": "$decon" }, "max": 0 },
+          { "exists": { "kind": "item", "prefab": "lead", "container": "$cabinet" }, "max": 0 },
+          { "exists": { "kind": "item", "prefab": "lead", "container": "$upstairs" }, "max": 0 },
+          { "exists": { "kind": "item", "prefab": "lead", "container": "$decon" }, "max": 0 },
+          { "exists": { "kind": "item", "prefab": "tin", "container": "$cabinet" }, "max": 0 },
+          { "exists": { "kind": "item", "prefab": "tin", "container": "$upstairs" }, "max": 0 },
+          { "exists": { "kind": "item", "prefab": "tin", "container": "$decon" }, "max": 0 },
+          { "exists": { "kind": "item", "prefab": "zinc", "container": "$cabinet" }, "max": 0 },
+          { "exists": { "kind": "item", "prefab": "zinc", "container": "$upstairs" }, "max": 0 },
+          { "exists": { "kind": "item", "prefab": "zinc", "container": "$decon" }, "max": 0 },
+          { "exists": { "kind": "item", "prefab": "lithium", "container": "$cabinet" }, "max": 0 },
+          { "exists": { "kind": "item", "prefab": "lithium", "container": "$upstairs" }, "max": 0 },
+          { "exists": { "kind": "item", "prefab": "lithium", "container": "$decon" }, "max": 0 }
+        ]
+      },
+      "timeout": 1
+    },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "ironore", "inventory": "$supplies" } },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "ironore", "inventory": "$supplies" } },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "ironore", "inventory": "$supplies" } },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "chalcopyrite", "inventory": "$supplies" } },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "chalcopyrite", "inventory": "$supplies" } },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "galena", "inventory": "$supplies" } },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "galena", "inventory": "$supplies" } },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "cassiterite", "inventory": "$supplies" } },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "cassiterite", "inventory": "$supplies" } },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "sphalerite", "inventory": "$supplies" } },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "sphalerite", "inventory": "$supplies" } },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "triphylite", "inventory": "$supplies" } },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "triphylite", "inventory": "$supplies" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_markdeconstruct ironore 3" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_markdeconstruct chalcopyrite 2" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_markdeconstruct galena 2" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_markdeconstruct cassiterite 2" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_markdeconstruct sphalerite 2" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_markdeconstruct triphylite 2" } },
+    { "call": "character_order", "args": { "character": "$crew1", "action": "order", "order": "deconstructitems" } },
+    {
+      "wait_until": {
+        "all": [
+          {
+            "any": [
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$cabinet" }, "count": 0 },
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$upstairs" }, "count": 12 }
+                ]
+              },
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$cabinet" }, "count": 1 },
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$upstairs" }, "count": 11 }
+                ]
+              },
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$cabinet" }, "count": 2 },
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$upstairs" }, "count": 10 }
+                ]
+              },
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$cabinet" }, "count": 3 },
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$upstairs" }, "count": 9 }
+                ]
+              },
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$cabinet" }, "count": 4 },
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$upstairs" }, "count": 8 }
+                ]
+              },
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$cabinet" }, "count": 5 },
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$upstairs" }, "count": 7 }
+                ]
+              },
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$cabinet" }, "count": 6 },
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$upstairs" }, "count": 6 }
+                ]
+              },
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$cabinet" }, "count": 7 },
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$upstairs" }, "count": 5 }
+                ]
+              },
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$cabinet" }, "count": 8 },
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$upstairs" }, "count": 4 }
+                ]
+              },
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$cabinet" }, "count": 9 },
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$upstairs" }, "count": 3 }
+                ]
+              },
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$cabinet" }, "count": 10 },
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$upstairs" }, "count": 2 }
+                ]
+              },
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$cabinet" }, "count": 11 },
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$upstairs" }, "count": 1 }
+                ]
+              },
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$cabinet" }, "count": 12 },
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$upstairs" }, "count": 0 }
+                ]
+              }
+            ]
+          },
+          {
+            "any": [
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "copper", "container": "$cabinet" }, "count": 0 },
+                  { "exists": { "kind": "item", "prefab": "copper", "container": "$upstairs" }, "count": 4 }
+                ]
+              },
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "copper", "container": "$cabinet" }, "count": 1 },
+                  { "exists": { "kind": "item", "prefab": "copper", "container": "$upstairs" }, "count": 3 }
+                ]
+              },
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "copper", "container": "$cabinet" }, "count": 2 },
+                  { "exists": { "kind": "item", "prefab": "copper", "container": "$upstairs" }, "count": 2 }
+                ]
+              },
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "copper", "container": "$cabinet" }, "count": 3 },
+                  { "exists": { "kind": "item", "prefab": "copper", "container": "$upstairs" }, "count": 1 }
+                ]
+              },
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "copper", "container": "$cabinet" }, "count": 4 },
+                  { "exists": { "kind": "item", "prefab": "copper", "container": "$upstairs" }, "count": 0 }
+                ]
+              }
+            ]
+          },
+          {
+            "any": [
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "lead", "container": "$cabinet" }, "count": 0 },
+                  { "exists": { "kind": "item", "prefab": "lead", "container": "$upstairs" }, "count": 4 }
+                ]
+              },
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "lead", "container": "$cabinet" }, "count": 1 },
+                  { "exists": { "kind": "item", "prefab": "lead", "container": "$upstairs" }, "count": 3 }
+                ]
+              },
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "lead", "container": "$cabinet" }, "count": 2 },
+                  { "exists": { "kind": "item", "prefab": "lead", "container": "$upstairs" }, "count": 2 }
+                ]
+              },
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "lead", "container": "$cabinet" }, "count": 3 },
+                  { "exists": { "kind": "item", "prefab": "lead", "container": "$upstairs" }, "count": 1 }
+                ]
+              },
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "lead", "container": "$cabinet" }, "count": 4 },
+                  { "exists": { "kind": "item", "prefab": "lead", "container": "$upstairs" }, "count": 0 }
+                ]
+              }
+            ]
+          },
+          {
+            "any": [
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "tin", "container": "$cabinet" }, "count": 0 },
+                  { "exists": { "kind": "item", "prefab": "tin", "container": "$upstairs" }, "count": 6 }
+                ]
+              },
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "tin", "container": "$cabinet" }, "count": 1 },
+                  { "exists": { "kind": "item", "prefab": "tin", "container": "$upstairs" }, "count": 5 }
+                ]
+              },
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "tin", "container": "$cabinet" }, "count": 2 },
+                  { "exists": { "kind": "item", "prefab": "tin", "container": "$upstairs" }, "count": 4 }
+                ]
+              },
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "tin", "container": "$cabinet" }, "count": 3 },
+                  { "exists": { "kind": "item", "prefab": "tin", "container": "$upstairs" }, "count": 3 }
+                ]
+              },
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "tin", "container": "$cabinet" }, "count": 4 },
+                  { "exists": { "kind": "item", "prefab": "tin", "container": "$upstairs" }, "count": 2 }
+                ]
+              },
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "tin", "container": "$cabinet" }, "count": 5 },
+                  { "exists": { "kind": "item", "prefab": "tin", "container": "$upstairs" }, "count": 1 }
+                ]
+              },
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "tin", "container": "$cabinet" }, "count": 6 },
+                  { "exists": { "kind": "item", "prefab": "tin", "container": "$upstairs" }, "count": 0 }
+                ]
+              }
+            ]
+          },
+          {
+            "any": [
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "zinc", "container": "$cabinet" }, "count": 0 },
+                  { "exists": { "kind": "item", "prefab": "zinc", "container": "$upstairs" }, "count": 6 }
+                ]
+              },
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "zinc", "container": "$cabinet" }, "count": 1 },
+                  { "exists": { "kind": "item", "prefab": "zinc", "container": "$upstairs" }, "count": 5 }
+                ]
+              },
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "zinc", "container": "$cabinet" }, "count": 2 },
+                  { "exists": { "kind": "item", "prefab": "zinc", "container": "$upstairs" }, "count": 4 }
+                ]
+              },
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "zinc", "container": "$cabinet" }, "count": 3 },
+                  { "exists": { "kind": "item", "prefab": "zinc", "container": "$upstairs" }, "count": 3 }
+                ]
+              },
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "zinc", "container": "$cabinet" }, "count": 4 },
+                  { "exists": { "kind": "item", "prefab": "zinc", "container": "$upstairs" }, "count": 2 }
+                ]
+              },
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "zinc", "container": "$cabinet" }, "count": 5 },
+                  { "exists": { "kind": "item", "prefab": "zinc", "container": "$upstairs" }, "count": 1 }
+                ]
+              },
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "zinc", "container": "$cabinet" }, "count": 6 },
+                  { "exists": { "kind": "item", "prefab": "zinc", "container": "$upstairs" }, "count": 0 }
+                ]
+              }
+            ]
+          },
+          {
+            "any": [
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "lithium", "container": "$cabinet" }, "count": 0 },
+                  { "exists": { "kind": "item", "prefab": "lithium", "container": "$upstairs" }, "count": 2 }
+                ]
+              },
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "lithium", "container": "$cabinet" }, "count": 1 },
+                  { "exists": { "kind": "item", "prefab": "lithium", "container": "$upstairs" }, "count": 1 }
+                ]
+              },
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "lithium", "container": "$cabinet" }, "count": 2 },
+                  { "exists": { "kind": "item", "prefab": "lithium", "container": "$upstairs" }, "count": 0 }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "timeout": 420
+    }
+  ],
+  "assert": [
+    {
+      "any": [
+        {
+          "all": [
+            { "exists": { "kind": "item", "prefab": "iron", "container": "$cabinet" }, "count": 0 },
+            { "exists": { "kind": "item", "prefab": "iron", "container": "$upstairs" }, "count": 12 }
+          ]
+        },
+        {
+          "all": [
+            { "exists": { "kind": "item", "prefab": "iron", "container": "$cabinet" }, "count": 1 },
+            { "exists": { "kind": "item", "prefab": "iron", "container": "$upstairs" }, "count": 11 }
+          ]
+        },
+        {
+          "all": [
+            { "exists": { "kind": "item", "prefab": "iron", "container": "$cabinet" }, "count": 2 },
+            { "exists": { "kind": "item", "prefab": "iron", "container": "$upstairs" }, "count": 10 }
+          ]
+        },
+        {
+          "all": [
+            { "exists": { "kind": "item", "prefab": "iron", "container": "$cabinet" }, "count": 3 },
+            { "exists": { "kind": "item", "prefab": "iron", "container": "$upstairs" }, "count": 9 }
+          ]
+        },
+        {
+          "all": [
+            { "exists": { "kind": "item", "prefab": "iron", "container": "$cabinet" }, "count": 4 },
+            { "exists": { "kind": "item", "prefab": "iron", "container": "$upstairs" }, "count": 8 }
+          ]
+        },
+        {
+          "all": [
+            { "exists": { "kind": "item", "prefab": "iron", "container": "$cabinet" }, "count": 5 },
+            { "exists": { "kind": "item", "prefab": "iron", "container": "$upstairs" }, "count": 7 }
+          ]
+        },
+        {
+          "all": [
+            { "exists": { "kind": "item", "prefab": "iron", "container": "$cabinet" }, "count": 6 },
+            { "exists": { "kind": "item", "prefab": "iron", "container": "$upstairs" }, "count": 6 }
+          ]
+        },
+        {
+          "all": [
+            { "exists": { "kind": "item", "prefab": "iron", "container": "$cabinet" }, "count": 7 },
+            { "exists": { "kind": "item", "prefab": "iron", "container": "$upstairs" }, "count": 5 }
+          ]
+        },
+        {
+          "all": [
+            { "exists": { "kind": "item", "prefab": "iron", "container": "$cabinet" }, "count": 8 },
+            { "exists": { "kind": "item", "prefab": "iron", "container": "$upstairs" }, "count": 4 }
+          ]
+        },
+        {
+          "all": [
+            { "exists": { "kind": "item", "prefab": "iron", "container": "$cabinet" }, "count": 9 },
+            { "exists": { "kind": "item", "prefab": "iron", "container": "$upstairs" }, "count": 3 }
+          ]
+        },
+        {
+          "all": [
+            { "exists": { "kind": "item", "prefab": "iron", "container": "$cabinet" }, "count": 10 },
+            { "exists": { "kind": "item", "prefab": "iron", "container": "$upstairs" }, "count": 2 }
+          ]
+        },
+        {
+          "all": [
+            { "exists": { "kind": "item", "prefab": "iron", "container": "$cabinet" }, "count": 11 },
+            { "exists": { "kind": "item", "prefab": "iron", "container": "$upstairs" }, "count": 1 }
+          ]
+        },
+        {
+          "all": [
+            { "exists": { "kind": "item", "prefab": "iron", "container": "$cabinet" }, "count": 12 },
+            { "exists": { "kind": "item", "prefab": "iron", "container": "$upstairs" }, "count": 0 }
+          ]
+        }
+      ]
+    },
+    {
+      "any": [
+        {
+          "all": [
+            { "exists": { "kind": "item", "prefab": "copper", "container": "$cabinet" }, "count": 0 },
+            { "exists": { "kind": "item", "prefab": "copper", "container": "$upstairs" }, "count": 4 }
+          ]
+        },
+        {
+          "all": [
+            { "exists": { "kind": "item", "prefab": "copper", "container": "$cabinet" }, "count": 1 },
+            { "exists": { "kind": "item", "prefab": "copper", "container": "$upstairs" }, "count": 3 }
+          ]
+        },
+        {
+          "all": [
+            { "exists": { "kind": "item", "prefab": "copper", "container": "$cabinet" }, "count": 2 },
+            { "exists": { "kind": "item", "prefab": "copper", "container": "$upstairs" }, "count": 2 }
+          ]
+        },
+        {
+          "all": [
+            { "exists": { "kind": "item", "prefab": "copper", "container": "$cabinet" }, "count": 3 },
+            { "exists": { "kind": "item", "prefab": "copper", "container": "$upstairs" }, "count": 1 }
+          ]
+        },
+        {
+          "all": [
+            { "exists": { "kind": "item", "prefab": "copper", "container": "$cabinet" }, "count": 4 },
+            { "exists": { "kind": "item", "prefab": "copper", "container": "$upstairs" }, "count": 0 }
+          ]
+        }
+      ]
+    },
+    {
+      "any": [
+        {
+          "all": [
+            { "exists": { "kind": "item", "prefab": "lead", "container": "$cabinet" }, "count": 0 },
+            { "exists": { "kind": "item", "prefab": "lead", "container": "$upstairs" }, "count": 4 }
+          ]
+        },
+        {
+          "all": [
+            { "exists": { "kind": "item", "prefab": "lead", "container": "$cabinet" }, "count": 1 },
+            { "exists": { "kind": "item", "prefab": "lead", "container": "$upstairs" }, "count": 3 }
+          ]
+        },
+        {
+          "all": [
+            { "exists": { "kind": "item", "prefab": "lead", "container": "$cabinet" }, "count": 2 },
+            { "exists": { "kind": "item", "prefab": "lead", "container": "$upstairs" }, "count": 2 }
+          ]
+        },
+        {
+          "all": [
+            { "exists": { "kind": "item", "prefab": "lead", "container": "$cabinet" }, "count": 3 },
+            { "exists": { "kind": "item", "prefab": "lead", "container": "$upstairs" }, "count": 1 }
+          ]
+        },
+        {
+          "all": [
+            { "exists": { "kind": "item", "prefab": "lead", "container": "$cabinet" }, "count": 4 },
+            { "exists": { "kind": "item", "prefab": "lead", "container": "$upstairs" }, "count": 0 }
+          ]
+        }
+      ]
+    },
+    {
+      "any": [
+        {
+          "all": [
+            { "exists": { "kind": "item", "prefab": "tin", "container": "$cabinet" }, "count": 0 },
+            { "exists": { "kind": "item", "prefab": "tin", "container": "$upstairs" }, "count": 6 }
+          ]
+        },
+        {
+          "all": [
+            { "exists": { "kind": "item", "prefab": "tin", "container": "$cabinet" }, "count": 1 },
+            { "exists": { "kind": "item", "prefab": "tin", "container": "$upstairs" }, "count": 5 }
+          ]
+        },
+        {
+          "all": [
+            { "exists": { "kind": "item", "prefab": "tin", "container": "$cabinet" }, "count": 2 },
+            { "exists": { "kind": "item", "prefab": "tin", "container": "$upstairs" }, "count": 4 }
+          ]
+        },
+        {
+          "all": [
+            { "exists": { "kind": "item", "prefab": "tin", "container": "$cabinet" }, "count": 3 },
+            { "exists": { "kind": "item", "prefab": "tin", "container": "$upstairs" }, "count": 3 }
+          ]
+        },
+        {
+          "all": [
+            { "exists": { "kind": "item", "prefab": "tin", "container": "$cabinet" }, "count": 4 },
+            { "exists": { "kind": "item", "prefab": "tin", "container": "$upstairs" }, "count": 2 }
+          ]
+        },
+        {
+          "all": [
+            { "exists": { "kind": "item", "prefab": "tin", "container": "$cabinet" }, "count": 5 },
+            { "exists": { "kind": "item", "prefab": "tin", "container": "$upstairs" }, "count": 1 }
+          ]
+        },
+        {
+          "all": [
+            { "exists": { "kind": "item", "prefab": "tin", "container": "$cabinet" }, "count": 6 },
+            { "exists": { "kind": "item", "prefab": "tin", "container": "$upstairs" }, "count": 0 }
+          ]
+        }
+      ]
+    },
+    {
+      "any": [
+        {
+          "all": [
+            { "exists": { "kind": "item", "prefab": "zinc", "container": "$cabinet" }, "count": 0 },
+            { "exists": { "kind": "item", "prefab": "zinc", "container": "$upstairs" }, "count": 6 }
+          ]
+        },
+        {
+          "all": [
+            { "exists": { "kind": "item", "prefab": "zinc", "container": "$cabinet" }, "count": 1 },
+            { "exists": { "kind": "item", "prefab": "zinc", "container": "$upstairs" }, "count": 5 }
+          ]
+        },
+        {
+          "all": [
+            { "exists": { "kind": "item", "prefab": "zinc", "container": "$cabinet" }, "count": 2 },
+            { "exists": { "kind": "item", "prefab": "zinc", "container": "$upstairs" }, "count": 4 }
+          ]
+        },
+        {
+          "all": [
+            { "exists": { "kind": "item", "prefab": "zinc", "container": "$cabinet" }, "count": 3 },
+            { "exists": { "kind": "item", "prefab": "zinc", "container": "$upstairs" }, "count": 3 }
+          ]
+        },
+        {
+          "all": [
+            { "exists": { "kind": "item", "prefab": "zinc", "container": "$cabinet" }, "count": 4 },
+            { "exists": { "kind": "item", "prefab": "zinc", "container": "$upstairs" }, "count": 2 }
+          ]
+        },
+        {
+          "all": [
+            { "exists": { "kind": "item", "prefab": "zinc", "container": "$cabinet" }, "count": 5 },
+            { "exists": { "kind": "item", "prefab": "zinc", "container": "$upstairs" }, "count": 1 }
+          ]
+        },
+        {
+          "all": [
+            { "exists": { "kind": "item", "prefab": "zinc", "container": "$cabinet" }, "count": 6 },
+            { "exists": { "kind": "item", "prefab": "zinc", "container": "$upstairs" }, "count": 0 }
+          ]
+        }
+      ]
+    },
+    {
+      "any": [
+        {
+          "all": [
+            { "exists": { "kind": "item", "prefab": "lithium", "container": "$cabinet" }, "count": 0 },
+            { "exists": { "kind": "item", "prefab": "lithium", "container": "$upstairs" }, "count": 2 }
+          ]
+        },
+        {
+          "all": [
+            { "exists": { "kind": "item", "prefab": "lithium", "container": "$cabinet" }, "count": 1 },
+            { "exists": { "kind": "item", "prefab": "lithium", "container": "$upstairs" }, "count": 1 }
+          ]
+        },
+        {
+          "all": [
+            { "exists": { "kind": "item", "prefab": "lithium", "container": "$cabinet" }, "count": 2 },
+            { "exists": { "kind": "item", "prefab": "lithium", "container": "$upstairs" }, "count": 0 }
+          ]
+        }
+      ]
+    },
+    { "exists": { "kind": "item", "prefab": "iron", "container": "$decon" }, "max": 0 },
+    { "exists": { "kind": "item", "prefab": "copper", "container": "$decon" }, "max": 0 },
+    { "exists": { "kind": "item", "prefab": "lead", "container": "$decon" }, "max": 0 },
+    { "exists": { "kind": "item", "prefab": "tin", "container": "$decon" }, "max": 0 },
+    { "exists": { "kind": "item", "prefab": "zinc", "container": "$decon" }, "max": 0 },
+    { "exists": { "kind": "item", "prefab": "lithium", "container": "$decon" }, "max": 0 }
+  ]
+}

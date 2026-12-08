@@ -1,0 +1,165 @@
+{
+  "name": "CrewExpanded Deconstruct: the round ends while a bot carries output, the plugin reloads, the order works again",
+  "description": "X2 hardening. A bot is ordered to deconstruct one iron ore and the round is ended while it carries the iron. The plugin is then reloaded (Dispose, Init: claims, the order watcher, the tracked objectives and the takeover must all let go) and a new round started, where a freshly ordered bot deconstructs a new ore and stores all four iron, exactly, in a cabinet (either of the two candidates, see deconstruct_output_to_storage.json). An exception at round end or in Dispose would log an error; a stale claim or registration would stop the second round's order. Plugins only unload between rounds, so this is the closest thing to unloading mid-job. The plugin's red 'Plugin unloaded.' line is ignored, as in clean_round_end_mid_cleaning.json. Fails without the mod's code: vanilla never takes the output out of the deconstructor. Deconstructors are made to work without power (no reactor runs in a sandbox round).",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": { "mode": "sandbox", "submarine": "Humpback", "level_seed": "baroremote", "bots": 0, "difficulty": 0 },
+    "refs": {
+      "decon": { "kind": "item", "prefab": "deconstructor" },
+      "supplies": { "kind": "item", "prefab": "suppliescabinet" }
+    },
+    "set": [{ "id": "$decon", "component": "Deconstructor", "property": "PowerConsumption", "value": 0 }]
+  },
+  "ignore_log_errors": ["Plugin unloaded."],
+  "steps": [
+    { "call": "console_exec", "args": { "command": "enablecheats" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_deconstructtrace on" } },
+    {
+      "call": "world_spawn",
+      "args": { "kind": "character", "prefab": "human", "job": "assistant", "name": "Ada" },
+      "ref": "ada"
+    },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "ironore", "inventory": "$supplies" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_markdeconstruct ironore 1" } },
+    { "call": "character_order", "args": { "character": "$ada", "action": "order", "order": "deconstructitems" } },
+    {
+      "comment": "Ada took the output and is on her way to storage.",
+      "wait_until": { "exists": { "kind": "item", "prefab": "iron", "container": "$ada" }, "min": 2 },
+      "timeout": 180
+    },
+    { "call": "round_end", "args": {} },
+    { "call": "mods_reload", "args": { "package": "CrewExpanded" } },
+    {
+      "call": "round_start",
+      "args": { "mode": "sandbox", "submarine": "Humpback", "level_seed": "baroremote", "bots": 0, "difficulty": 0 }
+    },
+    {
+      "comment": "Ids from before the reload are stale, and the trace setting was reset: set everything up again.",
+      "call": "console_exec",
+      "args": { "command": "enablecheats" }
+    },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_deconstructtrace on" } },
+    { "call": "world_list", "args": { "kind": "item", "prefab": "deconstructor" }, "ref": "decon2" },
+    { "call": "world_list", "args": { "kind": "item", "prefab": "fabricator" }, "ref": "fabricator2" },
+    { "call": "world_list", "args": { "kind": "item", "prefab": "suppliescabinet" }, "ref": "supplies2" },
+    {
+      "call": "world_list",
+      "args": { "kind": "item", "prefab": "steelcabinet", "near": "$fabricator2", "radius": 300 },
+      "ref": "cabinet2"
+    },
+    {
+      "call": "world_list",
+      "args": { "kind": "item", "prefab": "mediumsteelcabinet", "near": "$decon2", "radius": 650 },
+      "ref": "upstairs2"
+    },
+    {
+      "call": "world_set",
+      "args": { "id": "$decon2", "component": "Deconstructor", "property": "PowerConsumption", "value": 0 }
+    },
+    {
+      "comment": "A new round: no iron in the candidate cabinets yet.",
+      "wait_until": {
+        "all": [
+          { "exists": { "kind": "item", "prefab": "iron", "container": "$cabinet2" }, "max": 0 },
+          { "exists": { "kind": "item", "prefab": "iron", "container": "$upstairs2" }, "max": 0 },
+          { "exists": { "kind": "item", "prefab": "iron", "container": "$decon2" }, "max": 0 }
+        ]
+      },
+      "timeout": 1
+    },
+    {
+      "call": "world_spawn",
+      "args": { "kind": "character", "prefab": "human", "job": "assistant", "name": "Eve" },
+      "ref": "eve"
+    },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "ironore", "inventory": "$supplies2" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_markdeconstruct ironore 1" } },
+    { "call": "character_order", "args": { "character": "$eve", "action": "order", "order": "deconstructitems" } },
+    {
+      "wait_until": {
+        "all": [
+          {
+            "any": [
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$cabinet2" }, "count": 0 },
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$upstairs2" }, "count": 4 }
+                ]
+              },
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$cabinet2" }, "count": 1 },
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$upstairs2" }, "count": 3 }
+                ]
+              },
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$cabinet2" }, "count": 2 },
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$upstairs2" }, "count": 2 }
+                ]
+              },
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$cabinet2" }, "count": 3 },
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$upstairs2" }, "count": 1 }
+                ]
+              },
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$cabinet2" }, "count": 4 },
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$upstairs2" }, "count": 0 }
+                ]
+              }
+            ]
+          },
+          { "exists": { "kind": "item", "prefab": "iron", "container": "$decon2" }, "max": 0 },
+          { "exists": { "kind": "item", "prefab": "iron", "container": "$eve" }, "max": 0 }
+        ]
+      },
+      "timeout": 240
+    }
+  ],
+  "assert": [
+    {
+      "all": [
+        {
+          "any": [
+            {
+              "all": [
+                { "exists": { "kind": "item", "prefab": "iron", "container": "$cabinet2" }, "count": 0 },
+                { "exists": { "kind": "item", "prefab": "iron", "container": "$upstairs2" }, "count": 4 }
+              ]
+            },
+            {
+              "all": [
+                { "exists": { "kind": "item", "prefab": "iron", "container": "$cabinet2" }, "count": 1 },
+                { "exists": { "kind": "item", "prefab": "iron", "container": "$upstairs2" }, "count": 3 }
+              ]
+            },
+            {
+              "all": [
+                { "exists": { "kind": "item", "prefab": "iron", "container": "$cabinet2" }, "count": 2 },
+                { "exists": { "kind": "item", "prefab": "iron", "container": "$upstairs2" }, "count": 2 }
+              ]
+            },
+            {
+              "all": [
+                { "exists": { "kind": "item", "prefab": "iron", "container": "$cabinet2" }, "count": 3 },
+                { "exists": { "kind": "item", "prefab": "iron", "container": "$upstairs2" }, "count": 1 }
+              ]
+            },
+            {
+              "all": [
+                { "exists": { "kind": "item", "prefab": "iron", "container": "$cabinet2" }, "count": 4 },
+                { "exists": { "kind": "item", "prefab": "iron", "container": "$upstairs2" }, "count": 0 }
+              ]
+            }
+          ]
+        },
+        { "exists": { "kind": "item", "prefab": "iron", "container": "$decon2" }, "max": 0 },
+        { "exists": { "kind": "item", "prefab": "iron", "container": "$eve" }, "max": 0 }
+      ]
+    },
+    { "log": "Eve: stored", "min": 1 }
+  ]
+}

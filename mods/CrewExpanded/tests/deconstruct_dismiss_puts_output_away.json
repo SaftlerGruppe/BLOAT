@@ -1,0 +1,98 @@
+{
+  "name": "CrewExpanded Deconstruct: dismissed while carrying output, the bot still stores it",
+  "description": "X2. One iron ore is marked and the only bot ordered to deconstruct it. Once the bot carries the four iron, the order is dismissed: OnDismissed hands what it carries to the shared put-away, and all four end up in storage (the nearest top-ranked cabinet, see deconstruct_output_to_storage.json), none left with the bot. Vanilla never takes the output, so the scenario fails without the mod. The deconstructor is made to work without power (no reactor runs in a sandbox round).",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": { "mode": "sandbox", "submarine": "Humpback", "level_seed": "baroremote", "bots": 1, "difficulty": 0 },
+    "refs": {
+      "decon": { "kind": "item", "prefab": "deconstructor" },
+      "fabricator": { "kind": "item", "prefab": "fabricator" },
+      "supplies": { "kind": "item", "prefab": "suppliescabinet" }
+    },
+    "set": [{ "id": "$decon", "component": "Deconstructor", "property": "PowerConsumption", "value": 0 }]
+  },
+  "steps": [
+    { "call": "console_exec", "args": { "command": "enablecheats" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_deconstructtrace on" } },
+    {
+      "call": "world_list",
+      "args": { "kind": "item", "prefab": "steelcabinet", "near": "$fabricator", "radius": 300 },
+      "ref": "cabinet"
+    },
+    {
+      "call": "world_list",
+      "args": { "kind": "item", "prefab": "mediumsteelcabinet", "near": "$decon", "radius": 650 },
+      "ref": "upstairs"
+    },
+    {
+      "comment": "None of the outputs is in the candidate cabinets or the deconstructor yet, so every one counted later came from the deconstructor.",
+      "wait_until": {
+        "all": [
+          { "exists": { "kind": "item", "prefab": "iron", "container": "$cabinet" }, "max": 0 },
+          { "exists": { "kind": "item", "prefab": "iron", "container": "$upstairs" }, "max": 0 },
+          { "exists": { "kind": "item", "prefab": "iron", "container": "$decon" }, "max": 0 }
+        ]
+      },
+      "timeout": 1
+    },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "ironore", "inventory": "$supplies" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_markdeconstruct ironore 1" } },
+    { "call": "character_order", "args": { "character": "$crew1", "action": "order", "order": "deconstructitems" } },
+    {
+      "comment": "The bot took the output and is on its way to storage.",
+      "wait_until": { "exists": { "kind": "item", "prefab": "iron", "container": "$crew1" }, "min": 2 },
+      "timeout": 180
+    },
+    { "call": "character_order", "args": { "character": "$crew1", "action": "dismiss" } },
+    { "wait_until": { "log": "order dismissed" }, "timeout": 5 },
+    {
+      "comment": "The shared put-away (Core OrderWatcher, AIObjectivePutAway) stores what the bot still carries.",
+      "wait_until": {
+        "all": [
+          { "exists": { "kind": "item", "prefab": "iron", "container": "$crew1" }, "max": 0 },
+          {
+            "any": [
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$cabinet" }, "count": 0 },
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$upstairs" }, "count": 4 }
+                ]
+              },
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$cabinet" }, "count": 1 },
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$upstairs" }, "count": 3 }
+                ]
+              },
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$cabinet" }, "count": 2 },
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$upstairs" }, "count": 2 }
+                ]
+              },
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$cabinet" }, "count": 3 },
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$upstairs" }, "count": 1 }
+                ]
+              },
+              {
+                "all": [
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$cabinet" }, "count": 4 },
+                  { "exists": { "kind": "item", "prefab": "iron", "container": "$upstairs" }, "count": 0 }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "timeout": 180
+    }
+  ],
+  "assert": [
+    { "exists": { "kind": "item", "prefab": "iron", "container": "$crew1" }, "max": 0 },
+    { "exists": { "kind": "item", "prefab": "iron", "container": "$decon" }, "max": 0 },
+    { "property": "Order", "of": { "id": "$crew1" }, "op": "ne", "value": "deconstructitems" },
+    { "log": "took over", "max": 0 }
+  ]
+}
