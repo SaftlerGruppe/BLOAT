@@ -46,7 +46,7 @@
       }
     },
     {
-      "comment": "The sandbox round stocks some ethanol of its own; how many varies from round to round (the game fills cabinets at random). Remove all of it so the counts below are exact.",
+      "comment": "The sandbox round stocks some ethanol of its own; how many varies from round to round. Remove all of it so the counts below are exact.",
       "call": "world_remove",
       "args": {
         "filter": {
