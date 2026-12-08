@@ -1,0 +1,34 @@
+{
+  "name": "CrewExpanded Clean Stains: a stain wiped out by the spray meant for its neighbour is traced as cleaned too",
+  "description": "Stains overlap, so the spray that cleans one can also clean a neighbour nobody is working on; the tests count one 'cleaned' line per stain. Here two blood stains are placed on exactly the same spot, so they fade together and the neighbour is gone in the same update as the target. The ordered bot must clean the target, and the trace must name the neighbour as cleaned by overspray: two 'cleaned' lines, no stain left. Fails without the overspray line in the trace: only the target is named, and the wait for two lines times out (seen as a 1-in-20 flake of clean_idle_cleans_and_returns_sprayer.json).",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 1, "difficulty": 0 },
+    "refs": {
+      "room": { "kind": "hull", "name": "crew" },
+      "cabinet": { "kind": "item", "prefab": "mediumsteelcabinet" },
+      "supplies": { "kind": "item", "prefab": "suppliescabinet" }
+    }
+  },
+  "steps": [
+    { "call": "console_exec", "args": { "command": "enablecheats" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_cleantrace on" } },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "sprayer", "inventory": "$cabinet" } },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "ethanol", "inventory": "$supplies" } },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "steel", "hull": "$room" } },
+    { "tick": 1 },
+    { "comment": "One stain per command: both go on the same spot next to the marker.",
+      "call": "console_exec", "args": { "command": "bloat_crewexpanded_spawnstains blood 1 steel" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_spawnstains blood 1 steel" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_stains" } },
+    { "wait_until": { "log": "count=2, cleanable=2." }, "timeout": 5 },
+    { "call": "character_order", "args": { "character": "$crew1", "action": "order", "order": "bloat_crewexpanded_cleanstains" } },
+    { "wait_until": { "log": "cleaned blood in", "min": 2 }, "timeout": 180 },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_stains" } },
+    { "wait_until": { "log": "count=0, cleanable=0." }, "timeout": 5 }
+  ],
+  "assert": [
+    { "log": "cleaned blood in", "min": 2, "max": 2 },
+    { "log": "(overspray while spraying blood)", "min": 1, "max": 1 }
+  ]
+}

@@ -213,7 +213,8 @@ Tested in singleplayer and on a dedicated server, like the other features. Versi
 - ◐ Unload mid-cleaning (`clean_round_end_mid_cleaning.json`: plugins unload only between rounds), performance with many stains (`clean_many_stains.json`: 20 stains, no slowdown) and docs are done; the version is set at merge.
 
 **Test helpers (cheat-only):** `bloat_crewexpanded_stains`, `bloat_crewexpanded_spawnstains`, and
-`bloat_crewexpanded_cleantrace [on|off]` (decisions to the console, like the mining trace).
+`bloat_crewexpanded_cleantrace [on|off]` (decisions to the console, like the mining trace; one "cleaned" line per
+stain, including a neighbour that the same spray wiped out).
 
 ---
 

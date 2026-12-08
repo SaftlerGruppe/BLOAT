@@ -37,32 +37,23 @@
       }
     },
     {
-      "comment": "The sandbox round stocks two bottles of ethanol of its own: remove them so the counts below are exact.",
-      "call": "world_list",
+      "comment": "One bottle of our own, so the removal below always matches something.",
+      "call": "world_spawn",
       "args": {
         "kind": "item",
-        "prefab": "ethanol"
-      },
-      "ref": "stock1"
-    },
-    {
-      "call": "world_remove",
-      "args": {
-        "id": "$stock1"
+        "prefab": "ethanol",
+        "inventory": "$cabinet"
       }
     },
     {
-      "call": "world_list",
-      "args": {
-        "kind": "item",
-        "prefab": "ethanol"
-      },
-      "ref": "stock2"
-    },
-    {
+      "comment": "The sandbox round stocks some ethanol of its own; how many varies from round to round (the game fills cabinets at random). Remove all of it so the counts below are exact.",
       "call": "world_remove",
       "args": {
-        "id": "$stock2"
+        "filter": {
+          "kind": "item",
+          "prefab": "ethanol"
+        },
+        "match": "all"
       }
     },
     {

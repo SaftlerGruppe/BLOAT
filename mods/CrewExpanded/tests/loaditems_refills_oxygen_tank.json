@@ -1,13 +1,14 @@
 {
   "name": "CrewExpanded: Load Items carries an empty oxygen tank from a cabinet to a refiller",
-  "description": "One full tank is taken out of an oxygen tank shelf (the Dugong's shelves start full, and Load Items only targets refillers with a free slot), and an empty tank is put into a cabinet (a loose one could also be stored by vanilla's Cleanup Items). The only bot is ordered to load oxygen tanks and must carry the tank into that shelf.",
+  "description": "One full tank is taken out of an oxygen tank shelf (the Dugong's shelves start full, and Load Items only targets refillers with a free slot), and an empty tank is put into a cabinet (a loose one could also be stored by vanilla's Cleanup Items). The only bot is ordered to load oxygen tanks and must carry the tank into a refiller with room: that shelf, or the oxygen generator, which takes tanks too once the reactor powers it.",
   "setup": {
     "mods": ["CrewExpanded"],
     "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 1, "difficulty": 0 },
     "refs": {
       "bot": { "kind": "character", "team": "Team1" },
       "cabinet": { "kind": "item", "prefab": "mediumsteelcabinet" },
-      "shelf": { "kind": "item", "prefab": "oxygentankshelf2" }
+      "shelf": { "kind": "item", "prefab": "oxygentankshelf2" },
+      "generator": { "kind": "item", "prefab": "oxygenerator" }
     }
   },
   "steps": [
@@ -15,7 +16,7 @@
     { "call": "world_remove", "args": { "id": "$full" } },
     { "call": "world_spawn", "args": { "kind": "item", "prefab": "oxygentank", "inventory": "$cabinet", "condition": 0 }, "ref": "tank" },
     { "call": "character_order", "args": { "character": "$bot", "action": "order", "order": "loaditems", "option": "oxygentanks" } },
-    { "wait_until": { "property": "Container", "of": { "id": "$tank" }, "value": "$shelf" }, "timeout": 180 }
+    { "wait_until": { "any": [{ "property": "Container", "of": { "id": "$tank" }, "value": "$shelf" }, { "property": "Container", "of": { "id": "$tank" }, "value": "$generator" }] }, "timeout": 180 }
   ],
   "assert": [
     { "property": "Order", "of": { "id": "$bot" }, "value": "loaditems" },
