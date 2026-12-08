@@ -114,3 +114,9 @@ behaviour on 113, and 51 `AITrigger`s (mostly "escape for a few seconds after he
 stalker, the "random" stand-ins) run on afflictions and status effects. So its creatures already carry a lot of
 "natural" behaviour; it is rarely seen because creatures are spawned next to the sub in attack waves. Level 1 alone
 would already show much of it, and level 2 would be scaling numbers its authors chose, never replacing them.
+
+## 5. Ideas for later (not decided)
+
+| Idea | Note |
+|---|---|
+| **Tactics around the submarine** (user, 2026-12-08) | The mod could later also change how creatures act when they attack a submarine, and what they do once they are inside one. Not part of the first version: it means changing creature behaviour, which D9 rules out for now. If taken up, it starts at level 2 of section 4 (adjusting the numbers creatures already have), so that it keeps working with any creature mod. |
