@@ -1,6 +1,6 @@
 # CrewExpanded — Loot Bodies Plan
 
-Status: **Planned 2026-12-07.** Feature of CrewExpanded after Restock Equipment ([PLAN.md](PLAN.md)), Mine Nearby
+Status: **Built 2026-12-08** (planned 2026-12-07). Feature of CrewExpanded after Restock Equipment ([PLAN.md](PLAN.md)), Mine Nearby
 ([MINE_NEARBY.md](MINE_NEARBY.md)), Clean Stains ([CLEAN_STAINS.md](CLEAN_STAINS.md)), the Deconstruct overhaul, Recycle
 and Sort Storage (`docs/SORT_STORAGE.md` on branch `crewexpanded/sort-storage`). Target game version **1.15.34.1**.
 
@@ -26,7 +26,7 @@ Sources: the game source (`FakeFishGames/Barotrauma`, `master` at d0f6921, match
 | L6 | The bodies | **Left where they lie** (decided 2026-12-07). Nobody drags, ejects or deconstructs them; vanilla despawns corpses later (2.5) |
 | L7 | Where items go | **`Destinations.FindStorage`**, as in every other order of the mod: the best-ranked container with room, claimed before the bot takes the item, so it's never dropped on the floor on purpose |
 | L8 | Sort Storage's T8 | **A narrow exception** (decided 2026-12-07). T8 ("bots never take items out of another character's inventory") stays for every living character and for the crew, dead or alive. Looting is the only exception: dead enemy bodies (L2, L3), only through Cleanup Items or idle looting. Sort Storage keeps ignoring bodies. Looted items go through `FindStorage`, which ranks containers like Sort Storage (T7), so Sort Storage never has to move them again |
-| L9 | Idle looting | **Yes, with an on/off setting** (decided 2026-12-07): idle bots loot enemy bodies on their own, through a **hidden** order `bloat_crewexpanded_lootbodies` used only as an autonomous entry (4.4), so vanilla's idle tidying is not widened. *Proposed, not yet confirmed by the user:* default on, and the same extra settings as idle cleaning (Clean Stains S4): preferred jobs (default `assistant`) and any idle bot when none of those is free (default on). Only the player crew, never at outposts |
+| L9 | Idle looting | **Yes, with an on/off setting** (decided 2026-12-07): idle bots loot enemy bodies on their own, through a **hidden** order `bloat_crewexpanded_lootbodies` used only as an autonomous entry (4.4), so vanilla's idle tidying is not widened. Defaults **confirmed 2026-12-08**: on, and the same extra settings as idle cleaning (Clean Stains S4): preferred jobs (default `assistant`) and any idle bot when none of those is free (default on). Only the player crew, never at outposts |
 
 ---
 
@@ -268,8 +268,8 @@ human spawned with `world_spawn` and `"team": "None"` or `"Team2"` (or a crawler
 only sets serializable properties: `AllowStealing` is one, `SpawnedInNonPlayerOutpostOrSubmarine` isn't, so the theft
 test marks an item with a cheat-only mod command instead. Version: the next minor release after the features before it.
 
-**Time scale:** scenarios run faster than real time, `tools/barotest.sh --time-scale 8` (up to 16), with 1x only as a
-fallback when a scenario fails at speed. Every timer in this feature counts simulated time (the 60 s skip of an item with
+**Time scale:** scenarios run at the maximum, `tools/barotest.sh --time-scale 16` (AGENTS.md §6), with a lower scale
+only to diagnose a failure. Every timer in this feature counts simulated time (the 60 s skip of an item with
 no storage, AI search intervals, vanilla's corpse despawn timer, which adds `deltaTime`), so no scenario below needs 1x.
 Timeouts are written in simulated seconds with room to spare. The only step that is wall-clock bound is the two-client
 test in L4, which is done by hand in game, not as a scenario.
@@ -311,7 +311,7 @@ test in L4, which is done by hand in game, not as a scenario.
 - ☐ Dismissal mid-carry: the item goes to storage (shared put-away).
 - ☐ Round end mid-loot and plugin unload; then vanilla Cleanup Items still works.
 - ☐ A corpse that despawns mid-loot: the bot abandons cleanly (LQ5). Uses vanilla's `despawnnow [character]` console command
-  (duffel bag and all) rather than waiting out `CorpseDespawnDelay`, so it runs at 8x like the rest.
+  (duffel bag and all) rather than waiting out `CorpseDespawnDelay`, so it runs at 16x like the rest.
 
 **Test helpers (cheat-only):** `bloat_crewexpanded_markstolen <id>` (marks an item as outpost property, for the theft
 test), `bloat_crewexpanded_lootables` lists lootable bodies and items with the reason any is
@@ -325,8 +325,8 @@ skipped (friendly, alive, illegitimate, no room), and `bloat_crewexpanded_loottr
 |---|---|---|
 | LQ1 | `hidden="true"` keeps the order out of the command UI (`IsOrderAvailable`); does it also stay out of the context menu and the order report list, and does it show in a bot's order icon while it loots idly? | L0 probe, in game |
 | LQ2 | Can a bot reach every body: monsters whose collider is large or whose body is half in a wall, bodies in water? | L0 probe; `loot_crawler.json` |
-| LQ3 | A husked crewmate (now a `Humanhusk`, hostile to us): loot it as an enemy (its gear is ours), or treat it as crew? | Ask the user when L2 is built; default: loot (it's an enemy by L2) |
-| LQ4 | Do some worn items refuse to come off a corpse (e.g. items with no `Any` slot whose take fails), and does `TakeItem` with `wear: false` move suits into pockets or hands? | L0 probe with a diving suit and a helmet |
+| LQ3 | A husked crewmate (now a `Humanhusk`, hostile to us): loot it as an enemy (its gear is ours), or treat it as crew? | **Answered 2026-12-08: treat as crew.** The husk is a new character with team None and a copy of the crewmate's info (`AfflictionHusk.CreateAIHusk`), so `LootTargets.IsHuskedCrewmate` recognises it by name and job among the crew manager's infos. `loot_crewmate.json` |
+| LQ4 | Do some worn items refuse to come off a corpse (e.g. items with no `Any` slot whose take fails), and does `TakeItem` with `wear: false` move suits into pockets or hands? | **Answered 2026-12-08.** `TakeItem(wear: false)` only uses `Holdable`, so items with no `Any` slot and no hand slot (diving suits: `OuterClothes` only; bags: `Bag` only) can't be carried in pockets. User's choice: **wear-carry** them when the bot's slot is free (`AIObjectiveDeliver.MayWearToCarry`; nothing the bot wears is swapped out), and since suits fit only diving suit lockers, which `FindStorage` never picks, looted items go to `FindStorage` first, else the nearest container the item names as preferred (`LootTargets.FindDestination`). `loot_pirate.json`, `loot_no_room.json` |
 | LQ5 | Corpses despawn into a duffel bag (2.5), which neither vanilla nor this feature empties. Should idle looting also unload duffel bags of enemies? The bag only knows the name and job | After L2, if players report full bags |
 | LQ6 | Should looting skip items the crew can't use or sell (e.g. a husk's items, monster loot nobody wants) to save trips? | Playtesting |
 | LQ7 | Sort Storage's plan (T8, rule 3) should cross-reference L8 so the exception is written in both places | Follow-up on branch `crewexpanded/sort-storage` |

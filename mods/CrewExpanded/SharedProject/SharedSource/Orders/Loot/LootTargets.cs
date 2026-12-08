@@ -50,6 +50,8 @@ public static class LootTargets
         reason = "";
         if (body == bot) { reason = "self"; return false; }
         if (body.Removed || body.Inventory == null) { reason = "removed"; return false; }
+        // Before the alive check, so the debug command reports a living husk as what it is.
+        if (IsHuskedCrewmate(body)) { reason = "husked crewmate"; return false; }
         // Dead only (L3): unconscious or stunned enemies keep their items.
         if (!body.IsDead) { reason = "alive"; return false; }
         if (body.CurrentHull == null || body.Submarine is not Submarine sub) { reason = "outside"; return false; }
@@ -63,7 +65,6 @@ public static class LootTargets
         // Crew, dead or alive, keep their gear (L8); so do pets and friendly NPCs (L2).
         if (body.TeamID == bot.TeamID) { reason = "crew"; return false; }
         if (body.IsPet) { reason = "pet"; return false; }
-        if (IsHuskedCrewmate(body)) { reason = "husked crewmate"; return false; }
         if (HumanAIController.IsFriendly(bot, body)) { reason = "friendly"; return false; }
         return true;
     }

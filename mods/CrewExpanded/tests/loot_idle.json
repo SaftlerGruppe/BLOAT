@@ -1,0 +1,35 @@
+{
+  "name": "CrewExpanded Loot Bodies L3: an idle assistant loots on its own, silently; with the setting off, nobody does",
+  "description": "Idle looting off (lootautonomousenabled false): a dead hostile's bandage stays on the body for 40 s. Switched on: the idle assistant, with no order, stores it. The bot says nothing about it. Fails without the mod: never looted.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": {"mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "jobs": ["assistant"], "lock_sub": true, "difficulty": 0},
+    "settings": [
+      {"package": "CrewExpanded", "setting": "lootautonomousenabled", "value": false}
+    ],
+    "refs": {
+      "room": {"kind": "hull", "name": "crew"}
+    }
+  },
+  "steps": [
+    {"call": "console_exec", "args": {"command": "enablecheats"}},
+    {"call": "console_exec", "args": {"command": "power"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_loottrace on"}},
+    {"call": "world_spawn", "args": {"kind": "character", "prefab": "human", "job": "assistant", "name": "Pirata", "team": "Team2", "add_to_crew": false, "hull": "$room"}, "ref": "pirate"},
+    {"tick": 1},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "antibleeding1", "inventory": "$pirate"}, "ref": "bandage"},
+    {"tick": 1},
+    {"call": "console_exec", "args": {"command": "kill Pirata"}},
+    {"tick": 40},
+    {"wait_until": {"all": [{"property": "Container", "of": {"id": "$bandage"}, "value": "$pirate"}, {"log": "looting antibleeding1", "count": 0}]}, "timeout": 1},
+    {"call": "mods_settings_set", "args": {"package": "CrewExpanded", "setting": "lootautonomousenabled", "value": true}},
+    {"wait_until": {"log": "stored antibleeding1", "min": 1}, "timeout": 240},
+    {"tick": 2}
+  ],
+  "assert": [
+    {"exists": {"kind": "item", "container": "$pirate", "prefab": "antibleeding1"}, "count": 0},
+    {"exists": {"kind": "item", "container": "$crew1", "prefab": "antibleeding1"}, "count": 0},
+    {"property": "ObjectiveIsOrder", "of": {"id": "$crew1"}, "value": false},
+    {"log": "looting antibleeding1 (${bandage}) off Pirata", "count": 1}
+  ]
+}

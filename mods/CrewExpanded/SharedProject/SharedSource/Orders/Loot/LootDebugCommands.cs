@@ -61,12 +61,13 @@ public static class LootDebugCommands
         }
         reply($"Lootables for {bot.Name}: may loot {LootTargets.MayLoot(bot)}, idle {AutonomousLooting.MayLoot(bot)}.");
         int count = 0;
-        foreach (Character body in Character.CharacterList.Where(static c => c.IsDead && !c.Removed))
+        // The living too, with the reason they're refused: tests read it (a dead husk can't be kept on a headless server).
+        foreach (Character body in Character.CharacterList.Where(c => c != bot && !c.Removed))
         {
             bool lootable = LootTargets.IsLootableBody(body, bot, out string reason);
             reply($"  {body.Name} ({body.ID}, {body.SpeciesName}): {(lootable ? "lootable" : reason)}"
                 + $"{(lootable && !LootTargets.IsHullSafe(body, bot) ? ", room not safe" : "")}");
-            if (body.Inventory == null) { continue; }
+            if (body.Inventory == null || !body.IsDead) { continue; }
             foreach (Item item in body.Inventory.AllItems.Distinct())
             {
                 bool itemOk = LootTargets.IsLootableItemOn(item, body, bot, out string itemReason);

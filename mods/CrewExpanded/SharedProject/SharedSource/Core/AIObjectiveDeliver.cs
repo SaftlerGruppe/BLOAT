@@ -1,5 +1,6 @@
 using Barotrauma;
 using Barotrauma.Items.Components;
+using Microsoft.Xna.Framework;
 
 namespace CrewExpanded.Core;
 
@@ -78,6 +79,15 @@ public sealed class AIObjectiveDeliver : AIObjective
     /// <summary>The item was handed to vanilla's put-away instead of reaching a destination.</summary>
     public bool HandedOff { get; private set; }
 
+    /// <summary>Why the objective gave up, for traces; empty while it hasn't.</summary>
+    public string AbandonReason { get; private set; } = "";
+
+    private void GiveUp(string reason)
+    {
+        AbandonReason = reason;
+        Abandon = true;
+    }
+
     /// <summary>The bot holds the item; the caller must keep this objective alive until it's put somewhere.</summary>
     public bool IsCarrying => Item != null && !IsCompleted && !Abandon && character.HasItem(Item);
 
@@ -123,13 +133,13 @@ public sealed class AIObjectiveDeliver : AIObjective
     {
         if (character.AIController is not HumanAIController ai)
         {
-            Abandon = true;
+            GiveUp("not a human bot");
             return;
         }
         Item ??= chooseItem?.Invoke();
         if (Item == null || Item.Removed)
         {
-            Abandon = true;
+            GiveUp("item gone");
             return;
         }
         if (Destination != null && Destination.Contains(Item))
@@ -163,16 +173,21 @@ public sealed class AIObjectiveDeliver : AIObjective
     {
         // Someone else has it (only a body may be looted, and only when allowed), or another bot is fetching it.
         Character? body = item.GetRootInventoryOwner() as Character;
-        if ((body != null && (MayTakeFromBody == null || !MayTakeFromBody(item))) || !TargetReservations.TryReserve(item, character))
+        if (body != null && (MayTakeFromBody == null || !MayTakeFromBody(item)))
         {
-            Abandon = true;
+            GiveUp("may not take it from the body");
+            return;
+        }
+        if (!TargetReservations.TryReserve(item, character))
+        {
+            GiveUp("reserved by someone else");
             return;
         }
         if (body != null)
         {
-            if (!character.CanInteractWith(body))
+            if (!IsInReach(body))
             {
-                WalkTo(body, onFail: () => Abandon = true);
+                WalkTo(BodyTarget(body), onFail: () => GiveUp("cannot reach the body"));
                 return;
             }
         }
@@ -181,7 +196,7 @@ public sealed class AIObjectiveDeliver : AIObjective
             Item source = item.GetRootInventoryOwner() as Item ?? item;
             if (!character.CanInteractWith(source, checkLinked: false))
             {
-                WalkTo(source, onFail: () => Abandon = true);
+                WalkTo(source, onFail: () => GiveUp("cannot reach the item"));
                 return;
             }
         }
@@ -192,8 +207,38 @@ public sealed class AIObjectiveDeliver : AIObjective
             && !ai.TakeItem(item, character.Inventory, equip: false, wear: false, dropOtherIfCannotMove: false)
             && !(MayWearToCarry && TryWear(ai, item)))
         {
-            Abandon = true;
+            GiveUp("cannot take it");
         }
+    }
+
+    /// <summary>
+    /// Within reach of a body. Not vanilla's <c>CanInteractWith(Character)</c>: that refuses disabled characters, and a
+    /// server disables every body no player is near (Character.UpdateAll), even one lying in our sub.
+    /// </summary>
+    private bool IsInReach(Character body)
+    {
+        float reachSquared = Character.MaxCharacterInteractionDistance * Character.MaxCharacterInteractionDistance;
+        bool near = Vector2.DistanceSquared(character.WorldPosition, body.WorldPosition) <= reachSquared
+            || Vector2.DistanceSquared(character.WorldPosition, body.AnimController.MainLimb.WorldPosition) <= reachSquared;
+        return near && (character.CurrentHull == body.CurrentHull || character.CanSeeTarget(body));
+    }
+
+    private OrderTarget? bodyTarget;
+    private Character? bodyTargetOf;
+
+    /// <summary>
+    /// Where to walk to reach a body: its spot, not the character. Walking "to a character" only ends once vanilla
+    /// lets the bot interact with it, which it never does with a disabled body (see <see cref="IsInReach"/>).
+    /// </summary>
+    private ISpatialEntity BodyTarget(Character body)
+    {
+        if (bodyTarget == null || bodyTargetOf != body || Vector2.DistanceSquared(bodyTarget.WorldPosition, body.WorldPosition) > 100.0f * 100.0f)
+        {
+            // A world position: OrderTarget makes it relative to the hull's sub itself.
+            bodyTarget = new OrderTarget(body.WorldPosition, body.CurrentHull);
+            bodyTargetOf = body;
+        }
+        return bodyTarget;
     }
 
     /// <summary>Wears the item if every slot it needs is free (see <see cref="MayWearToCarry"/>).</summary>

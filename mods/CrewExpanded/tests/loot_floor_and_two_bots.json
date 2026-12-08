@@ -1,0 +1,47 @@
+{
+  "name": "CrewExpanded Loot Bodies: floor items and bodies in one order, two bots never take the same item",
+  "description": "Two assistants get Cleanup Items. Two dead hostiles hold three items each; a wrench and a screwdriver lie on the floor. Every item ends up in storage, the floor items through vanilla's code, and each loot item is looted exactly once. Fails without the mod: the bodies keep their items.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": {"mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "jobs": ["assistant", "assistant"], "lock_sub": true, "difficulty": 0},
+    "refs": {
+      "room": {"kind": "hull", "name": "crew"}
+    }
+  },
+  "steps": [
+    {"call": "console_exec", "args": {"command": "enablecheats"}},
+    {"call": "console_exec", "args": {"command": "power"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_loottrace on"}},
+    {"call": "world_spawn", "args": {"kind": "character", "prefab": "human", "job": "assistant", "name": "Pirata", "team": "Team2", "add_to_crew": false, "hull": "$room"}, "ref": "p1"},
+    {"call": "world_spawn", "args": {"kind": "character", "prefab": "human", "job": "assistant", "name": "Bandido", "team": "Team2", "add_to_crew": false, "hull": "$room"}, "ref": "p2"},
+    {"tick": 1},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "antibleeding1", "inventory": "$p1"}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "revolver", "inventory": "$p1"}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "alienblood", "inventory": "$p1"}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "antibleeding2", "inventory": "$p2"}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "smg", "inventory": "$p2"}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "fiberplant", "inventory": "$p2"}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "wrench", "hull": "$room"}, "ref": "wrench"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "screwdriver", "hull": "$room"}, "ref": "driver"},
+    {"tick": 1},
+    {"call": "console_exec", "args": {"command": "kill Pirata"}},
+    {"call": "console_exec", "args": {"command": "kill Bandido"}},
+    {"tick": 1},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "cleanupitems"}},
+    {"call": "character_order", "args": {"character": "$crew2", "action": "order", "order": "cleanupitems"}},
+    {"wait_until": {"all": [{"log": "stored antibleeding1", "min": 1}, {"log": "stored revolver", "min": 1}, {"log": "stored alienblood", "min": 1}, {"log": "stored antibleeding2", "min": 1}, {"log": "stored smg", "min": 1}, {"log": "stored fiberplant", "min": 1}, {"property": "Container", "of": {"id": "$wrench"}, "op": "ne", "value": 0}, {"property": "Container", "of": {"id": "$driver"}, "op": "ne", "value": 0}]}, "timeout": 400},
+    {"tick": 5}
+  ],
+  "assert": [
+    {"log": "looting antibleeding1", "count": 1},
+    {"log": "looting revolver", "count": 1},
+    {"log": "looting alienblood", "count": 1},
+    {"log": "looting antibleeding2", "count": 1},
+    {"log": "looting smg", "count": 1},
+    {"log": "looting fiberplant", "count": 1},
+    {"property": "Container", "of": {"id": "$wrench"}, "op": "ne", "value": "$crew1"},
+    {"property": "Container", "of": {"id": "$wrench"}, "op": "ne", "value": "$crew2"},
+    {"property": "Container", "of": {"id": "$driver"}, "op": "ne", "value": "$crew1"},
+    {"property": "Container", "of": {"id": "$driver"}, "op": "ne", "value": "$crew2"}
+  ]
+}

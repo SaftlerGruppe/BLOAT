@@ -106,7 +106,7 @@ public sealed class AIObjectiveLootItem : AIObjective
             },
             onAbandon: () =>
             {
-                LootTrace.Log(character, $"gave up on {Item.Prefab.Identifier} ({Item.ID})");
+                LootTrace.Log(character, $"gave up on {Item.Prefab.Identifier} ({Item.ID}): {deliver?.AbandonReason}");
                 Abandon = true;
             });
     }

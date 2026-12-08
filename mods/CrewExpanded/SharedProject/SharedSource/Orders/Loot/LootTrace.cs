@@ -15,6 +15,6 @@ public static class LootTrace
     public static void Log(Character character, string message)
     {
         if (!Enabled) { return; }
-        Services.DebugConsole.NewMessage($"[Loot] {character.Name}: {message}", Color.Khaki);
+        Services.DebugConsole.NewMessage($"[Loot] {character.Name} ({character.ID}): {message}", Color.Khaki);
     }
 }

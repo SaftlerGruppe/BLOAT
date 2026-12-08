@@ -55,16 +55,7 @@ public sealed class LootWork
     /// </summary>
     public IReadOnlyList<Item> GetList(Dictionary<Item, AIObjective> objectives)
     {
-        list.Clear();
-        listed.Clear();
-        foreach (var (item, objective) in objectives)
-        {
-            if (objective is AIObjectiveLootItem && listed.Add(item)) { list.Add(item); }
-        }
-        foreach (Item item in adopted)
-        {
-            if (listed.Add(item)) { list.Add(item); }
-        }
+        InFlight(objectives);
         bool may = mayLoot(character);
         if (may != lastMayLoot)
         {
@@ -78,6 +69,22 @@ public sealed class LootWork
             {
                 if (listed.Add(item)) { list.Add(item); }
             }
+        }
+        return list;
+    }
+
+    /// <summary>Only the loot items already being worked on (taken, or with a running objective).</summary>
+    public IReadOnlyList<Item> InFlight(Dictionary<Item, AIObjective> objectives)
+    {
+        list.Clear();
+        listed.Clear();
+        foreach (var (item, objective) in objectives)
+        {
+            if (objective is AIObjectiveLootItem && listed.Add(item)) { list.Add(item); }
+        }
+        foreach (Item item in adopted)
+        {
+            if (listed.Add(item)) { list.Add(item); }
         }
         return list;
     }

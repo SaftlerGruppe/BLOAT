@@ -45,15 +45,23 @@ public sealed class AIObjectiveLootBodies : AIObjectiveLoop<Item>, IWatchedOrder
     {
         if (Targets.Count == 0) { return 0; }
         // An ordered bot loots through Cleanup Items; nothing doubles up (4.4).
-        if (objectiveManager.HasOrder<AIObjectiveCleanupItems>() && !SubObjectives.OfType<AIObjectiveLootItem>().Any(item => item.IsCarrying))
+        if (HasCleanupOrder && !SubObjectives.OfType<AIObjectiveLootItem>().Any(item => item.IsCarrying))
         {
             return 0;
         }
         return AIObjectiveManager.RunPriority - 0.5f;
     }
 
-    // The base constructor may already update targets; until loot is assigned there is nothing to loot.
-    protected override IEnumerable<Item> GetList() => loot?.GetList(Objectives) ?? Enumerable.Empty<Item>();
+    /// <summary>The bot has the Cleanup Items order, which loots instead (4.4).</summary>
+    private bool HasCleanupOrder => objectiveManager.HasOrder<AIObjectiveCleanupItems>();
+
+    // The base constructor may already update targets; until loot is assigned there is nothing to loot. While the bot
+    // has the Cleanup Items order, only what this entry already carries is finished.
+    protected override IEnumerable<Item> GetList()
+    {
+        if (loot == null) { return Enumerable.Empty<Item>(); }
+        return HasCleanupOrder ? loot.InFlight(Objectives) : loot.GetList(Objectives);
+    }
 
     protected override bool IsValidTarget(Item target) => loot?.IsValidTarget(target, Objectives) ?? false;
 

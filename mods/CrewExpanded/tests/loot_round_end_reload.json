@@ -1,0 +1,47 @@
+{
+  "name": "CrewExpanded Loot Bodies L4: the round ends mid-loot, the plugin reloads, vanilla-backed Cleanup Items and looting work again",
+  "description": "An ordered assistant carries a revolver off a dead hostile when the round ends; the plugin is reloaded and a new round started. A fresh order loots a new body there (the subclass is built again) and a floor wrench is put away. Errors in Dispose, stale claims or leaked objectives would log errors or stop the second round. Fails without the mod: nothing is looted.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": {"mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "jobs": ["assistant"], "lock_sub": true, "difficulty": 0},
+    "refs": {
+      "room": {"kind": "hull", "name": "crew"}
+    }
+  },
+  "ignore_log_errors": [
+    "Plugin unloaded."
+  ],
+  "steps": [
+    {"call": "console_exec", "args": {"command": "enablecheats"}},
+    {"call": "console_exec", "args": {"command": "power"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_loottrace on"}},
+    {"call": "world_spawn", "args": {"kind": "character", "prefab": "human", "job": "assistant", "name": "Pirata", "team": "Team2", "add_to_crew": false, "hull": "$room"}, "ref": "pirate"},
+    {"tick": 1},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "revolver", "inventory": "$pirate"}, "ref": "rev"},
+    {"tick": 1},
+    {"call": "console_exec", "args": {"command": "kill Pirata"}},
+    {"tick": 1},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "cleanupitems"}},
+    {"wait_until": {"property": "Container", "of": {"id": "$rev"}, "value": "$crew1"}, "timeout": 240},
+    {"call": "round_end", "args": {}},
+    {"call": "mods_reload", "args": {"package": "CrewExpanded"}},
+    {"call": "round_start", "args": {"mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "jobs": ["assistant"], "lock_sub": true, "difficulty": 0}},
+    {"comment": "Ids from before the reload are stale, and the trace setting was reset.", "call": "console_exec", "args": {"command": "enablecheats"}},
+    {"call": "console_exec", "args": {"command": "power"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_loottrace on"}},
+    {"call": "world_list", "args": {"kind": "hull", "name": "crew"}, "ref": "room2"},
+    {"call": "world_list", "args": {"kind": "character", "team": "Team1", "alive": true}, "ref": "bot2"},
+    {"call": "world_spawn", "args": {"kind": "character", "prefab": "human", "job": "assistant", "name": "Bandido", "team": "Team2", "add_to_crew": false, "hull": "$room2"}, "ref": "p2"},
+    {"tick": 1},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "antibleeding1", "inventory": "$p2"}, "ref": "b2"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "wrench", "hull": "$room2"}, "ref": "wrench"},
+    {"tick": 1},
+    {"call": "console_exec", "args": {"command": "kill Bandido"}},
+    {"tick": 1},
+    {"call": "character_order", "args": {"character": "$bot2", "action": "order", "order": "cleanupitems"}},
+    {"wait_until": {"all": [{"log": "stored antibleeding1 (${b2})", "min": 1}, {"property": "Container", "of": {"id": "$wrench"}, "op": "ne", "value": 0}, {"property": "Container", "of": {"id": "$wrench"}, "op": "ne", "value": "$bot2"}]}, "timeout": 240}
+  ],
+  "assert": [
+    {"exists": {"kind": "item", "container": "$p2", "prefab": "antibleeding1"}, "count": 0}
+  ]
+}
