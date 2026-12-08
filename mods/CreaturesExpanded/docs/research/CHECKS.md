@@ -270,6 +270,11 @@ default and put hostile pairs together on purpose, not the other way round.
 
 **What it means.** The mod can be server-side only, like DeathSyncFix. Players who join a server do not need it.
 
+Found while planning (2026-12-07): one thing a client without the mod does not get. A client does not know where a
+hidden or frozen creature is, so Sonar Expanded on that client cannot hear a placed group before it is awake, or a
+called group on its way (Sonar Expanded only hears frozen creatures that are in the client's character list,
+`HearingModel.cs:557-593`). In singleplayer there is no such gap. `PLAN.md` 3.9 proposes an optional client part.
+
 ## T9. What is left for the hidden-spawn rules?
 
 With groups placed from the start, the rules in [`SPAWN_HIDING.md`](SPAWN_HIDING.md) are needed in four places only:

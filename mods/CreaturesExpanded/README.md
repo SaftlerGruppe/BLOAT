@@ -7,5 +7,6 @@ themselves, and the crew happens to have to drive through it. Nothing pops into 
 Meant to work with any creature mod (tested against Barotraumatic) and to accompany Sonar Expanded and Crew Expanded.
 
 - Design: [`docs/DESIGN.md`](docs/DESIGN.md)
+- Technical plan (draft): [`docs/PLAN.md`](docs/PLAN.md)
 - Technical checks: [`docs/research/CHECKS.md`](docs/research/CHECKS.md)
 - Research: [`docs/research/`](docs/research/)
