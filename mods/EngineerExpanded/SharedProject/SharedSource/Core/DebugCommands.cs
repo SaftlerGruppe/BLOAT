@@ -1,0 +1,223 @@
+using System.Globalization;
+using Barotrauma;
+using Barotrauma.Items.Components;
+using Barotrauma.Plugins;
+using EngineerExpanded.Simulation;
+#if SERVER
+using Barotrauma.Networking;
+#endif
+
+namespace EngineerExpanded.Core;
+
+/// <summary>
+/// Registers cheat-only console commands for inspecting and testing electrical device states.
+/// </summary>
+public static class DebugCommands
+{
+    public static void RegisterAll()
+    {
+        Register("ee_list",
+            "ee_list: Lists all managed Screwdriver-repaired electrical devices grouped by archetype.",
+            ListDevices);
+
+        Register("ee_inspect",
+            "ee_inspect <itemId>: Shows full fault state, severity, stress buffers, and Multimeter readings for a managed device.",
+            InspectDevice);
+
+        Register("ee_fault",
+            "ee_fault <itemId> <fault> [value]: Injects a fault (moisture|corrosion|fuse|bypass|loose|capacitor|insulation|tape|board|open|breaker).",
+            InjectFault);
+
+        Register("ee_clear",
+            "ee_clear <itemId>: Resets a managed device to healthy.",
+            ClearDevice);
+
+        Register("ee_stress",
+            "ee_stress <itemId> <moisture|impact|overload|emp> <amount>: Injects tolerance stress into a managed device.",
+            InjectStress);
+
+        Register("ee_action",
+            "ee_action <itemId> <action> [characterId]: Executes a RepairActionKind on a managed device.",
+            ExecuteAction);
+    }
+
+    private static void Register(string name, string help, Action<string[], Action<string>> run)
+    {
+        Action<string> replyLocal = static message => Services.DebugConsole.NewMessage(message);
+#if SERVER
+        Services.DebugConsole.RegisterCommand(name, help, CommandFlags.IsCheat,
+            onCommandExecuted: args => run(args, replyLocal),
+            onCommandExecutedByClient: (client, _, args) => run(args, message => GameMain.Server?.SendConsoleMessage(message, client)));
+#else
+        Services.DebugConsole.RegisterCommand(name, help, CommandFlags.IsCheat,
+            onCommandExecuted: args => run(args, replyLocal));
+#endif
+    }
+
+    private static void ListDevices(string[] args, Action<string> reply)
+    {
+        if (ElectricalDeviceRegistry.AllStates.Count == 0 && Item.ItemList.Count > 0)
+        {
+            ElectricalDeviceRegistry.RefreshAll();
+        }
+
+        var states = ElectricalDeviceRegistry.AllStates.Values.ToList();
+        reply($"[EngineerExpanded] Managed electrical devices: {states.Count}");
+
+        foreach (DeviceArchetype archetype in Enum.GetValues<DeviceArchetype>())
+        {
+            int count = states.Count(s => s.Archetype == archetype);
+            reply($"  {archetype}: {count}");
+        }
+
+        foreach (ElectricalDeviceState state in states.Take(15))
+        {
+            Item? item = Entity.FindEntityByID(state.ItemId) as Item;
+            string name = item?.Name ?? "<missing>";
+            string hull = item?.CurrentHull?.DisplayName.Value ?? "outside";
+            reply($"  #{state.ItemId} {name} [{state.Archetype}] ({hull}) -> {state.Severity}");
+        }
+    }
+
+    private static void InspectDevice(string[] args, Action<string> reply)
+    {
+        if (!TryResolveState(args, reply, out Item item, out ElectricalDeviceState state)) { return; }
+
+        float liveVoltage = item.GetComponent<Powered>()?.Voltage ?? 1.0f;
+        MultimeterReadings r = state.ComputeReadings(1.0f, liveVoltage);
+        bool? canTransfer = item.GetComponent<PowerTransfer>()?.CanTransfer;
+
+        reply($"[EngineerExpanded] #{item.ID} {item.Name} [{state.Archetype}] Severity={state.Severity} Open={state.HousingOpen} BreakerOff={state.BreakerOff} Cond={item.Condition:0.#}/{item.MaxCondition:0.#} CanTransfer={(canTransfer?.ToString() ?? "N/A")}");
+        reply($"  Faults: Moisture={state.Moisture:0.00} Corrosion={state.Corrosion:0.00} FuseBlown={state.FuseBlown} FuseBypassed={state.FuseBypassed} Loose={state.LooseTerminal:0.00} Cap={state.CapacitorDamage:0.00} Insul={state.InsulationDamage:0.00} Taped={state.InsulationTaped} BoardFried={state.ControlBoardFried} FineTuned={state.FineTunedBonus:0.00}");
+        reply($"  Stress: M={state.MoistureStress:0.00} I={state.ImpactStress:0.00} O={state.OverloadStress:0.00} E={state.EmpStress:0.00}");
+        reply($"  Meter: V={r.VoltagePercent:0.0}% (±{r.VoltageJitter:0.0}) Cont={r.Continuity} R={r.ResistanceOhms:0.0}Ohm Leak={r.LeakageMilliamps:0}mA Temp={r.TemperatureCelsius:0.0}C Ctrl={(r.HasControlBoard ? (r.ControlSignalOk ? "OK" : "FAULT") : "N/A")}");
+    }
+
+    private static void InjectFault(string[] args, Action<string> reply)
+    {
+        if (args.Length < 2)
+        {
+            reply("Usage: ee_fault <itemId> <fault> [value]");
+            return;
+        }
+        if (!TryResolveState(args, reply, out Item item, out ElectricalDeviceState state)) { return; }
+
+        string fault = args[1].ToLowerInvariant();
+        float value = 0.7f;
+        if (args.Length >= 3 && (!float.TryParse(args[2], NumberStyles.Float, CultureInfo.InvariantCulture, out value) || value < 0f || value > 1f))
+        {
+            reply($"Invalid value '{args[2]}': expected 0.0..1.0.");
+            return;
+        }
+
+        switch (fault)
+        {
+            case "moisture": state.Moisture = value; break;
+            case "corrosion": state.Corrosion = value; state.TemperatureCelsius = Math.Max(state.TemperatureCelsius, 40f + value * 50f); break;
+            case "fuse": state.FuseBlown = value > 0f; state.FuseBypassed = false; break;
+            case "bypass": state.FuseBlown = false; state.FuseBypassed = value > 0f; break;
+            case "loose": state.LooseTerminal = value; break;
+            case "capacitor": state.CapacitorDamage = value; break;
+            case "insulation": state.InsulationDamage = value; state.TemperatureCelsius = Math.Max(state.TemperatureCelsius, 50f + value * 60f); break;
+            case "tape": state.InsulationTaped = value > 0f; break;
+            case "board": state.ControlBoardFried = state.HasControlBoard && value > 0f; break;
+            case "open": state.HousingOpen = value > 0f; break;
+            case "breaker": state.BreakerOff = value > 0f; break;
+            default:
+                reply($"Unknown fault '{fault}'.");
+                return;
+        }
+
+        state.MarkDirty();
+        reply($"[EngineerExpanded] Updated #{item.ID} {item.Name}: Severity={state.Severity}");
+    }
+
+    private static void ClearDevice(string[] args, Action<string> reply)
+    {
+        if (!TryResolveState(args, reply, out Item item, out ElectricalDeviceState state)) { return; }
+        state.ResetToHealthy();
+        reply($"[EngineerExpanded] Cleared #{item.ID} {item.Name}: Severity={state.Severity}");
+    }
+
+    private static void InjectStress(string[] args, Action<string> reply)
+    {
+        if (args.Length < 3)
+        {
+            reply("Usage: ee_stress <itemId> <moisture|impact|overload|emp> <amount>");
+            return;
+        }
+        if (!TryResolveState(args, reply, out Item item, out ElectricalDeviceState state)) { return; }
+        if (!float.TryParse(args[2], NumberStyles.Float, CultureInfo.InvariantCulture, out float amount) || amount < 0f)
+        {
+            reply($"Invalid amount '{args[2]}'.");
+            return;
+        }
+
+        ElectricalSimulator.InjectStress(item, state, args[1], amount);
+        reply($"[EngineerExpanded] Stressed #{item.ID} ({args[1]}={amount:0.00}): Severity={state.Severity} FuseBlown={state.FuseBlown} Cap={state.CapacitorDamage:0.00} Insul={state.InsulationDamage:0.00} Loose={state.LooseTerminal:0.00}");
+    }
+
+    private static void ExecuteAction(string[] args, Action<string> reply)
+    {
+        if (args.Length < 2)
+        {
+            reply("Usage: ee_action <itemId> <action> [characterId]");
+            return;
+        }
+        if (!TryResolveState(args, reply, out Item item, out ElectricalDeviceState state)) { return; }
+        if (!Enum.TryParse<RepairActionKind>(args[1], ignoreCase: true, out RepairActionKind action))
+        {
+            reply($"Unknown RepairActionKind '{args[1]}'.");
+            return;
+        }
+
+        Character? operatorChar = null;
+        if (args.Length >= 3 && ushort.TryParse(args[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out ushort charId))
+        {
+            operatorChar = Entity.FindEntityByID(charId) as Character;
+        }
+        operatorChar ??= Character.Controlled ?? Character.CharacterList.FirstOrDefault(c => c.IsOnPlayerTeam && !c.IsDead);
+        if (operatorChar == null)
+        {
+            reply("No valid operator character found.");
+            return;
+        }
+
+        RepairActionResult result = SafetyAndRepair.TryExecuteAction(item, operatorChar, action, skipRangeCheck: true);
+        reply($"[EngineerExpanded] Action={action} Outcome={result.Outcome} Detail=\"{result.Detail}\" Severity={state.Severity} FuseBlown={state.FuseBlown}");
+        if (result.Readings is MultimeterReadings r)
+        {
+            reply($"  Meter: V={r.VoltagePercent:0.0}% (±{r.VoltageJitter:0.0}) Cont={r.Continuity} R={r.ResistanceOhms:0.0}Ohm Leak={r.LeakageMilliamps:0}mA Temp={r.TemperatureCelsius:0.0}C");
+        }
+    }
+
+    private static bool TryResolveState(string[] args, Action<string> reply, out Item item, out ElectricalDeviceState state)
+    {
+        item = null!;
+        state = null!;
+        if (args.Length < 1 || !ushort.TryParse(args[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out ushort id))
+        {
+            reply("Provide a valid numeric itemId.");
+            return false;
+        }
+
+        if (Entity.FindEntityByID(id) is not Item found)
+        {
+            reply($"Item #{id} not found.");
+            return false;
+        }
+
+        if (!ElectricalDeviceRegistry.TryGet(found, out state))
+        {
+            if (!ElectricalDeviceRegistry.IsManagedElectricalItem(found))
+            {
+                reply($"Item #{id} ({found.Name}) is not a managed Screwdriver-repaired electrical device.");
+                return false;
+            }
+            state = ElectricalDeviceRegistry.GetOrRegister(found);
+        }
+
+        item = found;
+        return true;
+    }
+}

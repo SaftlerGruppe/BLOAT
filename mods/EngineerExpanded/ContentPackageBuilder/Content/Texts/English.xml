@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<infotexts language="English" nowhitespace="false" translatedname="English">
+  <!-- Items -->
+  <entityname.bloat_engineerexpanded_vdescrewdriver>Insulated Screwdriver</entityname.bloat_engineerexpanded_vdescrewdriver>
+  <entitydescription.bloat_engineerexpanded_vdescrewdriver>A VDE-rated insulated screwdriver that greatly reduces the risk of electric shock when working on live circuits.</entitydescription.bloat_engineerexpanded_vdescrewdriver>
+
+  <entityname.bloat_engineerexpanded_multimeter>Multimeter</entityname.bloat_engineerexpanded_multimeter>
+  <entitydescription.bloat_engineerexpanded_multimeter>Diagnostic meter for measuring voltage, continuity, contact resistance, insulation leakage, temperature, and control signals inside opened electrical housings.</entitydescription.bloat_engineerexpanded_multimeter>
+
+  <entityname.bloat_engineerexpanded_solderingiron>Soldering Iron</entityname.bloat_engineerexpanded_solderingiron>
+  <entitydescription.bloat_engineerexpanded_solderingiron>Used to reflow cold solder joints and replace capacitors or control boards. Never use on a live circuit.</entitydescription.bloat_engineerexpanded_solderingiron>
+
+  <entityname.bloat_engineerexpanded_steelwool>Steel Wool</entityname.bloat_engineerexpanded_steelwool>
+  <entitydescription.bloat_engineerexpanded_steelwool>Abrasive conductive pad for scrubbing oxidation and corrosion off dry electrical contacts. Never touch live terminals with it.</entitydescription.bloat_engineerexpanded_steelwool>
+
+  <entityname.bloat_engineerexpanded_dryingspray>Compressed Air Spray</entityname.bloat_engineerexpanded_dryingspray>
+  <entitydescription.bloat_engineerexpanded_dryingspray>Pressurized drying spray used to clear moisture out of flooded electrical housings before energizing or repairing.</entitydescription.bloat_engineerexpanded_dryingspray>
+
+  <entityname.bloat_engineerexpanded_fuse>Electrical Fuse</entityname.bloat_engineerexpanded_fuse>
+  <entitydescription.bloat_engineerexpanded_fuse>Sacrificial surge-protection fuse. Cleanly cuts power on overload to protect sensitive internal components.</entitydescription.bloat_engineerexpanded_fuse>
+
+  <entityname.bloat_engineerexpanded_capacitor>Capacitor</entityname.bloat_engineerexpanded_capacitor>
+  <entitydescription.bloat_engineerexpanded_capacitor>Replacement electrolytic capacitor for stabilizing voltage ripple and smoothing power delivery. Requires a Soldering Iron.</entitydescription.bloat_engineerexpanded_capacitor>
+
+  <entityname.bloat_engineerexpanded_electricaltape>Electrical Tape</entityname.bloat_engineerexpanded_electricaltape>
+  <entitydescription.bloat_engineerexpanded_electricaltape>Vinyl insulating tape for emergency field patching of scorched wiring. Degrades under sustained heavy load.</entitydescription.bloat_engineerexpanded_electricaltape>
+
+  <!-- Mod Settings -->
+  <bloat_engineerexpanded_setting_wearrate>Passive Wear Rate</bloat_engineerexpanded_setting_wearrate>
+  <bloat_engineerexpanded_setting_wearrate_tooltip>Scales how fast electrical contacts and terminals accumulate gradual wear over missions. Set to 0 to disable passive wear.</bloat_engineerexpanded_setting_wearrate_tooltip>
+
+  <bloat_engineerexpanded_setting_housingresilience>Housing Resilience</bloat_engineerexpanded_setting_housingresilience>
+  <bloat_engineerexpanded_setting_housingresilience_tooltip>Scales sealed-housing tolerance buffers against brief flooding, impacts, and power fluctuations. Higher values prevent rapid fault buildup.</bloat_engineerexpanded_setting_housingresilience_tooltip>
+
+  <bloat_engineerexpanded_setting_shockdamage>Electrical Shock Damage</bloat_engineerexpanded_setting_shockdamage>
+  <bloat_engineerexpanded_setting_shockdamage_tooltip>Scales burn and stun severity from live-work mistakes and exposed housings.</bloat_engineerexpanded_setting_shockdamage_tooltip>
+
+  <bloat_engineerexpanded_setting_repairduration>Repair Duration Multiplier</bloat_engineerexpanded_setting_repairduration>
+  <bloat_engineerexpanded_setting_repairduration_tooltip>Scales the time required to perform diagnostic and repair actions.</bloat_engineerexpanded_setting_repairduration_tooltip>
+
+  <!-- Status Monitor & UI Strings -->
+  <bloat_engineerexpanded_status_healthy>Electrical Status: Healthy</bloat_engineerexpanded_status_healthy>
+  <bloat_engineerexpanded_status_advisory>Electrical Status: Advisory (Check Housing / Jury-Rig)</bloat_engineerexpanded_status_advisory>
+  <bloat_engineerexpanded_status_degraded>Electrical Status: Degraded (Inspection Needed)</bloat_engineerexpanded_status_degraded>
+  <bloat_engineerexpanded_status_critical>Electrical Status: Critical Fault / Offline</bloat_engineerexpanded_status_critical>
+</infotexts>

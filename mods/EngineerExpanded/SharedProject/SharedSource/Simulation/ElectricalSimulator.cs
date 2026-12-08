@@ -1,0 +1,378 @@
+using Barotrauma;
+using Barotrauma.Items.Components;
+using EngineerExpanded.Core;
+using Microsoft.Xna.Framework;
+
+namespace EngineerExpanded.Simulation;
+
+/// <summary>
+/// Authoritative simulation step for sealed-housing stress buffers, fault cascades, thermal buildup,
+/// power grid waste/disconnects, and open-housing shock hazards.
+/// </summary>
+public static class ElectricalSimulator
+{
+    private const float StepInterval = 0.25f;
+    private static float stepAccumulator;
+    private static float openShockCooldown;
+
+    public static void Reset()
+    {
+        stepAccumulator = 0f;
+        openShockCooldown = 0f;
+    }
+
+    public static void Update(float deltaTime)
+    {
+        if (GameMain.NetworkMember is { IsClient: true }) { return; }
+        if (GameMain.GameSession == null || !GameMain.GameSession.IsRunning) { return; }
+
+        // Per-frame cutout timer decay so loose-terminal flickers feel responsive.
+        foreach (ElectricalDeviceState state in ElectricalDeviceRegistry.AllStates.Values)
+        {
+            if (state.IntermittentCutoutTimer > 0f)
+            {
+                state.IntermittentCutoutTimer = Math.Max(0f, state.IntermittentCutoutTimer - deltaTime);
+            }
+        }
+
+        if (openShockCooldown > 0f)
+        {
+            openShockCooldown = Math.Max(0f, openShockCooldown - deltaTime);
+        }
+
+        stepAccumulator += deltaTime;
+        if (stepAccumulator < StepInterval) { return; }
+
+        float dt = stepAccumulator;
+        stepAccumulator = 0f;
+
+        float resilience = Math.Max(0.25f, ModSettings.HousingResilience);
+        float wearRate = Math.Max(0f, ModSettings.WearRate);
+        bool inFriendlyOutpost = Level.IsLoadedFriendlyOutpost;
+
+        foreach (ElectricalDeviceState state in ElectricalDeviceRegistry.AllStates.Values)
+        {
+            if (Entity.FindEntityByID(state.ItemId) is not Item item || item.Removed) { continue; }
+
+            FaultSeverity prevSeverity = state.Severity;
+            bool prevOperational = state.IsOperational;
+
+            float liveVoltage = GetLiveVoltage(item, state);
+            bool energized = state.IsOperational && liveVoltage > 0.1f;
+
+            UpdateFloodExposure(item, state, resilience, dt);
+            UpdateWearAndCascades(item, state, energized, inFriendlyOutpost, wearRate, dt);
+            UpdateIntermittentCutouts(state, energized, dt);
+            ApplyPowerTransferEffects(item, state);
+            CheckOpenHousingHazard(item, state, energized);
+
+            if (state.Severity != prevSeverity || state.IsOperational != prevOperational)
+            {
+                state.MarkDirty();
+            }
+        }
+
+#if SERVER
+        Plugin.BroadcastDirtyStates();
+#endif
+    }
+
+    private static float GetLiveVoltage(Item item, ElectricalDeviceState state)
+    {
+        if (!state.IsOperational) { return 0f; }
+        if (item.GetComponent<Reactor>() is Reactor reactor) { return reactor.PowerOn ? 1.0f : 0f; }
+        if (item.GetComponent<PowerContainer>() is PowerContainer pc) { return (pc.Charge > 0.1f || pc.Voltage > 0.1f) ? 1.0f : 0f; }
+        return item.GetComponent<Powered>()?.Voltage ?? 0f;
+    }
+
+    private static void UpdateFloodExposure(Item item, ElectricalDeviceState state, float resilience, float dt)
+    {
+        if (item.InWater)
+        {
+            if (state.HousingOpen)
+            {
+                state.Moisture = Math.Min(1.0f, state.Moisture + 0.30f * dt);
+                state.MoistureStress = 1.0f;
+                state.MarkDirty();
+            }
+            else
+            {
+                state.MoistureStress = Math.Min(1.0f, state.MoistureStress + (0.025f / resilience) * dt);
+                if (state.MoistureStress >= 1.0f)
+                {
+                    state.Moisture = Math.Min(1.0f, state.Moisture + 0.035f * dt);
+                    state.MarkDirty();
+                }
+            }
+        }
+        else
+        {
+            if (state.MoistureStress > 0f)
+            {
+                state.MoistureStress = Math.Max(0f, state.MoistureStress - 0.06f * dt);
+            }
+        }
+    }
+
+    private static void UpdateWearAndCascades(Item item, ElectricalDeviceState state, bool energized, bool inOutpost, float wearRate, float dt)
+    {
+        if (state.OverloadStress > 0f && energized)
+        {
+            state.OverloadStress = Math.Max(0f, state.OverloadStress - 0.25f * dt);
+        }
+        else if (!energized)
+        {
+            state.OverloadStress = Math.Max(0f, state.OverloadStress - 0.40f * dt);
+        }
+
+        if (state.ImpactStress > 0f)
+        {
+            state.ImpactStress = Math.Max(0f, state.ImpactStress - 0.08f * dt);
+        }
+        if (state.EmpStress > 0f)
+        {
+            state.EmpStress = Math.Max(0f, state.EmpStress - 0.10f * dt);
+        }
+
+        // Gentle calm-cruising wear across missions (disabled at friendly outposts; halved when fine-tuned).
+        float tunedWearMult = state.FineTunedBonus > 0.05f ? 0.50f : 1.0f;
+        if (!inOutpost && energized && wearRate > 0f)
+        {
+            state.Corrosion = Math.Min(1.0f, state.Corrosion + 0.00018f * wearRate * tunedWearMult * dt);
+            state.LooseTerminal = Math.Min(1.0f, state.LooseTerminal + 0.00008f * wearRate * tunedWearMult * dt);
+        }
+
+        if (state.FineTunedBonus > 0f && energized)
+        {
+            state.FineTunedBonus = Math.Max(0f, state.FineTunedBonus - 0.00045f * dt);
+        }
+
+        // Auto-tripping circuit breaker protects un-bypassed devices from runaway heat or severe flooding
+        if (energized && !state.BreakerOff && !state.FuseBypassed
+            && (state.TemperatureCelsius >= 105.0f || state.Moisture >= 0.70f))
+        {
+            state.BreakerOff = true;
+            state.MarkDirty();
+            Plugin.EmitElectricalEffect(item, null, ElectricalEffectKind.BreakerTrip);
+            return;
+        }
+
+        // Wet circuit cascade: accelerated corrosion and wet short stress.
+        if (state.Moisture >= 0.10f && energized)
+        {
+            state.Corrosion = Math.Min(1.0f, state.Corrosion + state.Moisture * 0.012f * dt);
+            if (state.Moisture >= 0.45f)
+            {
+                ApplyOvervoltageStress(item, state, state.Moisture * 1.15f, dt);
+            }
+        }
+
+        // Thermal model.
+        float targetTemp = ElectricalDeviceState.AmbientTemperatureCelsius;
+        if (energized)
+        {
+            float insulHeat = state.InsulationTaped ? state.InsulationDamage * 20.0f : state.InsulationDamage * 55.0f;
+            targetTemp += state.Corrosion * 48.0f + insulHeat + state.LooseTerminal * 18.0f + state.OverloadStress * 25.0f;
+        }
+
+        float tempRate = targetTemp < state.TemperatureCelsius ? 8.0f : 6.0f;
+        if (Math.Abs(targetTemp - state.TemperatureCelsius) <= tempRate * dt)
+        {
+            state.TemperatureCelsius = targetTemp;
+        }
+        else
+        {
+            state.TemperatureCelsius += Math.Sign(targetTemp - state.TemperatureCelsius) * tempRate * dt;
+        }
+
+        // Overheat -> scorched insulation cascade (melts temporary tape under sustained heat).
+        if (state.TemperatureCelsius >= 90.0f && energized)
+        {
+            state.InsulationDamage = Math.Min(1.0f, state.InsulationDamage + 0.015f * dt);
+            if (state.InsulationTaped && state.InsulationDamage >= 0.45f)
+            {
+                state.InsulationTaped = false;
+                state.MarkDirty();
+            }
+        }
+
+        // Critical overheat / exposed scorched wiring -> compartment electrical fire.
+        bool fireRisk = energized && !item.InWater && item.CurrentHull != null
+            && (state.TemperatureCelsius >= 115.0f || (state.InsulationDamage >= 0.75f && !state.InsulationTaped));
+        if (fireRisk)
+        {
+            state.FireHeatTimer += dt;
+            if (state.FireHeatTimer >= 12.0f)
+            {
+                state.FireHeatTimer = 0f;
+                new FireSource(item.WorldPosition);
+            }
+        }
+        else
+        {
+            state.FireHeatTimer = Math.Max(0f, state.FireHeatTimer - dt);
+        }
+    }
+
+    private static void UpdateIntermittentCutouts(ElectricalDeviceState state, bool energized, float dt)
+    {
+        if (!energized || state.LooseTerminal < 0.35f)
+        {
+            state.IntermittentCooldownTimer = 0f;
+            return;
+        }
+
+        if (state.InIntermittentCutout) { return; }
+
+        state.IntermittentCooldownTimer -= dt;
+        if (state.IntermittentCooldownTimer <= 0f)
+        {
+            state.IntermittentCutoutTimer = Rand.Range(0.4f, 1.0f);
+            state.IntermittentCooldownTimer = MathHelper.Lerp(14.0f, 4.0f, state.LooseTerminal);
+        }
+    }
+
+    private static void ApplyPowerTransferEffects(Item item, ElectricalDeviceState state)
+    {
+        if (item.GetComponent<PowerTransfer>() is not PowerTransfer pt) { return; }
+
+        bool shouldTransfer = state.IsOperational && !state.InIntermittentCutout;
+        if (pt.CanTransfer != shouldTransfer)
+        {
+            pt.CanTransfer = shouldTransfer;
+        }
+
+        if (shouldTransfer)
+        {
+            float insulWaste = state.InsulationTaped ? state.InsulationDamage * 30.0f : state.InsulationDamage * 250.0f;
+            float wasteLoad = state.Corrosion * 120.0f + insulWaste;
+            if (wasteLoad > 5.0f)
+            {
+                pt.ExtraLoad = Math.Max(pt.ExtraLoad, wasteLoad);
+            }
+        }
+    }
+
+    private static void CheckOpenHousingHazard(Item item, ElectricalDeviceState state, bool energized)
+    {
+        if (!state.HousingOpen || !energized || openShockCooldown > 0f) { return; }
+
+        foreach (Character c in Character.CharacterList)
+        {
+            if (c.IsDead || c.Removed || !c.InWater || c.CurrentHull != item.CurrentHull) { continue; }
+            if (Vector2.DistanceSquared(c.WorldPosition, item.WorldPosition) > 45.0f * 45.0f) { continue; }
+
+            SafetyAndRepair.ApplyShock(c, baseBurn: 12.0f, baseStun: 1.5f, sourceItem: item, knockbackStrength: 0.90f);
+            openShockCooldown = 3.0f;
+            break;
+        }
+    }
+
+    /// <summary>
+    /// Feeds overvoltage stress into the device's surge tolerance buffer.
+    /// Intact fuses sacrifice themselves cleanly; bypassed fuses let the surge fry internals.
+    /// </summary>
+    public static void ApplyOvervoltageStress(Item item, ElectricalDeviceState state, float excessVoltageRatio, float dt)
+    {
+        float resilience = Math.Max(0.25f, ModSettings.HousingResilience);
+        float tunedMult = state.FineTunedBonus > 0.05f ? 0.70f : 1.0f;
+        state.OverloadStress += (Math.Max(0.1f, excessVoltageRatio) * 0.35f * tunedMult / resilience) * dt;
+        if (state.OverloadStress < 1.0f) { return; }
+
+        state.OverloadStress = 0f;
+        if (!state.FuseBlown && !state.FuseBypassed)
+        {
+            state.FuseBlown = true;
+            state.MarkDirty();
+            return;
+        }
+
+        if (state.FuseBypassed)
+        {
+            state.CapacitorDamage = Math.Min(1.0f, state.CapacitorDamage + 0.45f);
+            state.InsulationDamage = Math.Min(1.0f, state.InsulationDamage + 0.35f);
+            if (state.HasControlBoard)
+            {
+                state.ControlBoardFried = true;
+            }
+            state.TemperatureCelsius = Math.Min(140.0f, state.TemperatureCelsius + 45.0f);
+            state.MarkDirty();
+
+            if (state.TemperatureCelsius >= 110.0f && !item.InWater && item.CurrentHull != null)
+            {
+                new FireSource(item.WorldPosition);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Translates external vanilla damage (hull impacts, explosions, EMP) into targeted internal stress.
+    /// Small vanilla water ticks are ignored in favor of sealed-housing MoistureStress.
+    /// </summary>
+    public static void HandleConditionDamage(Item item, ElectricalDeviceState state, float damageDelta)
+    {
+        if (damageDelta <= 0f) { return; }
+        if (item.InWater && damageDelta <= 2.5f) { return; }
+
+        float resilience = Math.Max(0.25f, ModSettings.HousingResilience);
+        if (damageDelta >= 6.0f)
+        {
+            state.ImpactStress += (damageDelta / 35.0f) / resilience;
+            if (state.ImpactStress >= 1.0f)
+            {
+                state.LooseTerminal = Math.Min(1.0f, state.LooseTerminal + 0.45f);
+                state.ImpactStress = 0.2f;
+                state.MarkDirty();
+            }
+
+            if (damageDelta >= 25.0f && item.GetComponent<Powered>() is { VulnerableToEMP: true })
+            {
+                state.EmpStress += (damageDelta / 50.0f) / resilience;
+                if (state.EmpStress >= 1.0f)
+                {
+                    state.CapacitorDamage = Math.Min(1.0f, state.CapacitorDamage + 0.50f);
+                    if (state.HasControlBoard)
+                    {
+                        state.ControlBoardFried = true;
+                    }
+                    state.EmpStress = 0f;
+                    state.MarkDirty();
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Direct stress injection helper for console testing and deterministic BaroRemote scenarios.
+    /// </summary>
+    public static void InjectStress(Item item, ElectricalDeviceState state, string kind, float amount)
+    {
+        switch (kind.ToLowerInvariant())
+        {
+            case "moisture":
+                state.MoistureStress += amount;
+                if (state.MoistureStress >= 1.0f)
+                {
+                    state.Moisture = Math.Min(1.0f, state.Moisture + 0.45f);
+                    state.MoistureStress = 0.2f;
+                }
+                break;
+            case "impact":
+                HandleConditionDamage(item, state, amount * 35.0f * Math.Max(0.25f, ModSettings.HousingResilience));
+                break;
+            case "overload":
+                ApplyOvervoltageStress(item, state, amount, Math.Max(0.25f, ModSettings.HousingResilience) / 0.35f);
+                break;
+            case "emp":
+                state.EmpStress += amount;
+                if (state.EmpStress >= 1.0f)
+                {
+                    state.CapacitorDamage = Math.Min(1.0f, state.CapacitorDamage + 0.50f);
+                    if (state.HasControlBoard) { state.ControlBoardFried = true; }
+                    state.EmpStress = 0f;
+                }
+                break;
+        }
+        state.MarkDirty();
+    }
+}

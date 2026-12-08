@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Items>
+  <!-- 1. Insulated Screwdriver (VDE) -->
+  <Item name="" identifier="bloat_engineerexpanded_vdescrewdriver" category="Equipment" Tags="smallitem,tool,screwdriveritem,screwdriver" cargocontaineridentifier="metalcrate" scale="0.5" impactsoundtag="impact_metal_light">
+    <PreferredContainer primary="engcab" secondary="reactorcab,toolbox" />
+    <Price baseprice="85" minleveldifficulty="0">
+      <Price storeidentifier="merchantoutpost" minavailable="2" />
+      <Price storeidentifier="merchantcity" minavailable="4" />
+      <Price storeidentifier="merchantresearch" minavailable="3" />
+      <Price storeidentifier="merchantmilitary" minavailable="2" />
+      <Price storeidentifier="merchantmine" minavailable="3" />
+    </Price>
+    <Fabricate suitablefabricators="fabricator" requiredtime="12">
+      <RequiredSkill identifier="electrical" level="20" />
+      <RequiredItem identifier="screwdriver" />
+      <RequiredItem identifier="rubber" />
+    </Fabricate>
+    <Deconstruct time="8">
+      <Item identifier="iron" />
+      <Item identifier="rubber" />
+    </Deconstruct>
+    <InventoryIcon texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="0,0,64,64" depth="0.55" origin="0.5,0.5" />
+    <Sprite texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="0,0,64,64" depth="0.55" origin="0.5,0.5" />
+    <Body width="48" height="22" density="20" />
+    <Holdable slots="Any,RightHand,LeftHand" msg="ItemMsgPickUpSelect" aimpos="35,-10" handle1="0,0" holdangle="30" dropimpulse="8" />
+  </Item>
+
+  <!-- 2. Multimeter -->
+  <Item name="" identifier="bloat_engineerexpanded_multimeter" category="Equipment" Tags="smallitem,tool,electrical" cargocontaineridentifier="metalcrate" scale="0.5" impactsoundtag="impact_plastic_light">
+    <PreferredContainer primary="engcab" secondary="reactorcab,toolbox" />
+    <Price baseprice="110" minleveldifficulty="0">
+      <Price storeidentifier="merchantoutpost" minavailable="2" />
+      <Price storeidentifier="merchantcity" minavailable="4" />
+      <Price storeidentifier="merchantresearch" minavailable="4" />
+      <Price storeidentifier="merchantmilitary" minavailable="2" />
+      <Price storeidentifier="merchantmine" minavailable="2" />
+    </Price>
+    <Fabricate suitablefabricators="fabricator" requiredtime="15">
+      <RequiredSkill identifier="electrical" level="20" />
+      <RequiredItem identifier="fpgacircuit" />
+      <RequiredItem identifier="plastic" />
+      <RequiredItem identifier="copper" />
+    </Fabricate>
+    <Deconstruct time="10">
+      <Item identifier="fpgacircuit" />
+      <Item identifier="plastic" />
+    </Deconstruct>
+    <InventoryIcon texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="64,0,64,64" depth="0.55" origin="0.5,0.5" />
+    <Sprite texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="64,0,64,64" depth="0.55" origin="0.5,0.5" />
+    <Body width="40" height="48" density="18" />
+    <Holdable slots="Any,RightHand,LeftHand" msg="ItemMsgPickUpSelect" aimpos="35,-10" handle1="0,0" dropimpulse="6" />
+  </Item>
+
+  <!-- 3. Soldering Iron -->
+  <Item name="" identifier="bloat_engineerexpanded_solderingiron" category="Equipment" Tags="smallitem,tool,electrical" cargocontaineridentifier="metalcrate" scale="0.5" impactsoundtag="impact_metal_light">
+    <PreferredContainer primary="engcab" secondary="reactorcab,toolbox" />
+    <Price baseprice="95" minleveldifficulty="0">
+      <Price storeidentifier="merchantoutpost" minavailable="2" />
+      <Price storeidentifier="merchantcity" minavailable="3" />
+      <Price storeidentifier="merchantresearch" minavailable="3" />
+      <Price storeidentifier="merchantmilitary" minavailable="2" />
+      <Price storeidentifier="merchantmine" minavailable="2" />
+    </Price>
+    <Fabricate suitablefabricators="fabricator" requiredtime="15">
+      <RequiredSkill identifier="electrical" level="20" />
+      <RequiredItem identifier="copper" />
+      <RequiredItem identifier="steel" />
+      <RequiredItem identifier="plastic" />
+    </Fabricate>
+    <Deconstruct time="10">
+      <Item identifier="copper" />
+      <Item identifier="steel" />
+    </Deconstruct>
+    <InventoryIcon texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="128,0,64,64" depth="0.55" origin="0.5,0.5" />
+    <Sprite texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="128,0,64,64" depth="0.55" origin="0.5,0.5" />
+    <Body width="50" height="22" density="20" />
+    <Holdable slots="Any,RightHand,LeftHand" msg="ItemMsgPickUpSelect" aimpos="35,-10" handle1="0,0" holdangle="30" dropimpulse="8" />
+  </Item>
+
+  <!-- 4. Steel Wool -->
+  <Item name="" identifier="bloat_engineerexpanded_steelwool" category="Misc" Tags="smallitem,electrical" cargocontaineridentifier="metalcrate" scale="0.5" condition="100" impactsoundtag="impact_soft">
+    <PreferredContainer primary="engcab" secondary="toolbox,storagecab" />
+    <Price baseprice="35" minleveldifficulty="0">
+      <Price storeidentifier="merchantoutpost" minavailable="4" />
+      <Price storeidentifier="merchantcity" minavailable="6" />
+      <Price storeidentifier="merchantresearch" minavailable="4" />
+      <Price storeidentifier="merchantmilitary" minavailable="4" />
+      <Price storeidentifier="merchantmine" minavailable="6" />
+    </Price>
+    <Fabricate suitablefabricators="fabricator" requiredtime="6" amount="2">
+      <RequiredItem identifier="steel" />
+    </Fabricate>
+    <Deconstruct time="5" />
+    <InventoryIcon texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="192,0,64,64" depth="0.55" origin="0.5,0.5" />
+    <Sprite texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="192,0,64,64" depth="0.55" origin="0.5,0.5" />
+    <Body width="40" height="30" density="15" />
+    <Holdable slots="Any,RightHand,LeftHand" msg="ItemMsgPickUpSelect" aimpos="35,-10" handle1="0,0" dropimpulse="5" />
+  </Item>
+
+  <!-- 5. Compressed Air / Drying Spray -->
+  <Item name="" identifier="bloat_engineerexpanded_dryingspray" category="Misc" Tags="smallitem,electrical" cargocontaineridentifier="metalcrate" scale="0.5" condition="100" impactsoundtag="impact_metal_light">
+    <PreferredContainer primary="engcab" secondary="toolbox,storagecab" />
+    <Price baseprice="45" minleveldifficulty="0">
+      <Price storeidentifier="merchantoutpost" minavailable="4" />
+      <Price storeidentifier="merchantcity" minavailable="6" />
+      <Price storeidentifier="merchantresearch" minavailable="5" />
+      <Price storeidentifier="merchantmilitary" minavailable="4" />
+      <Price storeidentifier="merchantmine" minavailable="4" />
+    </Price>
+    <Fabricate suitablefabricators="fabricator" requiredtime="8">
+      <RequiredItem identifier="aluminium" />
+      <RequiredItem identifier="plastic" />
+    </Fabricate>
+    <Deconstruct time="5">
+      <Item identifier="aluminium" />
+    </Deconstruct>
+    <InventoryIcon texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="256,0,64,64" depth="0.55" origin="0.5,0.5" />
+    <Sprite texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="256,0,64,64" depth="0.55" origin="0.5,0.5" />
+    <Body width="28" height="48" density="18" />
+    <Holdable slots="Any,RightHand,LeftHand" msg="ItemMsgPickUpSelect" aimpos="35,-10" handle1="0,0" dropimpulse="6" />
+  </Item>
+
+  <!-- 6. Electrical Fuse -->
+  <Item name="" identifier="bloat_engineerexpanded_fuse" category="Electrical" Tags="smallitem,electrical" cargocontaineridentifier="metalcrate" scale="0.5" maxstacksize="8" maxstacksizecharacterinventory="8" impactsoundtag="impact_metal_light">
+    <PreferredContainer primary="engcab" secondary="reactorcab,toolbox" />
+    <Price baseprice="30" minleveldifficulty="0">
+      <Price storeidentifier="merchantoutpost" minavailable="6" />
+      <Price storeidentifier="merchantcity" minavailable="10" />
+      <Price storeidentifier="merchantresearch" minavailable="8" />
+      <Price storeidentifier="merchantmilitary" minavailable="6" />
+      <Price storeidentifier="merchantmine" minavailable="6" />
+    </Price>
+    <Fabricate suitablefabricators="fabricator" requiredtime="8" amount="2">
+      <RequiredItem identifier="copper" />
+      <RequiredItem identifier="tin" />
+    </Fabricate>
+    <Deconstruct time="5" />
+    <InventoryIcon texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="320,0,64,64" depth="0.55" origin="0.5,0.5" />
+    <Sprite texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="320,0,64,64" depth="0.55" origin="0.5,0.5" />
+    <Body width="36" height="18" density="16" />
+    <Holdable slots="Any,RightHand,LeftHand" msg="ItemMsgPickUpSelect" aimpos="35,-10" handle1="0,0" dropimpulse="5" />
+  </Item>
+
+  <!-- 7. Capacitor -->
+  <Item name="" identifier="bloat_engineerexpanded_capacitor" category="Electrical" Tags="smallitem,electrical" cargocontaineridentifier="metalcrate" scale="0.5" maxstacksize="8" maxstacksizecharacterinventory="8" impactsoundtag="impact_metal_light">
+    <PreferredContainer primary="engcab" secondary="reactorcab,toolbox" />
+    <Price baseprice="55" minleveldifficulty="0">
+      <Price storeidentifier="merchantoutpost" minavailable="4" />
+      <Price storeidentifier="merchantcity" minavailable="8" />
+      <Price storeidentifier="merchantresearch" minavailable="6" />
+      <Price storeidentifier="merchantmilitary" minavailable="4" />
+      <Price storeidentifier="merchantmine" minavailable="4" />
+    </Price>
+    <Fabricate suitablefabricators="fabricator" requiredtime="10" amount="2">
+      <RequiredSkill identifier="electrical" level="15" />
+      <RequiredItem identifier="copper" />
+      <RequiredItem identifier="aluminium" />
+      <RequiredItem identifier="plastic" />
+    </Fabricate>
+    <Deconstruct time="6">
+      <Item identifier="copper" />
+    </Deconstruct>
+    <InventoryIcon texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="384,0,64,64" depth="0.55" origin="0.5,0.5" />
+    <Sprite texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="384,0,64,64" depth="0.55" origin="0.5,0.5" />
+    <Body width="26" height="44" density="18" />
+    <Holdable slots="Any,RightHand,LeftHand" msg="ItemMsgPickUpSelect" aimpos="35,-10" handle1="0,0" dropimpulse="5" />
+  </Item>
+
+  <!-- 8. Electrical Tape -->
+  <Item name="" identifier="bloat_engineerexpanded_electricaltape" category="Misc" Tags="smallitem,electrical" cargocontaineridentifier="metalcrate" scale="0.5" condition="100" impactsoundtag="impact_soft">
+    <PreferredContainer primary="engcab" secondary="toolbox,storagecab" />
+    <Price baseprice="25" minleveldifficulty="0">
+      <Price storeidentifier="merchantoutpost" minavailable="5" />
+      <Price storeidentifier="merchantcity" minavailable="8" />
+      <Price storeidentifier="merchantresearch" minavailable="5" />
+      <Price storeidentifier="merchantmilitary" minavailable="5" />
+      <Price storeidentifier="merchantmine" minavailable="6" />
+    </Price>
+    <Fabricate suitablefabricators="fabricator" requiredtime="6" amount="2">
+      <RequiredItem identifier="rubber" />
+    </Fabricate>
+    <Deconstruct time="5" />
+    <InventoryIcon texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="448,0,64,64" depth="0.55" origin="0.5,0.5" />
+    <Sprite texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="448,0,64,64" depth="0.55" origin="0.5,0.5" />
+    <Body width="38" height="38" density="15" />
+    <Holdable slots="Any,RightHand,LeftHand" msg="ItemMsgPickUpSelect" aimpos="35,-10" handle1="0,0" dropimpulse="5" />
+  </Item>
+</Items>

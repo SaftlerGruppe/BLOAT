@@ -1,0 +1,79 @@
+{
+  "name": "m3: safety rules, repair workflow, and mistake consequences",
+  "description": "Verifies live Steel Wool short/shock, wet fuse re-blow, full dry->clean->replace->probe->close repair sequence, and live Soldering Iron arc flash.",
+  "time_scale": 4,
+  "setup": {
+    "mods": ["EngineerExpanded"],
+    "round": { "mode": "sandbox", "submarine": "Humpback", "level_seed": "baroremote", "jobs": ["engineer"], "lock_sub": true, "difficulty": 0 },
+    "spawns": [
+      { "ref": "driver", "kind": "item", "prefab": "screwdriver", "inventory": "$crew1" },
+      { "ref": "iron", "kind": "item", "prefab": "bloat_engineerexpanded_solderingiron", "inventory": "$crew1" },
+      { "ref": "wool", "kind": "item", "prefab": "bloat_engineerexpanded_steelwool", "inventory": "$crew1" },
+      { "ref": "spray", "kind": "item", "prefab": "bloat_engineerexpanded_dryingspray", "inventory": "$crew1" },
+      { "ref": "fuse1", "kind": "item", "prefab": "bloat_engineerexpanded_fuse", "inventory": "$crew1" },
+      { "ref": "fuse2", "kind": "item", "prefab": "bloat_engineerexpanded_fuse", "inventory": "$crew1" },
+      { "ref": "wire", "kind": "item", "prefab": "wire", "inventory": "$crew1" }
+    ],
+    "refs": {
+      "jb": { "kind": "item", "tag": "junctionbox" }
+    }
+  },
+  "steps": [
+    { "call": "console_exec", "args": { "command": "enablecheats" } },
+    { "call": "character_order", "args": { "character": "$crew1", "action": "order", "order": "operatereactor" } },
+    { "wait_until": { "property": "Voltage", "component": "PowerTransfer", "of": { "id": "$jb" }, "op": "gt", "value": 0.5 }, "timeout": 30 },
+    {
+      "comment": "1. Live Steel Wool short & shock",
+      "call": "console_exec",
+      "args": { "command": "ee_fault ${jb} open 1" }
+    },
+    { "call": "console_exec", "args": { "command": "ee_fault ${jb} corrosion 0.6" } },
+    { "call": "console_exec", "args": { "command": "ee_action ${jb} CleanCorrosion ${crew1}" } },
+    { "tick": 5 },
+    {
+      "comment": "2. Wet fuse re-blow when breaker is turned on before drying",
+      "call": "console_exec",
+      "args": { "command": "ee_clear ${jb}" }
+    },
+    { "call": "console_exec", "args": { "command": "ee_fault ${jb} open 1" } },
+    { "call": "console_exec", "args": { "command": "ee_fault ${jb} moisture 0.6" } },
+    { "call": "console_exec", "args": { "command": "ee_fault ${jb} fuse 1" } },
+    { "call": "console_exec", "args": { "command": "ee_action ${jb} ToggleBreaker ${crew1}" } },
+    { "call": "console_exec", "args": { "command": "ee_action ${jb} ReplaceFuse ${crew1}" } },
+    { "call": "console_exec", "args": { "command": "ee_action ${jb} ToggleBreaker ${crew1}" } },
+    {
+      "comment": "3. Proper ordered repair: Breaker OFF -> Dry -> Clean -> ReplaceFuse -> Probe -> Breaker ON -> Close",
+      "call": "console_exec",
+      "args": { "command": "ee_fault ${jb} corrosion 0.6" }
+    },
+    { "call": "console_exec", "args": { "command": "ee_action ${jb} ToggleBreaker ${crew1}" } },
+    { "call": "console_exec", "args": { "command": "ee_action ${jb} DryMoisture ${crew1}" } },
+    { "call": "console_exec", "args": { "command": "ee_action ${jb} CleanCorrosion ${crew1}" } },
+    { "call": "console_exec", "args": { "command": "ee_action ${jb} ReplaceFuse ${crew1}" } },
+    { "call": "console_exec", "args": { "command": "ee_action ${jb} ProbeMultimeter ${crew1}" } },
+    { "call": "console_exec", "args": { "command": "ee_action ${jb} ToggleBreaker ${crew1}" } },
+    { "call": "console_exec", "args": { "command": "ee_action ${jb} CloseHousing ${crew1}" } },
+    { "wait_until": { "property": "Voltage", "component": "PowerTransfer", "of": { "id": "$jb" }, "op": "gt", "value": 0.5 }, "timeout": 15 },
+    {
+      "comment": "4. Live Soldering Iron arc flash",
+      "call": "console_exec",
+      "args": { "command": "ee_fault ${jb} open 1" }
+    },
+    { "call": "console_exec", "args": { "command": "ee_fault ${jb} loose 0.5" } },
+    { "call": "console_exec", "args": { "command": "ee_action ${jb} ReflowSolder ${crew1}" } }
+  ],
+  "assert": [
+    { "log": "Action=CleanCorrosion Outcome=Shocked" },
+    { "log": "Action=ToggleBreaker Outcome=WetFuseReblew" },
+    { "log": "Action=DryMoisture Outcome=Success" },
+    { "log": "Action=CleanCorrosion Outcome=Success" },
+    { "log": "Action=ReplaceFuse Outcome=Success" },
+    { "log": "Action=ProbeMultimeter Outcome=Success" },
+    { "log": "Cont=Closed R=0.2Ohm Leak=0mA" },
+    { "log": "Action=CloseHousing Outcome=Success Detail=\"Housing secured and sealed.\" Severity=Healthy FuseBlown=False" },
+    { "log": "Action=ReflowSolder Outcome=ArcFlash" },
+    { "property": "ConditionPercentage", "of": { "id": "$spray" }, "op": "lt", "value": 90 },
+    { "property": "ConditionPercentage", "of": { "id": "$wool" }, "op": "lt", "value": 90 },
+    { "property": "Affliction.burn", "of": { "id": "$crew1" }, "op": "gt", "value": 5 }
+  ]
+}

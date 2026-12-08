@@ -1,0 +1,78 @@
+{
+  "name": "m2: no HP bar, sealed flood buffer, grid CanTransfer, and overvoltage fuse vs bypass",
+  "description": "Verifies condition interception keeps HP at 100%, sealed housings resist brief flooding while open housings flood fast, blown fuses cut PowerTransfer.CanTransfer, and fuses protect internals unless bypassed.",
+  "time_scale": 4,
+  "setup": {
+    "mods": ["EngineerExpanded"],
+    "round": { "mode": "sandbox", "submarine": "Humpback", "level_seed": "baroremote", "jobs": ["engineer"], "lock_sub": true, "difficulty": 0 },
+    "refs": {
+      "jb": { "kind": "item", "tag": "junctionbox" }
+    }
+  },
+  "steps": [
+    { "call": "console_exec", "args": { "command": "enablecheats" } },
+    { "tick": 3 },
+    {
+      "comment": "1. Impact damage interception: Condition stays 100%, ImpactStress triggers LooseTerminal.",
+      "call": "world_set",
+      "args": { "id": "$jb", "property": "Condition", "value": 50 }
+    },
+    { "call": "console_exec", "args": { "command": "ee_inspect ${jb}" } },
+    { "call": "console_exec", "args": { "command": "ee_clear ${jb}" } },
+    {
+      "comment": "2. Sealed housing resilience: 8s flood should not break the seal.",
+      "call": "world_set",
+      "args": { "filter": { "kind": "hull" }, "match": "all", "max": 300, "property": "WaterVolume", "value": 500000 }
+    },
+    { "tick": 8 },
+    {
+      "call": "world_set",
+      "args": { "filter": { "kind": "hull" }, "match": "all", "max": 300, "property": "WaterVolume", "value": 0 }
+    },
+    { "call": "console_exec", "args": { "command": "ee_inspect ${jb}" } },
+    {
+      "comment": "3. Open housing floods rapidly in water.",
+      "call": "console_exec",
+      "args": { "command": "ee_fault ${jb} open 1" }
+    },
+    {
+      "call": "world_set",
+      "args": { "filter": { "kind": "hull" }, "match": "all", "max": 300, "property": "WaterVolume", "value": 500000 }
+    },
+    { "tick": 3 },
+    {
+      "call": "world_set",
+      "args": { "filter": { "kind": "hull" }, "match": "all", "max": 300, "property": "WaterVolume", "value": 0 }
+    },
+    { "call": "console_exec", "args": { "command": "ee_inspect ${jb}" } },
+    {
+      "comment": "4. Blown fuse disconnects PowerTransfer.CanTransfer, clearing restores it.",
+      "call": "console_exec",
+      "args": { "command": "ee_clear ${jb}" }
+    },
+    { "call": "console_exec", "args": { "command": "ee_fault ${jb} fuse 1" } },
+    { "tick": 1 },
+    { "call": "console_exec", "args": { "command": "ee_inspect ${jb}" } },
+    { "call": "console_exec", "args": { "command": "ee_clear ${jb}" } },
+    { "tick": 1 },
+    { "call": "console_exec", "args": { "command": "ee_inspect ${jb}" } },
+    {
+      "comment": "5. Overvoltage blows intact fuse cleanly; bypassed fuse fries capacitor and insulation.",
+      "call": "console_exec",
+      "args": { "command": "ee_stress ${jb} overload 1.2" }
+    },
+    { "call": "console_exec", "args": { "command": "ee_fault ${jb} bypass 1" } },
+    { "call": "console_exec", "args": { "command": "ee_stress ${jb} overload 1.2" } }
+  ],
+  "assert": [
+    { "property": "ConditionPercentage", "of": { "id": "$jb" }, "value": 100, "tolerance": 0.5 },
+    { "log": "Loose=0.45" },
+    { "log": "Faults: Moisture=0.00 Corrosion=0.00 FuseBlown=False", "min": 2 },
+    { "log": "Leak=0mA", "min": 2 },
+    { "log": "Severity=Degraded" },
+    { "log": "CanTransfer=False" },
+    { "log": "CanTransfer=True" },
+    { "log": "FuseBlown=True Cap=0.00 Insul=0.00" },
+    { "log": "FuseBlown=False Cap=0.45 Insul=0.35" }
+  ]
+}

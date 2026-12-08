@@ -1,0 +1,47 @@
+{
+  "name": "m1: items spawn, engineer starts with multimeter, junction-box registry & console commands work",
+  "description": "Verifies all 8 EngineerExpanded XML items load and spawn, newly spawned Engineers automatically receive the Multimeter, ElectricalDeviceRegistry discovers Junction Boxes only, and ee_fault / ee_inspect / ee_clear work cleanly.",
+  "setup": {
+    "mods": ["EngineerExpanded"],
+    "round": { "mode": "sandbox", "submarine": "Humpback", "level_seed": "baroremote", "jobs": ["engineer"], "lock_sub": true, "difficulty": 0 },
+    "spawns": [
+      { "ref": "vde", "kind": "item", "prefab": "bloat_engineerexpanded_vdescrewdriver", "inventory": "$crew1" },
+      { "ref": "iron", "kind": "item", "prefab": "bloat_engineerexpanded_solderingiron", "inventory": "$crew1" },
+      { "ref": "wool", "kind": "item", "prefab": "bloat_engineerexpanded_steelwool", "inventory": "$crew1" },
+      { "ref": "spray", "kind": "item", "prefab": "bloat_engineerexpanded_dryingspray", "inventory": "$crew1" },
+      { "ref": "fuse", "kind": "item", "prefab": "bloat_engineerexpanded_fuse", "inventory": "$crew1" },
+      { "ref": "cap", "kind": "item", "prefab": "bloat_engineerexpanded_capacitor", "inventory": "$crew1" },
+      { "ref": "tape", "kind": "item", "prefab": "bloat_engineerexpanded_electricaltape", "inventory": "$crew1" }
+    ],
+    "refs": {
+      "jb": { "kind": "item", "tag": "junctionbox" }
+    }
+  },
+  "steps": [
+    { "call": "console_exec", "args": { "command": "enablecheats" } },
+    { "call": "console_exec", "args": { "command": "ee_list" } },
+    { "call": "console_exec", "args": { "command": "ee_fault ${jb} corrosion 0.6" } },
+    { "call": "console_exec", "args": { "command": "ee_inspect ${jb}" } },
+    { "call": "console_exec", "args": { "command": "ee_clear ${jb}" } },
+    { "call": "console_exec", "args": { "command": "ee_inspect ${jb}" } }
+  ],
+  "assert": [
+    { "exists": { "id": "$vde" } },
+    { "exists": { "kind": "item", "prefab": "bloat_engineerexpanded_multimeter" } },
+    { "exists": { "id": "$iron" } },
+    { "exists": { "id": "$wool" } },
+    { "exists": { "id": "$spray" } },
+    { "exists": { "id": "$fuse" } },
+    { "exists": { "id": "$cap" } },
+    { "exists": { "id": "$tape" } },
+    { "log": "Managed electrical devices:" },
+    { "log": "Managed electrical devices: 0", "count": 0 },
+    { "log": "PowerDistribution: 0", "count": 0 },
+    { "log": "PowerGeneration: 0" },
+    { "log": "ControlAndSensors: 0" },
+    { "log": "Updated #${jb}" },
+    { "log": "Severity=Degraded" },
+    { "log": "Cleared #${jb}" },
+    { "log": "Severity=Healthy" }
+  ]
+}
