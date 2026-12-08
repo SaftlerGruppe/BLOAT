@@ -1,0 +1,29 @@
+{
+  "name": "CrewExpanded Loot Bodies L1 regression guard: Cleanup Items targeted at a loose crate unloads it",
+  "description": "A metal crate on the floor of the crew quarters holds a wrench and a screwdriver; Cleanup Items targeted at the crate empties it (vanilla's HasOrder<AIObjectiveCleanupItems> check, which the subclass must pass). It first waits for the bot's objective to be the mod's AIObjectiveCleanupAndLoot, so it fails without the mod; the rest is a regression guard.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": {"mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "jobs": ["assistant"], "lock_sub": true, "difficulty": 0},
+    "refs": {
+      "room": {"kind": "hull", "name": "crew"}
+    }
+  },
+  "steps": [
+    {"call": "console_exec", "args": {"command": "enablecheats"}},
+    {"call": "console_exec", "args": {"command": "power"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_loottrace on"}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "metalcrate", "hull": "$room"}, "ref": "crate"},
+    {"tick": 1},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "wrench", "inventory": "$crate"}, "ref": "wrench"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "screwdriver", "inventory": "$crate"}, "ref": "driver"},
+    {"tick": 1},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "cleanupitems", "target": "$crate"}},
+    {"wait_until": {"property": "ObjectiveType", "of": {"id": "$crew1"}, "value": "AIObjectiveCleanupAndLoot"}, "timeout": 15},
+    {"wait_until": {"property": "ContainedCount", "of": {"id": "$crate"}, "value": 0}, "timeout": 240},
+    {"tick": 2}
+  ],
+  "assert": [
+    {"property": "Container", "of": {"id": "$wrench"}, "op": "ne", "value": 0},
+    {"property": "Container", "of": {"id": "$wrench"}, "op": "ne", "value": "$crew1"}
+  ]
+}

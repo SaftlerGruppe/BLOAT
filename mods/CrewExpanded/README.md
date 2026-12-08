@@ -6,7 +6,7 @@
 
 ## What It Does
 
-> **Status:** version 1.4.0 (new Recycle order: bots refill empty ammo boxes and fuel tanks at the fabricator and put tanks back into their tools). The Load Items takeover and autonomous restocking are tested in singleplayer and on a dedicated server. Mine Nearby is tested in singleplayer and on a dedicated server ([docs/MINE_NEARBY.md](docs/MINE_NEARBY.md)). Clean Stains, Deconstruct and Recycle are tested on a dedicated server; checks in the real game are still open ([docs/CLEAN_STAINS.md](docs/CLEAN_STAINS.md), [docs/DECONSTRUCT.md](docs/DECONSTRUCT.md), [docs/RECYCLE.md](docs/RECYCLE.md)).
+> **Status:** version 1.5.0 (Cleanup Items also loots dead enemies in the sub, and idle bots can loot them on their own). The Load Items takeover and autonomous restocking are tested in singleplayer and on a dedicated server. Mine Nearby is tested in singleplayer and on a dedicated server ([docs/MINE_NEARBY.md](docs/MINE_NEARBY.md)). Clean Stains, Deconstruct, Recycle and Loot Bodies are tested on a dedicated server; checks in the real game are still open ([docs/CLEAN_STAINS.md](docs/CLEAN_STAINS.md), [docs/DECONSTRUCT.md](docs/DECONSTRUCT.md), [docs/RECYCLE.md](docs/RECYCLE.md), [docs/LOOT_BODIES.md](docs/LOOT_BODIES.md)).
 
 ### Load Items, rewritten
 

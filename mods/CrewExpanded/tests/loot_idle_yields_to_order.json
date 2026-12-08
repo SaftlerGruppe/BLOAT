@@ -1,0 +1,40 @@
+{
+  "name": "CrewExpanded Loot Bodies L3: an order comes first; afterwards idle looting finishes the job",
+  "description": "An idle assistant starts looting a dead hostile with four items. Once it carries the first one it's ordered to wait in the command room: it goes there and loots nothing more while the order stands (what it carried is put away by the shared put-away or held, never dropped). Dismissed, it loots the rest. Every item ends up in storage. Fails without the mod: nothing is looted.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": {"mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "jobs": ["assistant"], "lock_sub": true, "difficulty": 0},
+    "refs": {
+      "room": {"kind": "hull", "name": "crew"},
+      "command": {"kind": "hull", "name": "command"}
+    }
+  },
+  "steps": [
+    {"call": "console_exec", "args": {"command": "enablecheats"}},
+    {"call": "console_exec", "args": {"command": "power"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_loottrace on"}},
+    {"call": "world_spawn", "args": {"kind": "character", "prefab": "human", "job": "assistant", "name": "Pirata", "team": "Team2", "add_to_crew": false, "hull": "$room"}, "ref": "pirate"},
+    {"tick": 1},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "antibleeding1", "inventory": "$pirate"}, "ref": "i1"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "antibleeding2", "inventory": "$pirate"}, "ref": "i2"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "revolver", "inventory": "$pirate"}, "ref": "i3"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "divingmask", "inventory": "$pirate"}, "ref": "i4"},
+    {"tick": 1},
+    {"call": "console_exec", "args": {"command": "kill Pirata"}},
+    {"wait_until": {"exists": {"kind": "item", "container": "$crew1", "prefab": "antibleeding1"}}, "timeout": 240, "comment": "the bandage is first in the inventory"},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "move_to", "target": "$command"}},
+    {"wait_until": {"property": "Hull", "of": {"id": "$crew1"}, "value": "$command"}, "timeout": 120},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_lootables"}},
+    {"tick": 20},
+    {"wait_until": {"property": "Hull", "of": {"id": "$crew1"}, "value": "$command"}, "timeout": 1},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "dismiss"}},
+    {"wait_until": {"exists": {"kind": "item", "container": "$pirate", "prefab": "divingmask"}, "count": 0}, "timeout": 300},
+    {"wait_until": {"all": [{"exists": {"kind": "item", "container": "$pirate", "prefab": "antibleeding1"}, "count": 0}, {"exists": {"kind": "item", "container": "$pirate", "prefab": "antibleeding2"}, "count": 0}, {"exists": {"kind": "item", "container": "$pirate", "prefab": "revolver"}, "count": 0}, {"exists": {"kind": "item", "container": "$crew1", "prefab": "antibleeding1"}, "count": 0}, {"exists": {"kind": "item", "container": "$crew1", "prefab": "antibleeding2"}, "count": 0}, {"exists": {"kind": "item", "container": "$crew1", "prefab": "revolver"}, "count": 0}, {"exists": {"kind": "item", "container": "$crew1", "prefab": "divingmask"}, "count": 0}]}, "timeout": 300},
+    {"tick": 2}
+  ],
+  "assert": [
+    {"property": "Container", "of": {"id": "$i1"}, "op": "ne", "value": 0},
+    {"property": "Container", "of": {"id": "$i3"}, "op": "ne", "value": 0},
+    {"property": "Container", "of": {"id": "$i4"}, "op": "ne", "value": 0}
+  ]
+}

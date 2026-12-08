@@ -1,0 +1,27 @@
+{
+  "name": "CrewExpanded Loot Bodies L1 regression guard: Cleanup Items still puts floor items away",
+  "description": "Vanilla behaviour through the mod's subclass: a wrench and a bandage on the floor of the crew quarters end up in containers, nothing left in the bot's hands. It first waits for the bot's objective to be the mod's AIObjectiveCleanupAndLoot, so it fails without the mod; the rest guards against the takeover breaking vanilla's half.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": {"mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "jobs": ["assistant"], "lock_sub": true, "difficulty": 0},
+    "refs": {
+      "room": {"kind": "hull", "name": "crew"}
+    }
+  },
+  "steps": [
+    {"call": "console_exec", "args": {"command": "enablecheats"}},
+    {"call": "console_exec", "args": {"command": "power"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_loottrace on"}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "wrench", "hull": "$room"}, "ref": "wrench"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "antibleeding1", "hull": "$room"}, "ref": "bandage"},
+    {"tick": 1},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "cleanupitems"}},
+    {"wait_until": {"property": "ObjectiveType", "of": {"id": "$crew1"}, "value": "AIObjectiveCleanupAndLoot"}, "timeout": 15},
+    {"wait_until": {"all": [{"property": "Container", "of": {"id": "$wrench"}, "op": "ne", "value": 0}, {"property": "Container", "of": {"id": "$bandage"}, "op": "ne", "value": 0}, {"property": "Container", "of": {"id": "$wrench"}, "op": "ne", "value": "$crew1"}, {"property": "Container", "of": {"id": "$bandage"}, "op": "ne", "value": "$crew1"}]}, "timeout": 240},
+    {"tick": 2}
+  ],
+  "assert": [
+    {"property": "Container", "of": {"id": "$wrench"}, "op": "ne", "value": "$crew1"},
+    {"property": "Container", "of": {"id": "$bandage"}, "op": "ne", "value": "$crew1"}
+  ]
+}

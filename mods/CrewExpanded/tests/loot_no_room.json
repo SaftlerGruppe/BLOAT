@@ -1,0 +1,34 @@
+{
+  "name": "CrewExpanded Loot Bodies rule 3: no storage, the item stays on the body; room again, it's looted",
+  "description": "A dead hostile in the crew quarters wears a diving suit. Suits only fit diving suit lockers, and every locker of the Dugong holds a suit, so the ordered assistant leaves it on the body (nothing dropped, nothing carried). After 30 s a locker is emptied, and the suit is stored there once its skip time is over. Fails without the mod: never looted.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": {"mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "jobs": ["assistant"], "lock_sub": true, "difficulty": 0},
+    "refs": {
+      "room": {"kind": "hull", "name": "crew"},
+      "locker": {"kind": "item", "prefab": "divingsuitlocker"}
+    }
+  },
+  "steps": [
+    {"call": "console_exec", "args": {"command": "enablecheats"}},
+    {"call": "console_exec", "args": {"command": "power"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_loottrace on"}},
+    {"call": "world_spawn", "args": {"kind": "character", "prefab": "human", "job": "assistant", "name": "Pirata", "team": "Team2", "add_to_crew": false, "hull": "$room"}, "ref": "pirate"},
+    {"tick": 1},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "divingsuit", "inventory": "$pirate"}, "ref": "suit"},
+    {"tick": 1},
+    {"call": "console_exec", "args": {"command": "kill Pirata"}},
+    {"tick": 1},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "cleanupitems"}},
+    {"wait_until": {"log": "no room for divingsuit", "min": 1}, "timeout": 60},
+    {"tick": 30},
+    {"wait_until": {"all": [{"property": "Container", "of": {"id": "$suit"}, "value": "$pirate"}, {"log": "looting divingsuit", "count": 0}]}, "timeout": 1},
+    {"comment": "Room in one locker.", "call": "world_remove", "args": {"filter": {"kind": "item", "prefab": "divingsuit", "container": "$locker"}, "match": "all"}},
+    {"wait_until": {"log": "stored divingsuit", "min": 1}, "timeout": 240},
+    {"tick": 2}
+  ],
+  "assert": [
+    {"property": "Container", "of": {"id": "$suit"}, "value": "$locker"},
+    {"exists": {"kind": "item", "container": "$crew1", "prefab": "divingsuit"}, "count": 0}
+  ]
+}
