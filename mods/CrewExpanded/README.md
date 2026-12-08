@@ -26,9 +26,9 @@ Crew Expanded **replaces the behaviour of vanilla's *Load Items* order**. There 
 A new order in the crew order menu: **Mine Nearby**, with the options *Minerals*, *Plants* and *Minerals and plants*. Ordered bots swim out, collect what's attached to the level walls near the sub, bring it back and put it into storage, trip after trip until dismissed.
 
 - **Plants** are picked by hand. **Minerals** are cut free with a plasma cutter, which the bot fetches from storage along with an oxygen tank for it. Bots only ever load oxygen tanks into a cutter, never welding fuel (it explodes), and swap out whatever else is in it. Without a cutter, a bot ordered *Minerals and plants* collects plants only and says so.
-- **Only while the sub is stopped** (or docked), and only within the *Mining range* setting, measured from the sub. Piezo crystals are never touched.
-- **Suit and oxygen:** bots put on a diving suit before heading out and swap in a fuller tank when the trip needs one. A bot only goes for a resource its tank covers there and back, and turns back as soon as the swim home needs what's left (never later than the *return at oxygen* setting). Resources deeper than the suit can take are skipped.
-- **Turning back:** when hurt (below 75 % health), when something hostile comes within 15 m, when the sub starts moving, when the pockets are full, and after the *longest time outside* setting. Bots don't head out while something hostile is near the sub.
+- **Only while the sub is stopped** (or docked), and only within the *Search range* setting, measured from the sub. Piezo crystals are never touched.
+- **Suit and oxygen:** bots put on a diving suit before heading out and swap in a fuller tank when the trip needs one. A bot only goes for a resource its tank covers there and back, and turns back as soon as the swim home needs what's left (never later than the *Turn back at oxygen* setting). Resources deeper than the suit can take are skipped.
+- **Turning back:** when hurt (below the *Minimum health* setting, 75 %), when something hostile comes within 15 m (advanced setting), when the sub starts moving, when the pockets are full, and after the *Longest trip* setting. Bots don't head out while something hostile is near the sub.
 - **Several bots:** no two bots work on the same resource, they spread over different clusters, and they leave a few seconds apart so they don't crowd the airlock.
 - **Dismissed mid-trip:** the bot swims home and puts what it collected, and the cutter it fetched, back into storage. Nothing is dropped outside.
 - Bots say why they're waiting (nothing in range, sub moving, low oxygen, …), at most once a minute. These lines and the order's name are in English only.
@@ -43,7 +43,7 @@ A new order in the crew order menu, under Maintenance: **Clean Stains**. Ordered
 - **Done or dismissed:** the sprayer goes back into storage.
 - Without a sprayer or ethanol aboard, an ordered bot says so, at most once a minute. These lines and the order's name are in English only.
 
-Idle bots clean on their own too, at a lower priority than idle restocking (see below), with their own settings. They stay silent, and they leave a reserve of ethanol in the sub for medicine and fuel (*Cleaning: ethanol reserve*). The order ignores the reserve.
+Idle bots clean on their own too, at a lower priority than idle restocking (see below), with their own settings. They stay silent, and they leave a reserve of ethanol in the sub for medicine and fuel (*Ethanol reserve for idle cleaning*). The order ignores the reserve.
 
 ### Deconstruct, overhauled
 
@@ -90,23 +90,23 @@ Bots with nothing better to do restock everything by themselves, at a low priori
 
 ### Settings
 
-Under the game's mod settings (in multiplayer the server's values apply; clients need the *Manage round* permission to change them):
+Under the game's mod settings, grouped by order: each order has the same layout, with its **Enabled** switch first, then
+its idle mode where it has one (on/off, preferred jobs, any bot as fallback), then its own settings. Timing and distance
+tuning is hidden until *Show advanced settings* is ticked. Every setting has a tooltip. In multiplayer the server's
+values apply; clients need the *Manage round* permission to change them.
 
-| Setting | Default | |
-| --- | --- | --- |
-| Autonomous restocking | on | Turns autonomous restocking on or off. |
-| Preferred restocking jobs | `assistant` | Comma-separated job identifiers (e.g. `assistant, mechanic`). |
-| Any bot restocks if no preferred job is available | on | Any idle bot restocks while no bot with one of those jobs is available. |
-| Restock threshold | 25 % | Threshold for stored diving gear and devices. A replacement must hold at least halfway between this and full. |
-| Restock stored diving gear | on | Restock stored diving suits and masks. |
-| Restock devices | on | Restock stored battery-powered devices. |
-| Mining range | 200 m | *Mine Nearby:* how far from the sub bots look for minerals and plants. |
-| Mining: return at oxygen | 35 % | *Mine Nearby:* bots outside head back when their suit's tank drops below this, or earlier when they are far out and the swim back needs more. |
-| Mining: longest time outside | 150 s | *Mine Nearby:* bots turn back after this long outside. |
-| Autonomous cleaning | on | *Clean Stains:* idle bots clean stains on their own. |
-| Preferred cleaning jobs | `assistant` | *Clean Stains:* comma-separated job identifiers whose idle bots clean. |
-| Any bot cleans if no preferred job is available | on | *Clean Stains:* any idle bot cleans while no bot with one of those jobs is available. |
-| Cleaning: ethanol reserve | 3 | *Clean Stains:* idle bots only take ethanol while the sub keeps at least this many bottles (part-used ones count by how full they are). |
+| Heading | What you can set |
+| --- | --- |
+| All orders | Keep bots out of crew cabinets |
+| Restock (Load Items) | Enabled (off: vanilla's Load Items); idle mode; refill threshold; stored diving gear; devices and tools |
+| Mine Nearby | Enabled; search range; turn back at oxygen; longest trip; minimum health; minimum cutter fuel; leave only below sub speed |
+| Clean Stains | Enabled; idle mode; ethanol reserve for idle cleaning; skip rooms flooded above |
+| Deconstruct (Deconstruct Items) | Enabled (off: vanilla's one item at a time); most items per trip |
+| Recycle | Enabled; use the last ingredient aboard |
+| Loot Bodies (Cleanup Items) | Enabled (off: vanilla's Cleanup Items); idle mode; loot human enemies; loot monsters; wear suits and bags to carry them |
+| Sort Storage | Enabled; empty own pockets first; unpack crates in racks; keep a carried weapon |
+
+Every setting with its default, range and tooltip, and how the switches behave: [docs/SETTINGS.md](docs/SETTINGS.md).
 
 ### Compatibility
 

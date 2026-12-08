@@ -1,6 +1,7 @@
 using System.Globalization;
 using Barotrauma;
 using Barotrauma.Items.Components;
+using CrewExpanded.Core.Settings;
 
 namespace CrewExpanded.Core;
 
@@ -11,6 +12,7 @@ namespace CrewExpanded.Core;
 public static class CoreDebugCommands
 {
     private const string StorageCommand = "bloat_crewexpanded_storage";
+    private const string SettingsCommand = "bloat_crewexpanded_settings";
 
     public static void Register()
     {
@@ -19,6 +21,21 @@ public static class CoreDebugCommands
             + "(Destinations.FindStorage) and that container's storage rank. An identifier means the newest item of that "
             + "kind. Without a character, the first bot of the crew is asked. For testing.",
             Storage);
+        DebugCommands.Register(SettingsCommand,
+            $"{SettingsCommand}: Lists the mod's settings by heading (identifier, value, advanced or not) and every text "
+            + "a setting or heading needs that no text file defines. For testing.",
+            ListSettings);
+    }
+
+    private static void ListSettings(string[] args, Action<string> reply)
+    {
+        foreach (var group in SettingsRegistry.Entries.GroupBy(static entry => entry.Group))
+        {
+            reply($"[{group.Key.Key}] " + string.Join(", ", group.Select(static entry =>
+                $"{entry.Setting.Identifier}{(entry.Advanced ? " (advanced)" : "")}")));
+        }
+        var missing = SettingsRegistry.MissingTexts().ToList();
+        reply(missing.Count == 0 ? "Setting texts: all present" : $"Setting texts missing: {string.Join(", ", missing)}");
     }
 
     private static void Storage(string[] args, Action<string> reply)

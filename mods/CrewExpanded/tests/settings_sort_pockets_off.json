@@ -1,0 +1,194 @@
+{
+  "name": "CrewExpanded settings: with 'empty own pockets' off, the ordered bot leaves its pockets alone",
+  "description": "docs/SETTINGS.md, sortpockets off. Same setup as sort_pockets_first: the bandage and titanite in the ordered bot's pockets must stay there until it says the storage is sorted. Fails without the setting (sort_pockets_first shows both are put away).",
+  "setup": {
+    "mods": [
+      "CrewExpanded"
+    ],
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Humpback",
+      "level_seed": "baroremote",
+      "bots": 2,
+      "jobs": [
+        "assistant",
+        "assistant"
+      ],
+      "difficulty": 0
+    },
+    "refs": {
+      "medcab": {
+        "kind": "item",
+        "prefab": "medcabinet"
+      },
+      "engcab": {
+        "kind": "item",
+        "prefab": "mediumsteelcabinet",
+        "tag": "engcab"
+      },
+      "reactorcab": {
+        "kind": "item",
+        "prefab": "mediumsteelcabinet",
+        "tag": "reactorcab"
+      },
+      "storagecab": {
+        "kind": "item",
+        "prefab": "mediumsteelcabinet",
+        "tag": "storagecab"
+      },
+      "mineralcab": {
+        "kind": "item",
+        "prefab": "steelcabinet",
+        "tag": "mineralcab"
+      },
+      "armory": {
+        "kind": "item",
+        "prefab": "steelcabinet",
+        "tag": "secarmcab"
+      },
+      "supplies": {
+        "kind": "item",
+        "prefab": "suppliescabinet"
+      },
+      "rack": {
+        "kind": "item",
+        "prefab": "crateshelf"
+      }
+    },
+    "settings": [
+      {
+        "package": "CrewExpanded",
+        "setting": "sortpockets",
+        "value": false
+      }
+    ]
+  },
+  "steps": [
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "enablecheats"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_crewexpanded_sorttrace on"
+      }
+    },
+    {
+      "comment": "The armory is locked for an assistant; a cabinet a player restricted to rifles is a rank-4 place for the rifle, so only the held-weapon rule keeps it in the bot's hands.",
+      "call": "world_set",
+      "args": {
+        "id": "$storagecab",
+        "component": "ItemContainer",
+        "property": "ContainableRestrictions",
+        "value": "assaultrifle"
+      }
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "assaultrifle",
+        "inventory": "$crew1"
+      },
+      "ref": "rifle"
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "antibleeding1",
+        "inventory": "$crew1"
+      },
+      "ref": "bandage"
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "titanite",
+        "inventory": "$crew1"
+      },
+      "ref": "ore"
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "wrench",
+        "inventory": "$crew1"
+      },
+      "ref": "wrench"
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "antibleeding1",
+        "inventory": "$crew2"
+      },
+      "ref": "other"
+    },
+    {
+      "tick": 1
+    },
+    {
+      "comment": "Spawning into a character fills pockets or worn slots first; the rifle goes into the hands last, so later spawns don't displace it.",
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_crewexpanded_hold ${rifle} ${crew1}"
+      }
+    },
+    {
+      "wait_until": {
+        "log": "holds assaultrifle (${rifle}) (slots: LeftHand, RightHand)",
+        "min": 1
+      },
+      "timeout": 5
+    },
+    {
+      "call": "character_order",
+      "args": {
+        "character": "$crew1",
+        "action": "order",
+        "order": "bloat_crewexpanded_sortstorage"
+      }
+    },
+    {
+      "wait_until": {
+        "log": "(${crew1}): storage is sorted",
+        "min": 1
+      },
+      "timeout": 300
+    }
+  ],
+  "assert": [
+    {
+      "property": "Container",
+      "of": {
+        "id": "$bandage"
+      },
+      "value": "$crew1"
+    },
+    {
+      "property": "Container",
+      "of": {
+        "id": "$ore"
+      },
+      "value": "$crew1"
+    },
+    {
+      "property": "Container",
+      "of": {
+        "id": "$rifle"
+      },
+      "value": "$crew1"
+    },
+    {
+      "log": "in the pockets of",
+      "max": 0
+    }
+  ]
+}

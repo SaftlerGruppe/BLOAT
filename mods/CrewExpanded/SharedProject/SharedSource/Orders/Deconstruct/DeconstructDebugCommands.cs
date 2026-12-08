@@ -28,9 +28,9 @@ public static class DeconstructDebugCommands
             List);
 
         DebugCommands.Register(MarkCommand,
-            $"{MarkCommand} [item id or identifier] [count]: Marks items for deconstruction, like the Deconstruct "
-            + $"command on an item does. An identifier marks the newest items of that kind (default 1, at most {MaxMarkCount}). "
-            + "For testing.",
+            $"{MarkCommand} [item id or identifier] [count] [container id]: Marks items for deconstruction, like the "
+            + $"Deconstruct command on an item does. An identifier marks the items of that kind with the highest ids (default 1, "
+            + $"at most {MaxMarkCount}); with a container id, only items directly in that container. For testing.",
             Mark);
 
         DebugCommands.Register(LinkCommand,
@@ -119,7 +119,7 @@ public static class DeconstructDebugCommands
     {
         if (args.Length < 1)
         {
-            reply($"Usage: {MarkCommand} [item id or identifier] [count]");
+            reply($"Usage: {MarkCommand} [item id or identifier] [count] [container id]");
             return;
         }
         int count = 1;
@@ -129,7 +129,16 @@ public static class DeconstructDebugCommands
             reply($"\"{args[1]}\" is not a count from 1 to {MaxMarkCount}.");
             return;
         }
-        List<Item> items = FindItems(args[0], count);
+        // Ids are reused after items are removed, so the highest ids aren't always the newest items: a scenario names the
+        // container it spawned into.
+        Item? container = null;
+        if (args.Length > 2 && (!ushort.TryParse(args[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out ushort containerId)
+            || (container = Entity.FindEntityByID(containerId) as Item) == null))
+        {
+            reply($"\"{args[2]}\" is not the id of a container item.");
+            return;
+        }
+        List<Item> items = FindItems(args[0], count, container);
         if (items.Count == 0)
         {
             reply($"No item \"{args[0]}\" found.");
@@ -160,7 +169,7 @@ public static class DeconstructDebugCommands
     }
 
     /// <summary>By id, or the newest items with that identifier (scenarios can't put entity ids into a command line).</summary>
-    private static List<Item> FindItems(string arg, int count)
+    private static List<Item> FindItems(string arg, int count, Item? container = null)
     {
         if (ushort.TryParse(arg, NumberStyles.Integer, CultureInfo.InvariantCulture, out ushort id))
         {
@@ -169,6 +178,7 @@ public static class DeconstructDebugCommands
         Identifier identifier = arg.ToIdentifier();
         return Item.ItemList
             .Where(item => !item.Removed && item.Prefab.Identifier == identifier)
+            .Where(item => container == null || item.Container == container)
             .OrderByDescending(item => item.ID)
             .Take(count)
             .ToList();

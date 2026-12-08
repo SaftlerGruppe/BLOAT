@@ -66,6 +66,12 @@ public static class LootTargets
         if (body.TeamID == bot.TeamID) { reason = "crew"; return false; }
         if (body.IsPet) { reason = "pet"; return false; }
         if (HumanAIController.IsFriendly(bot, body)) { reason = "friendly"; return false; }
+        // The players choose which kinds of enemies are looted.
+        if (body.IsHuman ? !ModSettings.Loot.Humans.Value : !ModSettings.Loot.Monsters.Value)
+        {
+            reason = body.IsHuman ? "human enemies not looted (setting)" : "monsters not looted (setting)";
+            return false;
+        }
         return true;
     }
 

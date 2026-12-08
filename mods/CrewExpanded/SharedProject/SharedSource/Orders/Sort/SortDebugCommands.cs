@@ -27,8 +27,9 @@ public static class SortDebugCommands
             + "the trace goes to the server console.",
             ToggleTrace, getValidArgs: static () => [["on", "off"]]);
         DebugCommands.Register(HoldCommand,
-            $"{HoldCommand} [item id] [character id]: Puts the item into the character's hands (e.g. a weapon a bot should "
-            + "be holding). For testing: spawning into a character's inventory fills pockets or worn slots first.",
+            $"{HoldCommand} [item id] [character id] [hands|back]: Puts the item into the character's hands (e.g. a weapon a "
+            + "bot should be holding), or with back into its bag slot, where vanilla slings a weapon it isn't using. For "
+            + "testing: spawning into a character's inventory fills pockets or worn slots first.",
             Hold);
     }
 
@@ -41,9 +42,10 @@ public static class SortDebugCommands
             reply($"Usage: {HoldCommand} [item id] [character id]; item or character not found.");
             return;
         }
-        const InvSlotType hands = InvSlotType.LeftHand | InvSlotType.RightHand;
-        List<InvSlotType> handSlots = item.AllowedSlots.Where(slots => slots != InvSlotType.None && (slots & ~hands) == 0).ToList();
-        bool held = handSlots.Count > 0 && character.Inventory.TryPutItem(item, character, handSlots);
+        bool back = args.Length > 2 && args[2].Equals("back", StringComparison.OrdinalIgnoreCase);
+        InvSlotType wanted = back ? InvSlotType.Bag : InvSlotType.LeftHand | InvSlotType.RightHand;
+        List<InvSlotType> targetSlots = item.AllowedSlots.Where(slots => slots != InvSlotType.None && (slots & ~wanted) == 0).ToList();
+        bool held = targetSlots.Count > 0 && character.Inventory.TryPutItem(item, character, targetSlots);
         string slots = string.Join(", ", character.Inventory.FindIndices(item).Select(i => character.Inventory.SlotTypes[i]));
         reply(held ? $"{character.Name} holds {MisplacedItems.Describe(item)} (slots: {slots})." : $"{character.Name} can't hold {MisplacedItems.Describe(item)} (slots: {slots}).");
     }

@@ -82,7 +82,7 @@ public static class MineDebugCommands
             return;
         }
 
-        float range = ModSettings.MiningRangeMeters;
+        float range = ModSettings.Mine.RangeMeters.Value;
         List<Resource> found = MiningTargets.Find(sub.WorldPosition, range, ToOption(optionName));
         int minerals = found.Count(static resource => resource.Kind == ResourceKind.Mineral);
         int plants = found.Count - minerals;
@@ -151,10 +151,10 @@ public static class MineDebugCommands
             return;
         }
 
-        float rangeDisplay = ModSettings.MiningRangeMeters / Physics.DisplayToRealWorldRatio;
+        float rangeDisplay = ModSettings.Mine.RangeMeters.Value / Physics.DisplayToRealWorldRatio;
         if (FindNearestWallAngle(sub.WorldPosition, rangeDisplay) is not float baseAngle)
         {
-            reply($"No level wall within {ModSettings.MiningRangeMeters:0} m of the submarine.");
+            reply($"No level wall within {ModSettings.Mine.RangeMeters.Value:0} m of the submarine.");
             return;
         }
 

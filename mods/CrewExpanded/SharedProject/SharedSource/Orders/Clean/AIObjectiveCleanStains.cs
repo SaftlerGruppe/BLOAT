@@ -27,13 +27,13 @@ public sealed class AIObjectiveCleanStains : AIObjective, IWatchedOrder
 
     private const double SearchIntervalSeconds = 2.0;
     /// <summary>How long a stain that couldn't be cleaned is left alone the first time; doubles with each further failure.</summary>
-    private const double IgnoreSeconds = 60.0;
+    private static double IgnoreSeconds => ModSettings.Clean.RetryDelay.Value;
     private const int MaxIgnoreDoublings = 3;
     /// <summary>How long the bot goes without trying after it couldn't get a sprayer or ethanol.</summary>
     private const double ToolRetrySeconds = 60.0;
     /// <summary>An ordered bot keeps the sprayer this long after the last stain, in case more turn up.</summary>
     private const double OrderKeepSprayerSeconds = 10.0;
-    private const double SpeechIntervalSeconds = 60.0;
+    private static double SpeechIntervalSeconds => ModSettings.Clean.SpeechInterval.Value;
 
     /// <summary>The sprayer this objective fetched from storage (not one the bot already had), to be put back.</summary>
     public Item? FetchedSprayer { get; private set; }
@@ -259,7 +259,7 @@ public sealed class AIObjectiveCleanStains : AIObjective, IWatchedOrder
     private void NoEthanol()
     {
         CleanTrace.Log(character, IsAutonomous
-            ? $"no ethanol above the reserve ({SprayerTools.StoredEthanol(character):0.0} bottles, reserve {CleanSettings.EthanolReserve:0})"
+            ? $"no ethanol above the reserve ({SprayerTools.StoredEthanol(character):0.0} bottles, reserve {ModSettings.Clean.EthanolReserve.Value:0})"
             : "no ethanol to be had");
         NoToolsForAWhile("bloat_crewexpanded_clean_noethanol");
     }
@@ -341,7 +341,7 @@ public sealed class AIObjectiveCleanStains : AIObjective, IWatchedOrder
     }
 
     /// <summary>Spraying a wall under water does nothing useful.</summary>
-    private const float MaxWaterPercentage = 25.0f;
+    private static float MaxWaterPercentage => ModSettings.Clean.MaxWater.Value * 100.0f;
 
     // ---- Done ----
 

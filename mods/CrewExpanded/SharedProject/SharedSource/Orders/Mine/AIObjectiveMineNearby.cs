@@ -47,10 +47,10 @@ public sealed class AIObjectiveMineNearby : AIObjective, IWatchedOrder
     public override bool KeepDivingGearOn => State != MiningState.Inside || preparing;
 
     /// <summary>Above this speed (m/s) the sub counts as moving (MQ9).</summary>
-    public const float MaxSubSpeed = 0.5f;
+    public static float MaxSubSpeed => ModSettings.Mine.MaxSubSpeed.Value;
 
     /// <summary>How long an unreachable resource is left alone the first time; doubles with each further failure.</summary>
-    private const double IgnoreSeconds = 60.0;
+    private static double IgnoreSeconds => ModSettings.Mine.RetryDelay.Value;
     private const int MaxIgnoreDoublings = 4;
     private const double SearchIntervalSeconds = 5.0;
     /// <summary>How long the bot waits inside after a trip it had to cut short for its own safety, or couldn't start.</summary>
@@ -58,7 +58,7 @@ public sealed class AIObjectiveMineNearby : AIObjective, IWatchedOrder
     private const double ReturnRetrySeconds = 3.0;
     /// <summary>After this many failed swims back, FindSafety takes over (MQ11).</summary>
     private const int MaxReturnFailures = 2;
-    private const double SpeechIntervalSeconds = 60.0;
+    private static double SpeechIntervalSeconds => ModSettings.Mine.SpeechInterval.Value;
     /// <summary>How long the bot goes without minerals after it couldn't get a cutter or a tank.</summary>
     private const double CutterRetrySeconds = 60.0;
     /// <summary>Bots of one sub leave at least this far apart, so they don't crowd the airlock.</summary>
@@ -242,7 +242,7 @@ public sealed class AIObjectiveMineNearby : AIObjective, IWatchedOrder
             if (lastBlock == SearchBlock.TooDeep) { WaitBlocked("bloat_crewexpanded_mine_toodeep"); }
             else if (lastBlock == SearchBlock.Oxygen) { WaitBlocked("bloat_crewexpanded_mine_lowoxygen"); }
             else if (WantsMinerals(home)) { Wait("bloat_crewexpanded_mine_nocutter"); }
-            else { Wait("bloat_crewexpanded_mine_nothingnearby", ("[range]", $"{ModSettings.MiningRangeMeters:0}")); }
+            else { Wait("bloat_crewexpanded_mine_nothingnearby", ("[range]", $"{ModSettings.Mine.RangeMeters.Value:0}")); }
             return;
         }
         if (!HasRoomForMore())
@@ -332,7 +332,7 @@ public sealed class AIObjectiveMineNearby : AIObjective, IWatchedOrder
         if (Timing.TotalTime >= nextMineralCheckTime)
         {
             nextMineralCheckTime = Timing.TotalTime + SearchIntervalSeconds;
-            mineralsInRange = MiningTargets.Find(home.WorldPosition, ModSettings.MiningRangeMeters, MineOrder.Options.Minerals, character)
+            mineralsInRange = MiningTargets.Find(home.WorldPosition, ModSettings.Mine.RangeMeters.Value, MineOrder.Options.Minerals, character)
                 .Any(resource => !ignoredUntil.ContainsKey(resource.Item));
         }
         return mineralsInRange;
@@ -564,7 +564,7 @@ public sealed class AIObjectiveMineNearby : AIObjective, IWatchedOrder
         if (outside && MiningSafety.UnsafeReason(character) is string unsafeReason) { return Trace(TurnBack.Unsafe, unsafeReason); }
         if (!IsSubStopped(home)) { return Trace(TurnBack.Done, "the sub is moving"); }
         if (!HasRoomForMore()) { return Trace(TurnBack.Done, "inventory full"); }
-        if (outsideSince is double since && Timing.TotalTime - since > ModSettings.MiningMaxTripTime) { return Trace(TurnBack.Done, "time limit"); }
+        if (outsideSince is double since && Timing.TotalTime - since > ModSettings.Mine.MaxTripTime.Value) { return Trace(TurnBack.Done, "time limit"); }
         return null;
     }
 
@@ -670,7 +670,7 @@ public sealed class AIObjectiveMineNearby : AIObjective, IWatchedOrder
         {
             ignoredUntil.Remove(expired);
         }
-        List<Resource> candidates = MiningTargets.Find(home.WorldPosition, ModSettings.MiningRangeMeters, Option, character)
+        List<Resource> candidates = MiningTargets.Find(home.WorldPosition, ModSettings.Mine.RangeMeters.Value, Option, character)
             // Minerals only while the cutter can fire.
             .Where(resource => !ignoredUntil.ContainsKey(resource.Item) && CanCollect(resource.Kind))
             .ToList();

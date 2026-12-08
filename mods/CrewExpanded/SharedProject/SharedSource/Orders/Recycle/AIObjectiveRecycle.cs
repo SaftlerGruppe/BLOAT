@@ -34,8 +34,8 @@ public sealed class AIObjectiveRecycle : AIObjective, IWatchedOrder
     private const double PlanIntervalSeconds = 1.0;
     private const double WorkCheckIntervalSeconds = 1.0;
     /// <summary>How long an empty item or fabricator whose job failed is left alone.</summary>
-    private const double IgnoreSeconds = 30.0;
-    private const float SpeechIntervalSeconds = 30.0f;
+    private static double IgnoreSeconds => ModSettings.Recycle.RetryDelay.Value;
+    private static float SpeechIntervalSeconds => ModSettings.Recycle.SpeechInterval.Value;
     /// <summary>Only this many of the nearest empty items are checked per plan.</summary>
     private const int MaxEmptyCandidates = 10;
 
@@ -46,6 +46,7 @@ public sealed class AIObjectiveRecycle : AIObjective, IWatchedOrder
     private const string NoPowerText = "bloat_crewexpanded_recycle_nopower";
     private const string BusyText = "bloat_crewexpanded_recycle_busy";
     private const string LastOneText = "bloat_crewexpanded_recycle_lastone";
+    private const string KeepLastText = "bloat_crewexpanded_recycle_keeplast";
     private const string UnsupportedText = "bloat_crewexpanded_recycle_unsupported";
 
     private readonly RecycleKind kind;
@@ -229,8 +230,21 @@ public sealed class AIObjectiveRecycle : AIObjective, IWatchedOrder
                 // The ingredients are the same for every fabricator.
                 return null;
             }
+            List<string> lastOnes = LastOnes(recipe, ingredients, candidates);
+            if (lastOnes.Count > 0 && !ModSettings.Recycle.UseLastIngredient.Value)
+            {
+                // The players keep the last of an ingredient aboard: this refill waits until there's more.
+                string names = string.Join(", ", lastOnes);
+                RecycleTrace.Log(character, $"keeping the last {names} aboard, skipping {empty.Name} ({empty.ID})");
+                if (firstProblem == null || firstProblem.Value.TextTag is NoFabricatorText or BusyText or NoPowerText)
+                {
+                    firstProblem = new Idle(KeepLastText, ItemName: names);
+                }
+                // The ingredients are the same for every fabricator.
+                return null;
+            }
             (Item? tool, ItemContainer? toolContainer, int slot) = FindTool(empty);
-            return new Job(empty, refill, fabricator, ingredients, tool, toolContainer, slot, LastOnes(recipe, ingredients, candidates));
+            return new Job(empty, refill, fabricator, ingredients, tool, toolContainer, slot, lastOnes);
         }
         return null;
     }

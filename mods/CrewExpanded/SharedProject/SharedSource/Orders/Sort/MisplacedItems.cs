@@ -39,7 +39,7 @@ public static class MisplacedItems
     /// </summary>
     public static SortMove? FindNext(Character character, Func<Item, bool> skip)
     {
-        if (FindInPockets(character, skip).FirstOrDefault() is SortMove fromPockets) { return fromPockets; }
+        if (ModSettings.Sort.Pockets.Value && FindInPockets(character, skip).FirstOrDefault() is SortMove fromPockets) { return fromPockets; }
 
         SortMove? best = null;
         float bestDistance = float.MaxValue;
@@ -61,7 +61,9 @@ public static class MisplacedItems
     }
 
     /// <summary>Every misplaced item the bot could move now, pockets first (for the test command).</summary>
-    public static IEnumerable<SortMove> FindAll(Character character) => FindInPockets(character, static _ => false).Concat(FindInStorage(character, static _ => false));
+    public static IEnumerable<SortMove> FindAll(Character character)
+        => (ModSettings.Sort.Pockets.Value ? FindInPockets(character, static _ => false) : [])
+            .Concat(FindInStorage(character, static _ => false));
 
     /// <summary>Items in the bot's pockets and hands that it doesn't need, with a container that has room (T8).</summary>
     public static IEnumerable<SortMove> FindInPockets(Character character, Func<Item, bool> skip)
@@ -108,9 +110,10 @@ public static class MisplacedItems
     }
 
     /// <summary>
-    /// What the bot carries and may put away (T8): items in its free slots and hands, not inside other items. Kept are
-    /// worn gear (any other slot: clothes, suit, headset, ID card), job items (TQ5), any weapon in its hands, items
-    /// another order left for the shared put-away, and items vanilla's cleanup would leave alone too.
+    /// What the bot carries and may put away (T8): items in its free slots and hands and a weapon on its back, not inside
+    /// other items. Kept are worn gear (any other slot: clothes, suit, headset, ID card, a backpack), job items (TQ5), a
+    /// weapon in its hands or on its back (unless that setting is off), items another order left for the shared put-away,
+    /// and items vanilla's cleanup would leave alone too.
     /// </summary>
     public static IEnumerable<Item> PocketItems(Character character)
     {
@@ -118,7 +121,8 @@ public static class MisplacedItems
     }
 
     /// <summary>
-    /// Every item in the bot's free slots and hands, with the reason it is kept (<c>null</c>: it may be put away).
+    /// Every item in the bot's free slots and hands and every weapon on its back, with the reason it is kept (<c>null</c>:
+    /// it may be put away).
     /// </summary>
     public static IEnumerable<(Item Item, string? KeptBecause)> CarriedItems(Character character)
     {
@@ -129,12 +133,15 @@ public static class MisplacedItems
         {
             InvSlotType slotType = inventory.SlotTypes[i];
             bool inHands = slotType is InvSlotType.LeftHand or InvSlotType.RightHand;
-            if (slotType != InvSlotType.Any && !inHands) { continue; }
+            // Vanilla slings a weapon the bot isn't using onto its back (the bag slot): still a carried weapon, not worn gear.
+            bool onBack = slotType == InvSlotType.Bag;
+            if (slotType != InvSlotType.Any && !inHands && !onBack) { continue; }
             foreach (Item item in inventory.GetItemsAt(i).ToList())
             {
+                if (onBack && !IsWeapon(item)) { continue; }
                 if (!seen.Add(item) || item.Removed) { continue; }
                 // A two-handed item, or one held and also listed in another slot, is judged where the bot holds it.
-                bool held = inHands || character.HeldItems.Contains(item);
+                bool held = inHands || onBack || character.HeldItems.Contains(item);
                 yield return (item, KeptBecause(character, item, held, pendingPutAway));
             }
         }
@@ -145,7 +152,7 @@ public static class MisplacedItems
         if (item.DontCleanUp || item.Illegitimate || item.IgnoreByAI(character)) { return "left alone by cleanup rules"; }
         if (Item.DeconstructItems.Contains(item)) { return "marked for deconstruction"; }
         if (pendingPutAway.Contains(item)) { return "another order's put-away"; }
-        if (held && IsWeapon(item)) { return "weapon in hand"; }
+        if (held && IsWeapon(item) && ModSettings.Sort.KeepHeldWeapon.Value) { return "weapon carried"; }
         return IsJobItem(character, item) ? "job item" : null;
     }
 
@@ -180,9 +187,11 @@ public static class MisplacedItems
         if (!Destinations.IsStorageFor(container, character)) { return false; }
         if (container.IgnoreByAI(character)) { return false; }
         if (container.HasTag(RespawnContainerTag) || container.HasTag(SecureCrateTag) || container.HasTag(Tags.CargoMissionItem)) { return false; }
+        // Never out of a personal locker, even where the players let orders store things in them.
+        if (ItemQueries.IsPersonalLocker(container)) { return false; }
         if (Destinations.IsCrate(container))
         {
-            return container.Container is Item rack && rack.HasTag(Tags.CargoContainer) && IsFixed(rack);
+            return ModSettings.Sort.RackedCrates.Value && container.Container is Item rack && rack.HasTag(Tags.CargoContainer) && IsFixed(rack);
         }
         return IsFixed(container);
     }

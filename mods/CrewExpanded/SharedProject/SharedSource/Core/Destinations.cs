@@ -61,8 +61,8 @@ public static class Destinations
         if (!ItemQueries.IsPlainStorage(candidate)) { return false; }
         if (ItemQueries.IsHeldByCharacter(candidate) || ItemQueries.IsInNoTakeContainer(candidate)) { return false; }
         if (candidate.HasTag(Tags.DontTakeItems) || candidate.HasTag(Tags.DontTakeItemsUnlessEmergency)) { return false; }
-        // Players keep their own things there; bots stay out (docs/SORT_STORAGE.md T4).
-        if (ItemQueries.IsPersonalLocker(candidate)) { return false; }
+        // Players keep their own things there; bots stay out (docs/SORT_STORAGE.md T4), unless the players allow it.
+        if (ModSettings.General.NoCrewCabinets.Value && ItemQueries.IsPersonalLocker(candidate)) { return false; }
         Item root = candidate.RootContainer ?? candidate;
         if (root.GetComponent<Fabricator>() != null || root.GetComponent<Deconstructor>() != null) { return false; }
         return candidate.HasAccess(character) && ItemQueries.IsInUsableSub(candidate, character);

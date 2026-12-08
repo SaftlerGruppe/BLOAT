@@ -61,7 +61,7 @@ public static class CleanDebugCommands
         reply($"Stains aboard {home.Info.DisplayName}: count={found.Count}, cleanable={found.Count(stain => stain.IsCleanable)}.");
         if (Character.CharacterList.FirstOrDefault(character => character.IsBot && character.IsOnPlayerTeam && !character.IsDead) is Character bot)
         {
-            reply($"Ethanol in storage for cleaning: {SprayerTools.StoredEthanol(bot):0.0} bottle(s) (reserve for idle cleaning: {CleanSettings.EthanolReserve:0}).");
+            reply($"Ethanol in storage for cleaning: {SprayerTools.StoredEthanol(bot):0.0} bottle(s) (reserve for idle cleaning: {ModSettings.Clean.EthanolReserve.Value:0}).");
         }
         foreach (Stain stain in found.OrderBy(stain => stain.Hull.DisplayName.Value))
         {

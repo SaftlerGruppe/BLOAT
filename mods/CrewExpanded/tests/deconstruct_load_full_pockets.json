@@ -65,10 +65,11 @@
       "wait_until": { "exists": { "kind": "item", "prefab": "flashlight", "container": "$crew1" }, "count": 8 },
       "timeout": 2
     },
+    { "comment": "Round-start loot is random and can fill the 6-slot supply cabinet: empty it so the spawned items fit.", "call": "world_remove", "args": { "filter": { "kind": "item", "container": "$supplies" }, "match": "all", "max": 60 } },
     { "call": "world_spawn", "args": { "kind": "item", "prefab": "ironore", "inventory": "$supplies" } },
     { "call": "world_spawn", "args": { "kind": "item", "prefab": "ironore", "inventory": "$supplies" } },
     { "call": "world_spawn", "args": { "kind": "item", "prefab": "ironore", "inventory": "$supplies" } },
-    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_markdeconstruct ironore 3" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_markdeconstruct ironore 3 ${supplies}" } },
     { "call": "character_order", "args": { "character": "$crew1", "action": "order", "order": "deconstructitems" } },
     {
       "comment": "Two ores at once, one in each hand: the pockets are full and nothing was moved out of them.",

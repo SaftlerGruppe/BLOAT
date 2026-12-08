@@ -30,10 +30,10 @@ public sealed class AIObjectiveSortStorage : AIObjective, IWatchedOrder
 
     private const double ScanIntervalSeconds = 1.0;
     /// <summary>How often a sorted storage is checked again (new purchases, other orders' work).</summary>
-    private const double SortedScanIntervalSeconds = 30.0;
+    private static double SortedScanIntervalSeconds => ModSettings.Sort.RescanInterval.Value;
     /// <summary>How long an item that couldn't be moved is left alone.</summary>
-    private const double IgnoreSeconds = 30.0;
-    private const float SpeechIntervalSeconds = 30.0f;
+    private static double IgnoreSeconds => ModSettings.Sort.RetryDelay.Value;
+    private static float SpeechIntervalSeconds => ModSettings.Sort.SpeechInterval.Value;
 
     private const string SortedText = "bloat_crewexpanded_sort_done";
 

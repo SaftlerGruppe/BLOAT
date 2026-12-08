@@ -1,172 +1,254 @@
-using Barotrauma;
-using Barotrauma.Networking;
-using Barotrauma.Plugins;
-using Microsoft.Xna.Framework;
+using CrewExpanded.Core.Settings;
 
 namespace CrewExpanded.Core;
 
 /// <summary>
-/// The mod's settings. The game builds the settings UI and saves the values.
+/// Every setting of the mod, grouped by order the way the settings page shows them. Each order's block has the same
+/// shape: its on/off switch, its idle mode where it has one, its own settings, then advanced tuning (hidden on the
+/// settings page until the player asks for it).
 /// </summary>
 /// <remarks>
 /// <list type="bullet">
-/// <item>Values are loaded after <c>OnContentLoaded</c>, so read them only when needed (there is no change event).</item>
-/// <item>All settings use <see cref="SettingSyncMode.ServerAuthority"/>: in multiplayer the server's values apply.</item>
+/// <item>Registration order is display order within a heading (<see cref="SettingsRegistry"/>).</item>
+/// <item>The identifiers (the string after the group) are the keys of players' saved settings and of the test
+/// scenarios: never rename one. Older settings kept the identifiers they had before the settings were grouped.</item>
+/// <item>Defaults keep the behaviour the mod had before a setting existed for it.</item>
 /// </list>
 /// </remarks>
 public static class ModSettings
 {
-    private static BooleanSetting autonomousEnabled = null!;
-    private static StringSetting autonomousJobs = null!;
-    private static BooleanSetting autonomousFallback = null!;
-    private static FloatSetting restockThreshold = null!;
-    private static BooleanSetting restockStoredDivingGear = null!;
-    private static BooleanSetting restockDevices = null!;
-    private static FloatSetting miningRange = null!;
-    private static FloatSetting miningReturnOxygen = null!;
-    private static FloatSetting miningMaxTripTime = null!;
-
-    /// <summary>Puts the game's own delegates back on our settings (see <see cref="ReleaseGameReferences"/>).</summary>
-    private static readonly List<Action> restoreGameDelegates = new();
-
-    /// <summary>Idle bots restock on their own (plan D4).</summary>
-    public static bool AutonomousEnabled => autonomousEnabled.Value;
-
-    /// <summary>Comma-separated job identifiers that restock when idle (plan D6).</summary>
-    public static string AutonomousJobs => autonomousJobs.Value;
-
-    /// <summary>Any idle bot restocks while no bot with a preferred job is available (plan D6).</summary>
-    public static bool AutonomousFallback => autonomousFallback.Value;
-
-    /// <summary>Stored gear and devices below this condition fraction get a fresh tank or cell (plan G3).</summary>
-    public static float RestockThreshold => restockThreshold.Value;
-
-    /// <summary>Plan G1.</summary>
-    public static bool RestockStoredDivingGear => restockStoredDivingGear.Value;
-
-    /// <summary>Plan G2.</summary>
-    public static bool RestockDevices => restockDevices.Value;
-
-    /// <summary>Mine Nearby: search radius around the sub, in meters.</summary>
-    public static float MiningRangeMeters => miningRange.Value;
-
-    /// <summary>Mine Nearby: bots outside turn back when the suit's tank drops below this fraction.</summary>
-    public static float MiningReturnOxygen => miningReturnOxygen.Value;
-
-    /// <summary>Mine Nearby: seconds outside before a bot turns back.</summary>
-    public static float MiningMaxTripTime => miningMaxTripTime.Value;
-
     public static void Register()
     {
-        autonomousEnabled = Register<BooleanSetting, bool>(new BooleanSetting("autonomousenabled".ToIdentifier(), true, Label("autonomousenabled"))
-        {
-            ToolTip = Label("autonomousenabled_tooltip"),
-        });
-
-        autonomousJobs = Register<StringSetting, string>(new StringSetting("autonomousjobs".ToIdentifier(), "assistant", Label("autonomousjobs"))
-        {
-            ToolTip = Label("autonomousjobs_tooltip"),
-            MaxSize = 200,
-        });
-
-        autonomousFallback = Register<BooleanSetting, bool>(new BooleanSetting("autonomousfallback".ToIdentifier(), true, Label("autonomousfallback"))
-        {
-            ToolTip = Label("autonomousfallback_tooltip"),
-        });
-
-        restockThreshold = Register<FloatSetting, float>(new FloatSetting("restockthreshold".ToIdentifier(), 0.25f, Label("restockthreshold"))
-        {
-            ToolTip = Label("restockthreshold_tooltip"),
-            Range = new Vector2(0.05f, 0.95f),
-            StepValue = 0.05f,
-            UseSlider = true,
-        });
-        SetLabelFunc(restockThreshold, static value => $"{MathF.Round(value * 100f)} %");
-
-        restockStoredDivingGear = Register<BooleanSetting, bool>(new BooleanSetting("restockstoreddivinggear".ToIdentifier(), true, Label("restockstoreddivinggear"))
-        {
-            ToolTip = Label("restockstoreddivinggear_tooltip"),
-        });
-
-        restockDevices = Register<BooleanSetting, bool>(new BooleanSetting("restockdevices".ToIdentifier(), true, Label("restockdevices"))
-        {
-            ToolTip = Label("restockdevices_tooltip"),
-        });
-
-        miningRange = Register<FloatSetting, float>(new FloatSetting("miningrange".ToIdentifier(), 200f, Label("miningrange"))
-        {
-            ToolTip = Label("miningrange_tooltip"),
-            Range = new Vector2(50f, 400f),
-            StepValue = 10f,
-            UseSlider = true,
-        });
-        SetLabelFunc(miningRange, static value => $"{MathF.Round(value)} m");
-
-        miningReturnOxygen = Register<FloatSetting, float>(new FloatSetting("miningreturnoxygen".ToIdentifier(), 0.35f, Label("miningreturnoxygen"))
-        {
-            ToolTip = Label("miningreturnoxygen_tooltip"),
-            Range = new Vector2(0.1f, 0.9f),
-            StepValue = 0.05f,
-            UseSlider = true,
-        });
-        SetLabelFunc(miningReturnOxygen, static value => $"{MathF.Round(value * 100f)} %");
-
-        miningMaxTripTime = Register<FloatSetting, float>(new FloatSetting("miningmaxtriptime".ToIdentifier(), 150f, Label("miningmaxtriptime"))
-        {
-            ToolTip = Label("miningmaxtriptime_tooltip"),
-            Range = new Vector2(60f, 600f),
-            StepValue = 10f,
-            UseSlider = true,
-        });
-        SetLabelFunc(miningMaxTripTime, static value => $"{MathF.Round(value)} s");
+        General.Register();
+        Restock.Register();
+        Mine.Register();
+        Clean.Register();
+        Deconstruct.Register();
+        Recycle.Register();
+        Loot.Register();
+        Sort.Register();
     }
 
-    /// <summary>Shows the slider value in a readable unit; the game's own label comes back on unload.</summary>
-    private static void SetLabelFunc(FloatSetting setting, Func<float, string> labelFunc)
+    /// <summary>What every order shares.</summary>
+    public static class General
     {
-        Func<float, string> gameLabelFunc = setting.LabelFunc;
-        setting.LabelFunc = labelFunc;
-        restoreGameDelegates.Add(() => setting.LabelFunc = gameLabelFunc);
+        /// <summary>No order ever puts anything into a personal locker (container tag <c>crewcab</c>).</summary>
+        public static BoolOption NoCrewCabinets { get; private set; } = null!;
+
+        internal static void Register()
+        {
+            NoCrewCabinets = SettingsRegistry.Bool(SettingGroup.General, "storagenocrewcabinets", true);
+        }
     }
 
-    private static TSetting Register<TSetting, TValue>(TSetting setting)
-        where TSetting : BaseSetting<TValue>
-        where TValue : IEquatable<TValue>
+    /// <summary>Restock, the mod's take on vanilla's Load Items (docs/PLAN.md).</summary>
+    public static class Restock
     {
-        setting.ShowInUI = true;
-        setting.SyncMode = SettingSyncMode.ServerAuthority;
+        /// <summary>Off: vanilla's Load Items runs as if the mod weren't there, and nobody restocks when idle.</summary>
+        public static BoolOption Enabled { get; private set; } = null!;
+        public static IdleMode Idle { get; private set; } = null!;
+        /// <summary>Stored gear and devices below this condition fraction get a fresh tank or cell (plan G3).</summary>
+        public static FloatOption Threshold { get; private set; } = null!;
+        /// <summary>Plan G1.</summary>
+        public static BoolOption StoredDivingGear { get; private set; } = null!;
+        /// <summary>Plan G2.</summary>
+        public static BoolOption Devices { get; private set; } = null!;
+        /// <summary>Advanced: seconds between searches for new things to restock.</summary>
+        public static FloatOption SearchInterval { get; private set; } = null!;
 
-        SettingIsAllowedToSetDelegate gameIsAllowedToSet = setting.IsAllowedToSet;
-        setting.IsAllowedToSet = IsAllowedToSet;
-        restoreGameDelegates.Add(() => setting.IsAllowedToSet = gameIsAllowedToSet);
-
-        Services.Settings.RegisterSetting(setting);
-        return setting;
+        internal static void Register()
+        {
+            SettingGroup group = SettingGroup.Restock;
+            Enabled = SettingsRegistry.Bool(group, "restockenabled", true);
+            Idle = new IdleMode(group, Enabled, "autonomousenabled", "autonomousjobs", "autonomousfallback",
+                defaultEnabled: true, defaultJobs: "assistant", defaultFallback: true);
+            Threshold = SettingsRegistry.Float(group, "restockthreshold", 0.25f, 0.05f, 0.95f, 0.05f, SettingUnit.Percent);
+            StoredDivingGear = SettingsRegistry.Bool(group, "restockstoreddivinggear", true);
+            Devices = SettingsRegistry.Bool(group, "restockdevices", true);
+            SearchInterval = SettingsRegistry.Float(group, "restocksearchinterval", 10f, 2f, 60f, 1f, SettingUnit.Seconds, advanced: true);
+        }
     }
 
-    /// <summary>
-    /// Call from <c>Dispose()</c>. Puts the game's default delegates back on our setting objects, so nothing
-    /// the game may still hold after unloading points into this assembly.
-    /// </summary>
-    /// <remarks>
-    /// The settings menu keeps the mod settings page (and with it our setting objects) until it closes.
-    /// When the mod is disabled from that menu, our <c>IsAllowedToSet</c> and <c>LabelFunc</c> delegates would
-    /// otherwise keep this assembly alive and the game would warn that the plugin could not be fully unloaded.
-    /// </remarks>
-    public static void ReleaseGameReferences()
+    /// <summary>Mine Nearby (docs/MINE_NEARBY.md).</summary>
+    public static class Mine
     {
-        restoreGameDelegates.ForEach(static restore => restore());
-        restoreGameDelegates.Clear();
+        /// <summary>Off: bots given the order say it's switched off and do nothing.</summary>
+        public static BoolOption Enabled { get; private set; } = null!;
+        /// <summary>Search radius around the sub, in meters.</summary>
+        public static FloatOption RangeMeters { get; private set; } = null!;
+        /// <summary>Bots outside turn back when the suit's tank drops below this fraction.</summary>
+        public static FloatOption ReturnOxygen { get; private set; } = null!;
+        /// <summary>Seconds outside before a bot turns back.</summary>
+        public static FloatOption MaxTripTime { get; private set; } = null!;
+        /// <summary>Bots below this health fraction don't go out, and come back.</summary>
+        public static FloatOption MinHealth { get; private set; } = null!;
+        /// <summary>A plasma cutter's tank must hold at least this fraction to be taken out.</summary>
+        public static FloatOption MinCutterTank { get; private set; } = null!;
+        /// <summary>Bots only leave while the sub moves slower than this, in m/s.</summary>
+        public static FloatOption MaxSubSpeed { get; private set; } = null!;
+        /// <summary>Advanced: hostiles closer than this, in meters, send bots outside home.</summary>
+        public static FloatOption EnemyDistance { get; private set; } = null!;
+        /// <summary>Advanced: oxygen kept back for the swim home, as a fraction of a full tank.</summary>
+        public static FloatOption OxygenMargin { get; private set; } = null!;
+        /// <summary>Advanced: a spare cutter tank must hold at least this fraction to be taken along.</summary>
+        public static FloatOption MinSpareTank { get; private set; } = null!;
+        /// <summary>Advanced: seconds a bot tries to cut a mineral free before giving up on it.</summary>
+        public static FloatOption MaxCutTime { get; private set; } = null!;
+        /// <summary>Advanced: seconds a target the bot gave up on is left alone (doubles with every failure).</summary>
+        public static FloatOption RetryDelay { get; private set; } = null!;
+        /// <summary>Advanced: shortest time between two of the same status lines.</summary>
+        public static FloatOption SpeechInterval { get; private set; } = null!;
+
+        internal static void Register()
+        {
+            SettingGroup group = SettingGroup.Mine;
+            Enabled = SettingsRegistry.Bool(group, "mineenabled", true);
+            RangeMeters = SettingsRegistry.Float(group, "miningrange", 200f, 50f, 400f, 10f, SettingUnit.Meters);
+            ReturnOxygen = SettingsRegistry.Float(group, "miningreturnoxygen", 0.35f, 0.1f, 0.9f, 0.05f, SettingUnit.Percent);
+            MaxTripTime = SettingsRegistry.Float(group, "miningmaxtriptime", 150f, 60f, 600f, 10f, SettingUnit.Seconds);
+            MinHealth = SettingsRegistry.Float(group, "mineminhealth", 0.75f, 0.1f, 1f, 0.05f, SettingUnit.Percent);
+            MinCutterTank = SettingsRegistry.Float(group, "minemincuttertank", 0.2f, 0.05f, 0.9f, 0.05f, SettingUnit.Percent);
+            MaxSubSpeed = SettingsRegistry.Float(group, "minemaxsubspeed", 0.5f, 0.1f, 5f, 0.1f, SettingUnit.MetersPerSecond);
+            EnemyDistance = SettingsRegistry.Float(group, "mineenemydistance", 15f, 5f, 50f, 1f, SettingUnit.Meters, advanced: true);
+            OxygenMargin = SettingsRegistry.Float(group, "mineoxygenmargin", 0.1f, 0f, 0.3f, 0.01f, SettingUnit.Percent, advanced: true);
+            MinSpareTank = SettingsRegistry.Float(group, "mineminsparetank", 0.5f, 0.2f, 1f, 0.05f, SettingUnit.Percent, advanced: true);
+            MaxCutTime = SettingsRegistry.Float(group, "minemaxcuttime", 45f, 15f, 120f, 5f, SettingUnit.Seconds, advanced: true);
+            RetryDelay = SettingsRegistry.Float(group, "mineretrydelay", 60f, 10f, 300f, 10f, SettingUnit.Seconds, advanced: true);
+            SpeechInterval = SettingsRegistry.Float(group, "minespeechinterval", 60f, 10f, 300f, 10f, SettingUnit.Seconds, advanced: true);
+        }
     }
 
-    /// <summary>
-    /// The server itself (no client) may always change settings; in multiplayer, clients need the
-    /// "manage round" permission. Without this, the game's default lets no client change them at all.
-    /// </summary>
-    private static bool IsAllowedToSet(ISetting setting, Client? client)
+    /// <summary>Clean Stains (docs/CLEAN_STAINS.md).</summary>
+    public static class Clean
     {
-        return client == null || client.Permissions.HasFlag(ClientPermissions.ManageRound);
+        /// <summary>Off: bots given the order say it's switched off and do nothing, and nobody cleans when idle.</summary>
+        public static BoolOption Enabled { get; private set; } = null!;
+        public static IdleMode Idle { get; private set; } = null!;
+        /// <summary>Idle cleaning only takes ethanol while the sub holds more than this many bottles (rule 7).</summary>
+        public static FloatOption EthanolReserve { get; private set; } = null!;
+        /// <summary>Rooms flooded above this fraction are left alone.</summary>
+        public static FloatOption MaxWater { get; private set; } = null!;
+        /// <summary>Advanced: seconds a bot sprays one stain before giving up on it.</summary>
+        public static FloatOption MaxSprayTime { get; private set; } = null!;
+        /// <summary>Advanced: seconds a stain the bot gave up on is left alone (doubles with every failure).</summary>
+        public static FloatOption RetryDelay { get; private set; } = null!;
+        /// <summary>Advanced: shortest time between two of the same status lines.</summary>
+        public static FloatOption SpeechInterval { get; private set; } = null!;
+
+        internal static void Register()
+        {
+            SettingGroup group = SettingGroup.Clean;
+            Enabled = SettingsRegistry.Bool(group, "cleanenabled", true);
+            Idle = new IdleMode(group, Enabled, "cleanautonomousenabled", "cleanautonomousjobs", "cleanautonomousfallback",
+                defaultEnabled: true, defaultJobs: "assistant", defaultFallback: true);
+            EthanolReserve = SettingsRegistry.Float(group, "cleanethanolreserve", 3f, 0f, 10f, 1f, SettingUnit.Count);
+            MaxWater = SettingsRegistry.Float(group, "cleanmaxwater", 0.25f, 0f, 1f, 0.05f, SettingUnit.Percent);
+            MaxSprayTime = SettingsRegistry.Float(group, "cleanmaxspraytime", 20f, 5f, 60f, 1f, SettingUnit.Seconds, advanced: true);
+            RetryDelay = SettingsRegistry.Float(group, "cleanretrydelay", 60f, 10f, 300f, 10f, SettingUnit.Seconds, advanced: true);
+            SpeechInterval = SettingsRegistry.Float(group, "cleanspeechinterval", 60f, 10f, 300f, 10f, SettingUnit.Seconds, advanced: true);
+        }
     }
 
-    private static LocalizedString Label(string key) => TextManager.Get($"bloat_crewexpanded_setting_{key}");
+    /// <summary>Deconstruct, the mod's take on vanilla's Deconstruct Items (docs/DECONSTRUCT.md).</summary>
+    public static class Deconstruct
+    {
+        /// <summary>Off: vanilla's Deconstruct Items runs as if the mod weren't there.</summary>
+        public static BoolOption Enabled { get; private set; } = null!;
+        /// <summary>Most items a bot brings to a deconstructor in one trip.</summary>
+        public static FloatOption MaxLoad { get; private set; } = null!;
+        /// <summary>Advanced: seconds an item the bot gave up on is left alone.</summary>
+        public static FloatOption RetryDelay { get; private set; } = null!;
+        /// <summary>Advanced: shortest time between two of the same status lines.</summary>
+        public static FloatOption SpeechInterval { get; private set; } = null!;
+
+        internal static void Register()
+        {
+            SettingGroup group = SettingGroup.Deconstruct;
+            Enabled = SettingsRegistry.Bool(group, "deconstructenabled", true);
+            MaxLoad = SettingsRegistry.Float(group, "deconstructmaxload", 20f, 1f, 20f, 1f, SettingUnit.Count);
+            RetryDelay = SettingsRegistry.Float(group, "deconstructretrydelay", 30f, 10f, 300f, 5f, SettingUnit.Seconds, advanced: true);
+            SpeechInterval = SettingsRegistry.Float(group, "deconstructspeechinterval", 30f, 10f, 300f, 10f, SettingUnit.Seconds, advanced: true);
+        }
+    }
+
+    /// <summary>Recycle (docs/RECYCLE.md).</summary>
+    public static class Recycle
+    {
+        /// <summary>Off: bots given the order say it's switched off and do nothing.</summary>
+        public static BoolOption Enabled { get; private set; } = null!;
+        /// <summary>Off: a refill that would use up the last of an ingredient aboard is skipped.</summary>
+        public static BoolOption UseLastIngredient { get; private set; } = null!;
+        /// <summary>Advanced: seconds an item or fabricator the bot gave up on is left alone.</summary>
+        public static FloatOption RetryDelay { get; private set; } = null!;
+        /// <summary>Advanced: shortest time between two of the same status lines.</summary>
+        public static FloatOption SpeechInterval { get; private set; } = null!;
+
+        internal static void Register()
+        {
+            SettingGroup group = SettingGroup.Recycle;
+            Enabled = SettingsRegistry.Bool(group, "recycleenabled", true);
+            UseLastIngredient = SettingsRegistry.Bool(group, "recyclelastingredient", true);
+            RetryDelay = SettingsRegistry.Float(group, "recycleretrydelay", 30f, 10f, 300f, 5f, SettingUnit.Seconds, advanced: true);
+            SpeechInterval = SettingsRegistry.Float(group, "recyclespeechinterval", 30f, 10f, 300f, 10f, SettingUnit.Seconds, advanced: true);
+        }
+    }
+
+    /// <summary>Loot Bodies, added to vanilla's Cleanup Items (docs/LOOT_BODIES.md).</summary>
+    public static class Loot
+    {
+        /// <summary>Off: vanilla's Cleanup Items runs as if the mod weren't there, and nobody loots when idle.</summary>
+        public static BoolOption Enabled { get; private set; } = null!;
+        public static IdleMode Idle { get; private set; } = null!;
+        /// <summary>Dead human enemies (pirates, bandits, hostile crews) are looted.</summary>
+        public static BoolOption Humans { get; private set; } = null!;
+        /// <summary>Dead monsters (crawlers, husks and the like) are looted.</summary>
+        public static BoolOption Monsters { get; private set; } = null!;
+        /// <summary>Suits and bags that don't fit in pockets are worn to carry them to storage.</summary>
+        public static BoolOption WearToCarry { get; private set; } = null!;
+        /// <summary>Advanced: seconds an item the bot couldn't loot or store is left alone.</summary>
+        public static FloatOption RetryDelay { get; private set; } = null!;
+
+        internal static void Register()
+        {
+            SettingGroup group = SettingGroup.Loot;
+            Enabled = SettingsRegistry.Bool(group, "lootenabled", true);
+            Idle = new IdleMode(group, Enabled, "lootautonomousenabled", "lootautonomousjobs", "lootautonomousfallback",
+                defaultEnabled: true, defaultJobs: "assistant", defaultFallback: true);
+            Humans = SettingsRegistry.Bool(group, "loothumans", true);
+            Monsters = SettingsRegistry.Bool(group, "lootmonsters", true);
+            WearToCarry = SettingsRegistry.Bool(group, "lootweartocarry", true);
+            RetryDelay = SettingsRegistry.Float(group, "lootretrydelay", 60f, 10f, 300f, 10f, SettingUnit.Seconds, advanced: true);
+        }
+    }
+
+    /// <summary>Sort Storage (docs/SORT_STORAGE.md).</summary>
+    public static class Sort
+    {
+        /// <summary>Off: bots given the order say it's switched off and do nothing.</summary>
+        public static BoolOption Enabled { get; private set; } = null!;
+        /// <summary>The ordered bot first puts away what it carries but doesn't need (T8).</summary>
+        public static BoolOption Pockets { get; private set; } = null!;
+        /// <summary>Crates standing in a crate rack are unpacked (T2).</summary>
+        public static BoolOption RackedCrates { get; private set; } = null!;
+        /// <summary>A weapon in the bot's hands stays there.</summary>
+        public static BoolOption KeepHeldWeapon { get; private set; } = null!;
+        /// <summary>Advanced: seconds between checks once everything is sorted.</summary>
+        public static FloatOption RescanInterval { get; private set; } = null!;
+        /// <summary>Advanced: seconds an item the bot gave up on is left alone.</summary>
+        public static FloatOption RetryDelay { get; private set; } = null!;
+        /// <summary>Advanced: shortest time between two of the same status lines.</summary>
+        public static FloatOption SpeechInterval { get; private set; } = null!;
+
+        internal static void Register()
+        {
+            SettingGroup group = SettingGroup.Sort;
+            Enabled = SettingsRegistry.Bool(group, "sortenabled", true);
+            Pockets = SettingsRegistry.Bool(group, "sortpockets", true);
+            RackedCrates = SettingsRegistry.Bool(group, "sortrackedcrates", true);
+            KeepHeldWeapon = SettingsRegistry.Bool(group, "sortkeepheldweapon", true);
+            RescanInterval = SettingsRegistry.Float(group, "sortrescaninterval", 30f, 5f, 300f, 5f, SettingUnit.Seconds, advanced: true);
+            RetryDelay = SettingsRegistry.Float(group, "sortretrydelay", 30f, 10f, 300f, 5f, SettingUnit.Seconds, advanced: true);
+            SpeechInterval = SettingsRegistry.Float(group, "sortspeechinterval", 30f, 10f, 300f, 10f, SettingUnit.Seconds, advanced: true);
+        }
+    }
 }

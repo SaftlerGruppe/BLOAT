@@ -30,9 +30,9 @@ namespace CrewExpanded.Orders.Mine;
 public static class MiningSafety
 {
     /// <summary>Below this health a bot turns back.</summary>
-    public const float MinHealthPercentage = 75.0f;
+    public static float MinHealthPercentage => ModSettings.Mine.MinHealth.Value * 100.0f;
     /// <summary>Tank percentage points kept in reserve on top of the swim home.</summary>
-    public const float OxygenMargin = 10.0f;
+    public static float OxygenMargin => ModSettings.Mine.OxygenMargin.Value * 100.0f;
     /// <summary>Extra tank a bot needs before setting out, so a trip isn't over at the airlock.</summary>
     public const float StartOxygenMargin = 10.0f;
     /// <summary>Default tank drain in %/s (plain oxygen tank in a diving suit) until a trip has measured it.</summary>
@@ -42,7 +42,7 @@ public static class MiningSafety
     /// <summary>Paths around rock are longer than the straight line.</summary>
     public const float PathFactor = 1.3f;
     /// <summary>How close a threat makes a bot turn back (and keeps bots in), metres.</summary>
-    public const float EnemyDistance = 15.0f;
+    public static float EnemyDistance => ModSettings.Mine.EnemyDistance.Value;
     private const double EnemyCheckInterval = 1.0;
 
     private static readonly Identifier OxygenSource = "oxygensource".ToIdentifier();
@@ -102,7 +102,7 @@ public static class MiningSafety
     /// <summary>Tank percentage needed to swim from <paramref name="position"/> back to the sub, with the reserve and the floor.</summary>
     public static float OxygenToReturn(Character character, Vector2 position)
     {
-        float floor = ModSettings.MiningReturnOxygen * 100.0f;
+        float floor = ModSettings.Mine.ReturnOxygen.Value * 100.0f;
         float swim = SwimCost(character, DistanceToSubMeters(character, position)) + OxygenMargin;
         return Math.Max(floor, swim);
     }

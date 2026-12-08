@@ -50,6 +50,7 @@
       },
       "timeout": 1
     },
+    { "comment": "Round-start loot is random and can fill the 6-slot supply cabinet: empty it so the spawned items fit.", "call": "world_remove", "args": { "filter": { "kind": "item", "container": "$supplies" }, "match": "all", "max": 60 } },
     { "call": "world_spawn", "args": { "kind": "item", "prefab": "ironore", "inventory": "$supplies" } },
     { "call": "world_spawn", "args": { "kind": "item", "prefab": "ironore", "inventory": "$supplies" } },
     { "call": "world_spawn", "args": { "kind": "item", "prefab": "ironore", "inventory": "$supplies" } },
@@ -63,12 +64,12 @@
     { "call": "world_spawn", "args": { "kind": "item", "prefab": "sphalerite", "inventory": "$supplies" } },
     { "call": "world_spawn", "args": { "kind": "item", "prefab": "triphylite", "inventory": "$supplies" } },
     { "call": "world_spawn", "args": { "kind": "item", "prefab": "triphylite", "inventory": "$supplies" } },
-    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_markdeconstruct ironore 3" } },
-    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_markdeconstruct chalcopyrite 2" } },
-    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_markdeconstruct galena 2" } },
-    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_markdeconstruct cassiterite 2" } },
-    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_markdeconstruct sphalerite 2" } },
-    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_markdeconstruct triphylite 2" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_markdeconstruct ironore 3 ${supplies}" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_markdeconstruct chalcopyrite 2 ${supplies}" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_markdeconstruct galena 2 ${supplies}" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_markdeconstruct cassiterite 2 ${supplies}" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_markdeconstruct sphalerite 2 ${supplies}" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_markdeconstruct triphylite 2 ${supplies}" } },
     { "call": "character_order", "args": { "character": "$crew1", "action": "order", "order": "deconstructitems" } },
     {
       "wait_until": {

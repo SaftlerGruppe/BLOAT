@@ -20,6 +20,7 @@
     { "call": "world_list", "args": { "kind": "item", "prefab": "oxygentank", "container": "$shelf" }, "ref": "full" },
     { "call": "world_remove", "args": { "id": "$full" } },
     { "call": "world_spawn", "args": { "kind": "item", "prefab": "oxygentank", "inventory": "$cabinet", "condition": 0 }, "ref": "tankA" },
+    { "comment": "Round-start loot is random and can fill the 6-slot supply cabinet: empty it so the spawned items fit.", "call": "world_remove", "args": { "filter": { "kind": "item", "container": "$supplies" }, "match": "all", "max": 60 } },
     { "call": "world_spawn", "args": { "kind": "item", "prefab": "oxygentank", "inventory": "$supplies", "condition": 0 }, "ref": "tankB" },
     { "comment": "The generator is full, so the shelf is the only refiller with room.", "wait_until": { "property": "ContainedCount", "of": { "id": "$generator" }, "value": 5 }, "timeout": 2 },
     { "call": "character_order", "args": { "character": "$crew1", "action": "order", "order": "loaditems", "option": "oxygentanks" } },

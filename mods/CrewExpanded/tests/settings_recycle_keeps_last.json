@@ -1,0 +1,278 @@
+{
+  "name": "CrewExpanded settings: with 'use the last ingredient' off, Recycle keeps the last ethanol aboard and refills only once it may",
+  "description": "docs/SETTINGS.md, recyclelastingredient off. One empty welding fuel tank and the only ethanol aboard. The ordered bot must say it is keeping the last ethanol and touch neither tank nor fabricator for 20 s. With the setting back on, the same order refills the tank (and says it uses the last one). Fails without the setting: the bot uses the ethanol at once.",
+  "setup": {
+    "mods": [
+      "CrewExpanded"
+    ],
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Humpback",
+      "level_seed": "baroremote",
+      "bots": 1,
+      "jobs": [
+        "mechanic"
+      ],
+      "difficulty": 0,
+      "lock_sub": true
+    },
+    "refs": {
+      "fabricator": {
+        "kind": "item",
+        "prefab": "fabricator"
+      },
+      "supplies": {
+        "kind": "item",
+        "prefab": "suppliescabinet"
+      }
+    },
+    "settings": [
+      {
+        "package": "CrewExpanded",
+        "setting": "recyclelastingredient",
+        "value": false
+      }
+    ]
+  },
+  "steps": [
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "enablecheats"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "power"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_crewexpanded_recycletrace on"
+      }
+    },
+    {
+      "comment": "Round-start loot is random and can fill the 6-slot supply cabinet: empty it so the spawned items fit.",
+      "call": "world_remove",
+      "args": {
+        "filter": {
+          "kind": "item",
+          "container": "$supplies"
+        },
+        "match": "all",
+        "max": 60
+      }
+    },
+    {
+      "comment": "One weldingfueltank at least, so the removal below always matches (world_remove fails on no match).",
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "weldingfueltank",
+        "inventory": "$supplies"
+      }
+    },
+    {
+      "wait_until": {
+        "exists": {
+          "kind": "item",
+          "prefab": "weldingfueltank"
+        },
+        "min": 1
+      },
+      "timeout": 5
+    },
+    {
+      "call": "world_remove",
+      "args": {
+        "filter": {
+          "kind": "item",
+          "prefab": "weldingfueltank"
+        },
+        "match": "all"
+      }
+    },
+    {
+      "comment": "One ethanol at least, so the removal below always matches (world_remove fails on no match).",
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "ethanol",
+        "inventory": "$supplies"
+      }
+    },
+    {
+      "wait_until": {
+        "exists": {
+          "kind": "item",
+          "prefab": "ethanol"
+        },
+        "min": 1
+      },
+      "timeout": 5
+    },
+    {
+      "call": "world_remove",
+      "args": {
+        "filter": {
+          "kind": "item",
+          "prefab": "ethanol"
+        },
+        "match": "all"
+      }
+    },
+    {
+      "wait_until": {
+        "all": [
+          {
+            "exists": {
+              "kind": "item",
+              "prefab": "weldingfueltank"
+            },
+            "max": 0
+          },
+          {
+            "exists": {
+              "kind": "item",
+              "prefab": "ethanol"
+            },
+            "max": 0
+          }
+        ]
+      },
+      "timeout": 5
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "weldingfueltank",
+        "inventory": "$supplies",
+        "condition": 0
+      },
+      "ref": "tank"
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "ethanol",
+        "inventory": "$supplies"
+      }
+    },
+    {
+      "call": "character_order",
+      "args": {
+        "character": "$crew1",
+        "action": "order",
+        "order": "bloat_crewexpanded_recycle",
+        "option": "toolfuel"
+      }
+    },
+    {
+      "wait_until": {
+        "log": "keeping the last"
+      },
+      "timeout": 60
+    },
+    {
+      "tick": 20
+    },
+    {
+      "wait_until": {
+        "all": [
+          {
+            "property": "Container",
+            "of": {
+              "id": "$tank"
+            },
+            "value": "$supplies"
+          },
+          {
+            "property": "ConditionPercentage",
+            "of": {
+              "id": "$tank"
+            },
+            "value": 0
+          },
+          {
+            "property": "IsActive",
+            "component": "Fabricator",
+            "of": {
+              "id": "$fabricator"
+            },
+            "value": false
+          }
+        ]
+      },
+      "timeout": 1
+    },
+    {
+      "call": "mods_settings_set",
+      "args": {
+        "package": "CrewExpanded",
+        "setting": "recyclelastingredient",
+        "value": true
+      }
+    },
+    {
+      "wait_until": {
+        "all": [
+          {
+            "exists": {
+              "kind": "item",
+              "prefab": "weldingfueltank"
+            },
+            "count": 1
+          },
+          {
+            "property": "ConditionPercentage",
+            "of": {
+              "kind": "item",
+              "prefab": "weldingfueltank"
+            },
+            "match": "all",
+            "op": "ge",
+            "value": 99
+          },
+          {
+            "exists": {
+              "kind": "item",
+              "prefab": "weldingfueltank",
+              "container": "$fabricator"
+            },
+            "max": 0
+          },
+          {
+            "exists": {
+              "kind": "item",
+              "prefab": "weldingfueltank",
+              "container": "$crew1"
+            },
+            "max": 0
+          }
+        ]
+      },
+      "timeout": 180
+    }
+  ],
+  "assert": [
+    {
+      "exists": {
+        "kind": "item",
+        "prefab": "ethanol"
+      },
+      "max": 0
+    },
+    {
+      "log": "says: That's the last",
+      "min": 1
+    },
+    {
+      "log": "I'm keeping it",
+      "min": 1
+    }
+  ]
+}

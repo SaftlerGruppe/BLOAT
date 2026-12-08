@@ -48,6 +48,18 @@
       }
     },
     {
+      "comment": "Round-start loot is random and can fill the 6-slot supply cabinet: empty it so the spawned items fit.",
+      "call": "world_remove",
+      "args": {
+        "filter": {
+          "kind": "item",
+          "container": "$supplies"
+        },
+        "match": "all",
+        "max": 60
+      }
+    },
+    {
       "comment": "One weldingfueltank at least, so the removal below always matches (world_remove fails on no match).",
       "call": "world_spawn",
       "args": {

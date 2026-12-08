@@ -35,10 +35,11 @@
       },
       "timeout": 1
     },
+    { "comment": "Round-start loot is random and can fill the 6-slot supply cabinet: empty it so the spawned items fit.", "call": "world_remove", "args": { "filter": { "kind": "item", "container": "$supplies" }, "match": "all", "max": 60 } },
     { "call": "world_spawn", "args": { "kind": "item", "prefab": "ironore", "inventory": "$supplies" } },
     { "call": "world_spawn", "args": { "kind": "item", "prefab": "ironore", "inventory": "$supplies" } },
     { "call": "world_spawn", "args": { "kind": "item", "prefab": "ironore", "inventory": "$supplies" } },
-    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_markdeconstruct ironore 3" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_markdeconstruct ironore 3 ${supplies}" } },
     { "call": "character_order", "args": { "character": "$crew1", "action": "order", "order": "deconstructitems" } },
     {
       "comment": "The whole load in the bot's pockets at once.",

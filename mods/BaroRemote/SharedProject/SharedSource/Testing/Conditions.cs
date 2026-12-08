@@ -41,7 +41,7 @@ public static class Conditions
         "A condition object, one of: " +
         "{\"property\":NAME,\"of\":TARGET,\"component\":CLASS?,\"op\":\"eq|ne|lt|le|gt|ge|contains|matches\",\"value\":V,\"tolerance\":T?,\"match\":\"first|all|any\"?} " +
         "compares a property (names as in world_get; also computed ones like Vitality, IsDead, Hull, Order, Objective, " +
-        "ObjectiveType, ObjectiveIsOrder, ActiveObjectiveType, ObjectiveTypes, Affliction.<id>, Skill.<id>, Container, " +
+        "ObjectiveType, ObjectiveIsOrder, ActiveObjectiveType, ObjectiveTypes, OrderObjectiveTypes, Affliction.<id>, Skill.<id>, Container, " +
         "ContainedCount, WaterPercentage, PositionX); " +
         "{\"exists\":TARGET,\"min\":N?,\"max\":N?,\"count\":N?} counts matching entities (default: at least 1); " +
         "{\"event\":TYPE,\"where\":{FIELD:VALUE}?,\"min\":N?,\"max\":N?} counts recorded events; " +
