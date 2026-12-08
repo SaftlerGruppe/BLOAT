@@ -1,7 +1,9 @@
 # CrewExpanded settings
 
 The mod's settings, as the game's mod settings menu shows them: one heading per order, named exactly as the order menu
-names it, each laid out the same way.
+names it and in the menu's sequence (Maintenance, Operate, Movement), each laid out the same way. Since 1.9.0 Loot
+Bodies, Clean Stains and Sort Storage are the options of Cleanup Items, so their headings are *Cleanup Items: Loose
+items*, *Cleanup Items: Stains* and *Cleanup Items: Storage*.
 
 1. **Enabled**: the order's on/off switch.
 2. **Idle mode**: whether idle bots do the work by themselves, which jobs prefer it, and whether any idle bot steps in
@@ -89,30 +91,22 @@ Bots on Load Items, or idle bots, refill oxygen tanks, battery cells and ammo, a
 | Devices and tools | `restockdevices` | on |  | Swap low battery cells in stored devices and tools for charged ones. |
 | Search interval *(advanced)* | `restocksearchinterval` | 10 s | 2 s to 60 s | How often a restocking bot looks for new things to restock. Shorter reacts faster but costs more performance with many bots. |
 
-### Mine Nearby
+### Cleanup Items: Loose items
 
-Bots on Mine Nearby, or idle bots, put on a diving suit, swim out and collect minerals and plants near the sub, and come back before it gets dangerous.
+Bots on Cleanup Items, or idle bots, take the items off dead enemies inside the sub and store them. Never at outposts, never stolen goods.
 
 | Setting | Identifier | Default | Range | What it does |
 | --- | --- | --- | --- | --- |
-| Enabled | `mineenabled` | on |  | Off: bots given Mine Nearby say it is switched off and do nothing. The order stays in the menu, because the game can't hide an order while it runs. Applies to orders given after the change. Idle bots don't go mining either. |
-| Idle bots go mining on their own | `mineautonomousenabled` | off |  | Off by default. Bots with nothing else to do put on a diving suit and collect minerals and plants near the sub without being ordered to, silently, with the same safety checks as the order. A trip under way comes before idle restocking, cleaning and looting. Never at outposts, and only the players' crew. |
-| Preferred jobs | `mineautonomousjobs` | `assistant` |  | Comma-separated job identifiers (e.g. assistant, mechanic) whose idle bots go mining. Empty: only the setting below decides. |
-| Any idle bot if none of those is free | `mineautonomousfallback` | off |  | When no bot with a preferred job is alive, conscious and aboard, any idle bot goes mining instead. |
-| Search range | `miningrange` | 200 m | 50 m to 400 m | How far from the sub bots look for minerals and plants. |
-| Turn back at oxygen | `miningreturnoxygen` | 35 % | 10 % to 90 % | Bots outside head back when their diving suit's oxygen tank drops below this level. |
-| Longest trip | `miningmaxtriptime` | 150 s | 60 s to 600 s | Bots turn back after this long outside, counted from leaving the airlock. The swim home comes on top. |
-| Minimum health | `mineminhealth` | 75 % | 10 % to 100 % | Bots below this health stay inside, and bots outside come back when they drop below it. |
-| Minimum cutter fuel | `minemincuttertank` | 20 % | 5 % to 90 % | A plasma cutter only goes out on a trip with at least this much in its oxygen tank. Otherwise the bot first looks for a fuller tank, or leaves the minerals. |
-| Leave only below sub speed | `minemaxsubspeed` | 0.5 m/s | 0.1 m/s to 5 m/s | Bots wait inside until the sub moves slower than this. |
-| Enemy distance *(advanced)* | `mineenemydistance` | 15 m | 5 m to 50 m | Hostiles closer than this keep bots inside, and send bots outside back home. |
-| Oxygen safety margin *(advanced)* | `mineoxygenmargin` | 10 % | 0 % to 30 % | Extra oxygen, as a share of a full tank, kept back on top of what the swim home needs. |
-| Minimum spare cutter tank *(advanced)* | `mineminsparetank` | 50 % | 20 % to 100 % | A spare oxygen tank for the plasma cutter is only taken along when it holds at least this much. |
-| Cutting time limit *(advanced)* | `minemaxcuttime` | 45 s | 15 s to 120 s | How long a bot keeps cutting at one mineral before it gives up on it. |
-| Retry delay *(advanced)* | `mineretrydelay` | 60 s | 10 s to 300 s | How long a mineral or plant the bot gave up on is left alone before it tries again. Doubles with every further failure. |
-| Status line interval *(advanced)* | `minespeechinterval` | 60 s | 10 s to 300 s | Shortest time before a bot repeats the same status line, e.g. that there is nothing to do. |
+| Enabled | `lootenabled` | on |  | Off: the Cleanup Items order works as in the unmodded game, without looting, and idle bots don't loot. Applies to orders given after the change. |
+| Idle bots loot on their own | `lootautonomousenabled` | on |  | Bots with nothing else to do loot dead enemies without being ordered to. Never at outposts, and only the players' crew. The Cleanup Items order loots whatever this says. |
+| Preferred jobs | `lootautonomousjobs` | `assistant` |  | Comma-separated job identifiers (e.g. assistant, mechanic) whose idle bots loot. Empty: only the setting below decides. |
+| Any idle bot if none of those is free | `lootautonomousfallback` | on |  | When no bot with a preferred job is alive, conscious and aboard, any idle bot loots instead. |
+| Loot human enemies | `loothumans` | on |  | Take the items off dead pirates, bandits and other hostile humans. |
+| Loot monsters | `lootmonsters` | on |  | Take what dead monsters carry, e.g. a crawler's or mantis's parts. |
+| Wear suits and bags to carry them | `lootweartocarry` | on |  | Suits and bags don't fit into pockets, so a bot puts them on to carry them to storage. Off: they stay on the body. |
+| Retry delay *(advanced)* | `lootretrydelay` | 60 s | 10 s to 300 s | How long an item the bot gave up on is left alone before it tries again. |
 
-### Clean Stains
+### Cleanup Items: Stains
 
 Bots on Clean Stains, or idle bots, spray ethanol on blood, vomit and other stains in the sub.
 
@@ -127,6 +121,24 @@ Bots on Clean Stains, or idle bots, spray ethanol on blood, vomit and other stai
 | Spraying time limit *(advanced)* | `cleanmaxspraytime` | 20 s | 5 s to 60 s | How long a bot sprays one stain before giving up on it. |
 | Retry delay *(advanced)* | `cleanretrydelay` | 60 s | 10 s to 300 s | How long a stain the bot gave up on is left alone before it tries again. Doubles with every further failure. |
 | Status line interval *(advanced)* | `cleanspeechinterval` | 60 s | 10 s to 300 s | Shortest time before a bot repeats the same status line, e.g. that there is nothing to do. |
+
+### Cleanup Items: Storage
+
+Bots on Sort Storage, or idle bots, move stored items into the containers they belong in, unpack crates in racks and empty their own pockets.
+
+| Setting | Identifier | Default | Range | What it does |
+| --- | --- | --- | --- | --- |
+| Enabled | `sortenabled` | on |  | Off: bots given Sort Storage say it is switched off and do nothing. The order stays in the menu, because the game can't hide an order while it runs. Applies to orders given after the change. Idle bots don't sort either. |
+| Idle bots sort storage on their own | `sortautonomousenabled` | off |  | Off by default. Bots with nothing else to do move stored items into the containers they belong in without being ordered to, silently. They leave their own pockets alone. Never at outposts, and only the players' crew. |
+| Preferred jobs | `sortautonomousjobs` | `assistant` |  | Comma-separated job identifiers (e.g. assistant, mechanic) whose idle bots sort storage. Empty: only the setting below decides. |
+| Any idle bot if none of those is free | `sortautonomousfallback` | on |  | When no bot with a preferred job is alive, conscious and aboard, any idle bot sorts storage instead. |
+| Empty own pockets first | `sortpockets` | on |  | The ordered bot first puts away what it carries but doesn't need. Worn gear, its ID card, headset and job items always stay. |
+| Unpack crates in racks | `sortrackedcrates` | on |  | Take items out of crates standing in a crate rack. Loose crates on the floor are always left to Cleanup Items. |
+| Keep a carried weapon | `sortkeepheldweapon` | on |  | A weapon in the bot's hands or slung on its back stays with it. Off: it is put away like anything else the bot doesn't need (job items still stay). |
+| Check again every *(advanced)* | `sortrescaninterval` | 30 s | 5 s to 300 s | How often a bot whose storage is sorted looks again for new purchases and other orders' work. |
+| Retry delay *(advanced)* | `sortretrydelay` | 30 s | 10 s to 300 s | How long an item the bot gave up on is left alone before it tries again. |
+| Status line interval *(advanced)* | `sortspeechinterval` | 30 s | 10 s to 300 s | Shortest time before a bot repeats the same status line, e.g. that there is nothing to do. |
+
 
 ### Deconstruct items
 
@@ -156,38 +168,28 @@ Bots on Recycle, or idle bots, refill empty ammo boxes, fuel tanks and more at a
 | Retry delay *(advanced)* | `recycleretrydelay` | 30 s | 10 s to 300 s | How long an item or fabricator the bot gave up on is left alone before it tries again. |
 | Status line interval *(advanced)* | `recyclespeechinterval` | 30 s | 10 s to 300 s | Shortest time before a bot repeats the same status line, e.g. that there is nothing to do. |
 
-### Cleanup Items
+### Mine Nearby
 
-Bots on Cleanup Items, or idle bots, take the items off dead enemies inside the sub and store them. Never at outposts, never stolen goods.
-
-| Setting | Identifier | Default | Range | What it does |
-| --- | --- | --- | --- | --- |
-| Enabled | `lootenabled` | on |  | Off: the Cleanup Items order works as in the unmodded game, without looting, and idle bots don't loot. Applies to orders given after the change. |
-| Idle bots loot on their own | `lootautonomousenabled` | on |  | Bots with nothing else to do loot dead enemies without being ordered to. Never at outposts, and only the players' crew. The Cleanup Items order loots whatever this says. |
-| Preferred jobs | `lootautonomousjobs` | `assistant` |  | Comma-separated job identifiers (e.g. assistant, mechanic) whose idle bots loot. Empty: only the setting below decides. |
-| Any idle bot if none of those is free | `lootautonomousfallback` | on |  | When no bot with a preferred job is alive, conscious and aboard, any idle bot loots instead. |
-| Loot human enemies | `loothumans` | on |  | Take the items off dead pirates, bandits and other hostile humans. |
-| Loot monsters | `lootmonsters` | on |  | Take what dead monsters carry, e.g. a crawler's or mantis's parts. |
-| Wear suits and bags to carry them | `lootweartocarry` | on |  | Suits and bags don't fit into pockets, so a bot puts them on to carry them to storage. Off: they stay on the body. |
-| Retry delay *(advanced)* | `lootretrydelay` | 60 s | 10 s to 300 s | How long an item the bot gave up on is left alone before it tries again. |
-
-### Sort Storage
-
-Bots on Sort Storage, or idle bots, move stored items into the containers they belong in, unpack crates in racks and empty their own pockets.
+Bots on Mine Nearby, or idle bots, put on a diving suit, swim out and collect minerals and plants near the sub, and come back before it gets dangerous.
 
 | Setting | Identifier | Default | Range | What it does |
 | --- | --- | --- | --- | --- |
-| Enabled | `sortenabled` | on |  | Off: bots given Sort Storage say it is switched off and do nothing. The order stays in the menu, because the game can't hide an order while it runs. Applies to orders given after the change. Idle bots don't sort either. |
-| Idle bots sort storage on their own | `sortautonomousenabled` | off |  | Off by default. Bots with nothing else to do move stored items into the containers they belong in without being ordered to, silently. They leave their own pockets alone. Never at outposts, and only the players' crew. |
-| Preferred jobs | `sortautonomousjobs` | `assistant` |  | Comma-separated job identifiers (e.g. assistant, mechanic) whose idle bots sort storage. Empty: only the setting below decides. |
-| Any idle bot if none of those is free | `sortautonomousfallback` | on |  | When no bot with a preferred job is alive, conscious and aboard, any idle bot sorts storage instead. |
-| Empty own pockets first | `sortpockets` | on |  | The ordered bot first puts away what it carries but doesn't need. Worn gear, its ID card, headset and job items always stay. |
-| Unpack crates in racks | `sortrackedcrates` | on |  | Take items out of crates standing in a crate rack. Loose crates on the floor are always left to Cleanup Items. |
-| Keep a carried weapon | `sortkeepheldweapon` | on |  | A weapon in the bot's hands or slung on its back stays with it. Off: it is put away like anything else the bot doesn't need (job items still stay). |
-| Check again every *(advanced)* | `sortrescaninterval` | 30 s | 5 s to 300 s | How often a bot whose storage is sorted looks again for new purchases and other orders' work. |
-| Retry delay *(advanced)* | `sortretrydelay` | 30 s | 10 s to 300 s | How long an item the bot gave up on is left alone before it tries again. |
-| Status line interval *(advanced)* | `sortspeechinterval` | 30 s | 10 s to 300 s | Shortest time before a bot repeats the same status line, e.g. that there is nothing to do. |
-
+| Enabled | `mineenabled` | on |  | Off: bots given Mine Nearby say it is switched off and do nothing. The order stays in the menu, because the game can't hide an order while it runs. Applies to orders given after the change. Idle bots don't go mining either. |
+| Idle bots go mining on their own | `mineautonomousenabled` | off |  | Off by default. Bots with nothing else to do put on a diving suit and collect minerals and plants near the sub without being ordered to, silently, with the same safety checks as the order. A trip under way comes before idle restocking, cleaning and looting. Never at outposts, and only the players' crew. |
+| Preferred jobs | `mineautonomousjobs` | `assistant` |  | Comma-separated job identifiers (e.g. assistant, mechanic) whose idle bots go mining. Empty: only the setting below decides. |
+| Any idle bot if none of those is free | `mineautonomousfallback` | off |  | When no bot with a preferred job is alive, conscious and aboard, any idle bot goes mining instead. |
+| Search range | `miningrange` | 200 m | 50 m to 400 m | How far from the sub bots look for minerals and plants. |
+| Turn back at oxygen | `miningreturnoxygen` | 35 % | 10 % to 90 % | Bots outside head back when their diving suit's oxygen tank drops below this level. |
+| Longest trip | `miningmaxtriptime` | 150 s | 60 s to 600 s | Bots turn back after this long outside, counted from leaving the airlock. The swim home comes on top. |
+| Minimum health | `mineminhealth` | 75 % | 10 % to 100 % | Bots below this health stay inside, and bots outside come back when they drop below it. |
+| Minimum cutter fuel | `minemincuttertank` | 20 % | 5 % to 90 % | A plasma cutter only goes out on a trip with at least this much in its oxygen tank. Otherwise the bot first looks for a fuller tank, or leaves the minerals. |
+| Leave only below sub speed | `minemaxsubspeed` | 0.5 m/s | 0.1 m/s to 5 m/s | Bots wait inside until the sub moves slower than this. |
+| Enemy distance *(advanced)* | `mineenemydistance` | 15 m | 5 m to 50 m | Hostiles closer than this keep bots inside, and send bots outside back home. |
+| Oxygen safety margin *(advanced)* | `mineoxygenmargin` | 10 % | 0 % to 30 % | Extra oxygen, as a share of a full tank, kept back on top of what the swim home needs. |
+| Minimum spare cutter tank *(advanced)* | `mineminsparetank` | 50 % | 20 % to 100 % | A spare oxygen tank for the plasma cutter is only taken along when it holds at least this much. |
+| Cutting time limit *(advanced)* | `minemaxcuttime` | 45 s | 15 s to 120 s | How long a bot keeps cutting at one mineral before it gives up on it. |
+| Retry delay *(advanced)* | `mineretrydelay` | 60 s | 10 s to 300 s | How long a mineral or plant the bot gave up on is left alone before it tries again. Doubles with every further failure. |
+| Status line interval *(advanced)* | `minespeechinterval` | 60 s | 10 s to 300 s | Shortest time before a bot repeats the same status line, e.g. that there is nothing to do. |
 
 ## Code
 

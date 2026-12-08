@@ -3,6 +3,8 @@
   <!-- Vanilla's Load Items order with the mod's fourth option ("all"). The first three names are vanilla's. -->
   <Override>
     <orderoptions.loaditems>Recharge battery cells, Refill oxygen tanks, Reload ammo, Restock everything</orderoptions.loaditems>
+    <!-- Cleanup Items as the group of the tidying orders (Content/Orders/Orders.xml): loose items, stains, storage. -->
+    <orderoptions.cleanupitems>Loose items, Stains, Storage</orderoptions.cleanupitems>
   </Override>
 
   <!-- Mine Nearby (option names in the order of Content/Orders/Orders.xml) -->

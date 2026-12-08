@@ -3,6 +3,10 @@
   CrewExpanded takes over vanilla's "Load Items" order (plan, decision D3).
   The plugin's objective factory (Core/OrderObjectiveFactory.cs) answers this order before vanilla does, so the vanilla
   button runs the mod's Restock Equipment behaviour. This override only adds the "all" option.
+
+  Icons of the mod's own orders and options: Content/UI/OrderIcons.png, 128x128 cells. Drawn as SVGs in art/icons and
+  rendered by art/render_icons.py, which prints each icon's sourcerect. Vanilla's orders and options keep vanilla's
+  icons; every order and option the mod adds has its own.
 -->
 <Orders>
   <Override>
@@ -10,7 +14,7 @@
       Same as vanilla's loaditems (Content/Orders.xml, game version 1.15.34.1) plus the "all" option.
       - "all" is last, so the first three option indices stay the same as in vanilla (orders are networked by index).
       - targetitems is per option, separated by ";" in option order; "all" lists every container tag.
-      - Option sprites are matched to options by position; "all" uses the main Load Items sprite.
+      - Option sprites are matched to options by position; "all" has the mod's own icon (Content/UI/OrderIcons.png).
       - Option names come from the text OrderOptions.loaditems, which Content/Texts overrides for every language.
       - ignoreatoutpost is false (vanilla: true): ordered bots standing in a friendly outpost walk over to the docked sub
         and restock it, but never use anything from the station (plan Q10). Idle restocking still skips outposts.
@@ -27,8 +31,43 @@
         <Sprite name="Command_LoadItems_BatteryCells" texture="Content/UI/CommandUIBackground.png" sheetindex="6,7" sheetelementsize="128,128" />
         <Sprite name="Command_LoadItems_OxygenTanks" texture="Content/UI/CommandUIBackground.png" sheetindex="7,7" sheetelementsize="128,128" />
         <Sprite name="Command_LoadItems_TurretAmmo" texture="Content/UI/CommandUIBackground.png" sheetindex="5,7" sheetelementsize="128,128" />
-        <Sprite name="Command_LoadItems" texture="Content/UI/CommandUIBackground.png" sheetindex="4,7" sheetelementsize="128,128" />
+        <Sprite name="bloat_crewexpanded_icon_restock_all" texture="%ModDir%/Content/UI/OrderIcons.png" sourcerect="384,256,128,128" />
       </OptionSprites>
+    </Order>
+
+    <!--
+      Vanilla's Cleanup Items (Content/Orders.xml, game version 1.15.34.1) as the group of the mod's tidying orders
+      (docs/SETTINGS.md, order menu): same attributes, plus three options, so the menu shows one button with a ring
+      of three instead of three buttons.
+      - items: vanilla's Cleanup Items with the mod's looting (docs/LOOT_BODIES.md L1). First, so an order without an
+        option (vanilla's idle entry, older saves) is still this one.
+      - stains: Clean Stains (docs/CLEAN_STAINS.md). storage: Sort Storage (docs/SORT_STORAGE.md). Their own orders
+        stay as hidden orders below, for idle work and for orders in older saves.
+      - The plugin's factory picks the objective by option (Plugin.CreateCleanupObjective).
+      - Option names come from the text OrderOptions.cleanupitems (Content/Texts).
+    -->
+    <Order name="Cleanup" identifier="cleanupitems"
+           assignmentpriority="90"
+           options="items,stains,storage"
+           category="maintenance"
+           appropriatejobs="assistant"
+           ignoreatoutpost="true">
+      <Sprite name="Command_PumpWater" texture="Content/UI/CommandUIAtlas.png" sourcerect="896,512,128,128"/>
+      <OptionSprites>
+        <Sprite name="bloat_crewexpanded_icon_cleanup_loose" texture="%ModDir%/Content/UI/OrderIcons.png" sourcerect="0,384,128,128" />
+        <Sprite name="bloat_crewexpanded_icon_clean_stains" texture="%ModDir%/Content/UI/OrderIcons.png" sourcerect="384,0,128,128" />
+        <Sprite name="bloat_crewexpanded_icon_sort_storage" texture="%ModDir%/Content/UI/OrderIcons.png" sourcerect="0,128,128,128" />
+      </OptionSprites>
+    </Order>
+
+    <!--
+      Vanilla's Deconstruct (Content/Orders.xml, game version 1.15.34.1), moved from Maintenance to Operate: it runs a
+      machine, like Recycle next to it. Otherwise unchanged; the mod's objective answers it (docs/DECONSTRUCT.md X3).
+    -->
+    <Order name="Deconstruct" identifier="deconstructitems"
+           category="operate"
+           appropriatejobs="assistant">
+      <Sprite name="Command_DeconstructItems" texture="Content/UI/CommandUIAtlas.png" sourcerect="640,258,128,128"/>
     </Order>
   </Override>
 
@@ -38,17 +77,20 @@
     - Names come from Texts (OrderName / OrderOptions); other languages fall back to English.
     - Option sprites are matched to options by position (minerals, plants, all). Icons reuse vanilla's for now.
     - Not ignored at outposts: outpost levels have no resources, so the order simply finds nothing there.
+    - Under Movement, next to Prepare for expedition: the bots leave the sub.
   -->
+  <!-- Own colour (a pinker violet than the Movement category, to stand apart from vanilla's Follow and Wait). The game tints the icon with it, as it does for vanilla's report orders. -->
   <Order identifier="bloat_crewexpanded_minenearby"
-         category="maintenance"
+         color="214,120,226,250"
+         category="movement"
          options="minerals,plants,all"
          appropriatejobs="mechanic,assistant"
          assignmentpriority="80">
-    <Sprite name="Command_DeconstructItems" texture="Content/UI/CommandUIAtlas.png" sourcerect="640,258,128,128" />
+    <Sprite name="bloat_crewexpanded_icon_mine_nearby" texture="%ModDir%/Content/UI/OrderIcons.png" sourcerect="0,0,128,128" />
     <OptionSprites>
-      <Sprite name="Command_RepairMechanical" texture="Content/UI/CommandUIAtlas.png" sourcerect="384,128,128,128" />
-      <Sprite name="Command_Garden" texture="Content/UI/CampaignUIAtlas2.png" sourcerect="1024,640,128,128" />
-      <Sprite name="Command_DeconstructItems" texture="Content/UI/CommandUIAtlas.png" sourcerect="640,258,128,128" />
+      <Sprite name="bloat_crewexpanded_icon_mine_minerals" texture="%ModDir%/Content/UI/OrderIcons.png" sourcerect="128,0,128,128" />
+      <Sprite name="bloat_crewexpanded_icon_mine_plants" texture="%ModDir%/Content/UI/OrderIcons.png" sourcerect="256,0,128,128" />
+      <Sprite name="bloat_crewexpanded_icon_mine_all" texture="%ModDir%/Content/UI/OrderIcons.png" sourcerect="128,256,128,128" />
     </OptionSprites>
   </Order>
 
@@ -59,13 +101,16 @@
     - The name comes from Texts (OrderName); other languages fall back to English.
     - The icon is vanilla's sprayer inventory icon.
     - ignoreatoutpost: the order isn't offered at outposts; the bots only ever clean their own sub anyway.
+    - Hidden since 1.9.0: the menu offers it as Cleanup Items > Stains. It stays for idle cleaning (every job's
+      autonomous entry) and for orders in older saves.
   -->
   <Order identifier="bloat_crewexpanded_cleanstains"
          category="maintenance"
+         hidden="true"
          appropriatejobs="assistant"
          assignmentpriority="70"
          ignoreatoutpost="true">
-    <Sprite name="Command_CleanStains" texture="Content/Items/InventoryIconAtlas2.png" sourcerect="128,256,64,64" origin="0.5,0.5" />
+    <Sprite name="bloat_crewexpanded_icon_clean_stains" texture="%ModDir%/Content/UI/OrderIcons.png" sourcerect="384,0,128,128" />
   </Order>
 
   <!--
@@ -80,47 +125,53 @@
          category="maintenance"
          hidden="true"
          ignoreatoutpost="true">
-    <Sprite name="Command_PumpWater" texture="Content/UI/CommandUIAtlas.png" sourcerect="896,512,128,128" />
+    <Sprite name="bloat_crewexpanded_icon_loot_bodies" texture="%ModDir%/Content/UI/OrderIcons.png" sourcerect="0,256,128,128" />
   </Order>
 
   <!--
     Recycle (docs/RECYCLE.md, R5): bots refill empty ammo, fuel tanks and the like with the fabricator's recycle recipes
-    and store the results. Order only (R4), never idle.
+    and store the results. Idle only when its idle mode is on (off by default).
     - Options (RQ3): ammo (ammunition of every kind), toolfuel (welding and incendium fuel tanks), all (also oxygenite
       tanks and fuel rods). The order matters: options are networked by index.
     - Must not be hidden: the server rejects hidden orders issued by clients.
     - Names come from Texts (OrderName / OrderOptions); other languages fall back to English.
     - Icons reuse vanilla's command icons; option sprites are matched to options by position.
     - ignoreatoutpost: it only ever uses the players' own sub and its fabricators.
+    - Under Operate, next to Deconstruct: it runs the fabricator.
   -->
+  <!-- Own colour (teal instead of the Operate category's green, to stand apart from Deconstruct). The game tints the icon with it, as it does for vanilla's report orders. -->
   <Order identifier="bloat_crewexpanded_recycle"
-         category="maintenance"
+         color="96,214,226,250"
+         category="operate"
          options="ammo,toolfuel,all"
          appropriatejobs="mechanic,assistant"
          assignmentpriority="60"
          ignoreatoutpost="true">
-    <Sprite name="Command_LoadItems" texture="Content/UI/CommandUIBackground.png" sheetindex="4,7" sheetelementsize="128,128" />
+    <Sprite name="bloat_crewexpanded_icon_recycle" texture="%ModDir%/Content/UI/OrderIcons.png" sourcerect="128,128,128,128" />
     <OptionSprites>
-      <Sprite name="Command_LoadItems_TurretAmmo" texture="Content/UI/CommandUIBackground.png" sheetindex="5,7" sheetelementsize="128,128" />
-      <Sprite name="Command_RepairMechanical" texture="Content/UI/CommandUIAtlas.png" sourcerect="384,128,128,128" />
-      <Sprite name="Command_LoadItems" texture="Content/UI/CommandUIBackground.png" sheetindex="4,7" sheetelementsize="128,128" />
+      <Sprite name="bloat_crewexpanded_icon_recycle_ammo" texture="%ModDir%/Content/UI/OrderIcons.png" sourcerect="256,128,128,128" />
+      <Sprite name="bloat_crewexpanded_icon_recycle_toolfuel" texture="%ModDir%/Content/UI/OrderIcons.png" sourcerect="384,128,128,128" />
+      <Sprite name="bloat_crewexpanded_icon_recycle_all" texture="%ModDir%/Content/UI/OrderIcons.png" sourcerect="256,256,128,128" />
     </OptionSprites>
   </Order>
 
   <!--
     Sort Storage (docs/SORT_STORAGE.md, decision T6): bots move stored items into the containers they belong in, unpack
-    cargo crates standing in a crate rack and put away what they carry but don't need. No options, order only (T3).
+    cargo crates standing in a crate rack and put away what they carry but don't need. No options.
     Items on the floor and loose crates stay vanilla's Cleanup Items' job.
     - Must not be hidden: the server rejects hidden orders issued by clients.
     - The name comes from Texts (OrderName); other languages fall back to English.
     - The icon is vanilla's Cleanup Items icon.
     - ignoreatoutpost: the order isn't offered at outposts; the bots only ever sort their own sub anyway.
+    - Hidden since 1.9.0: the menu offers it as Cleanup Items > Storage. It stays for idle sorting and for orders in
+      older saves.
   -->
   <Order identifier="bloat_crewexpanded_sortstorage"
          category="maintenance"
+         hidden="true"
          appropriatejobs="assistant"
          assignmentpriority="60"
          ignoreatoutpost="true">
-    <Sprite name="Command_SortStorage" texture="Content/UI/CommandUIAtlas.png" sourcerect="896,512,128,128" />
+    <Sprite name="bloat_crewexpanded_icon_sort_storage" texture="%ModDir%/Content/UI/OrderIcons.png" sourcerect="0,128,128,128" />
   </Order>
 </Orders>

@@ -25,10 +25,10 @@
     { "log": "Heading [general]: All orders", "min": 1 },
     { "log": "Heading [restock]: Load Items", "min": 1 },
     { "log": "Heading [mine]: Mine Nearby", "min": 1 },
-    { "log": "Heading [clean]: Clean Stains", "min": 1 },
+    { "log": "Heading [clean]: Cleanup Items: Stains", "min": 1 },
     { "log": "Heading [deconstruct]: Deconstruct items", "min": 1 },
     { "log": "Heading [recycle]: Recycle", "min": 1 },
-    { "log": "Heading [loot]: Cleanup Items", "min": 1 },
-    { "log": "Heading [sort]: Sort Storage", "min": 1 }
+    { "log": "Heading [loot]: Cleanup Items: Loose items", "min": 1 },
+    { "log": "Heading [sort]: Cleanup Items: Storage", "min": 1 }
   ]
 }

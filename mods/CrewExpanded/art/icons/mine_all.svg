@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Mine Nearby, Minerals and plants: a crystal and a frond on one rock. -->
+  <polygon points="40,94 40,58 50,40 60,58 60,94" fill="url(#glyph)"/>
+  <path d="M50 40 L50 94" stroke="#000" stroke-width="1.8" opacity="0.5"/>
+  <path d="M80 94 C72 78 86 66 78 50" stroke="url(#glyph)" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <ellipse cx="78" cy="42" rx="9" ry="11" fill="url(#glyph)"/>
+  <ellipse cx="86" cy="72" rx="9" ry="4" transform="rotate(-30 86 72)" fill="url(#glyph)"/>
+  <path d="M34 100 Q38 90 50 92 Q64 87 78 92 Q90 90 94 100 Z" fill="url(#detail)"/>
+</svg>

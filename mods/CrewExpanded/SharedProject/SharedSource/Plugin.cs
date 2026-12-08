@@ -177,7 +177,11 @@ public partial class Plugin : IBarotraumaPlugin
 
     private static AIObjective? CreateCleanupObjective(AIObjectiveManager objectiveManager, Order order, Character character, float priorityModifier)
     {
-        // Switched off: vanilla's Cleanup Items, without looting.
+        // Cleanup Items' other options are the Clean Stains and Sort Storage orders under the menu entry they share
+        // (LootOrder). Each answers to its own switch; vanilla renames the objective to cleanupitems, which is only a name.
+        if (order.Option == LootOrder.StainsOption) { return CreateCleanObjective(objectiveManager, order, character, priorityModifier); }
+        if (order.Option == LootOrder.StorageOption) { return CreateSortObjective(objectiveManager, order, character, priorityModifier); }
+        // Loose items. Switched off: vanilla's Cleanup Items, without looting.
         if (!ModSettings.Loot.Enabled.Value) { return null; }
         return AIObjectiveCleanupAndLoot.Create(objectiveManager, order, character, priorityModifier);
     }

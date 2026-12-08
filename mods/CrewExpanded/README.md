@@ -6,7 +6,20 @@
 
 ## What It Does
 
-> **Status:** version 1.8.0 (idle modes for Mine Nearby, Deconstruct items, Recycle and Sort Storage, off by default: idle bots can do them on their own; see [docs/SETTINGS.md](docs/SETTINGS.md#idle-modes)). The settings page was checked in the real game for 1.7.0; the idle modes are tested on a dedicated server only. The Load Items takeover and autonomous restocking are tested in singleplayer and on a dedicated server. Mine Nearby is tested in singleplayer and on a dedicated server ([docs/MINE_NEARBY.md](docs/MINE_NEARBY.md)). Clean Stains, Deconstruct, Recycle, Loot Bodies and Sort Storage are tested on a dedicated server; checks in the real game are still open ([docs/CLEAN_STAINS.md](docs/CLEAN_STAINS.md), [docs/DECONSTRUCT.md](docs/DECONSTRUCT.md), [docs/RECYCLE.md](docs/RECYCLE.md), [docs/LOOT_BODIES.md](docs/LOOT_BODIES.md), [docs/SORT_STORAGE.md](docs/SORT_STORAGE.md)).
+> **Status:** version 1.9.0 (the order menu is grouped: Clean Stains and Sort Storage are options of Cleanup Items, and Deconstruct, Recycle and Mine Nearby moved to fitting categories, see [Where the orders are](#where-the-orders-are); every order and option the mod adds has its own icon). The menu and icons are not yet checked in the real game. The settings page was checked in the real game for 1.7.0; the idle modes (1.8.0) are tested on a dedicated server only. The Load Items takeover and autonomous restocking are tested in singleplayer and on a dedicated server. Mine Nearby is tested in singleplayer and on a dedicated server ([docs/MINE_NEARBY.md](docs/MINE_NEARBY.md)). Clean Stains, Deconstruct, Recycle, Loot Bodies and Sort Storage are tested on a dedicated server; checks in the real game are still open ([docs/CLEAN_STAINS.md](docs/CLEAN_STAINS.md), [docs/DECONSTRUCT.md](docs/DECONSTRUCT.md), [docs/RECYCLE.md](docs/RECYCLE.md), [docs/LOOT_BODIES.md](docs/LOOT_BODIES.md), [docs/SORT_STORAGE.md](docs/SORT_STORAGE.md)).
+
+### Where the orders are
+
+Since 1.9.0 the mod's orders sit under the menu category they belong to, and the tidying orders share one entry, so the
+order menu stays short:
+
+- **Maintenance:** *Load Items*, and *Cleanup Items* with the options *Loose items* (vanilla's cleanup, plus Loot
+  Bodies), *Stains* (Clean Stains) and *Storage* (Sort Storage).
+- **Operate:** *Deconstruct items* and *Recycle*.
+- **Movement:** *Mine Nearby*.
+
+Clean Stains and Sort Storage keep their own (now hidden) orders, so campaigns saved with one still load and run them.
+Cleanup Items given without an option, as from an item's context menu, cleans up loose items as before.
 
 ### Load Items, rewritten
 
@@ -23,7 +36,7 @@ Crew Expanded **replaces the behaviour of vanilla's *Load Items* order**. There 
 
 ### Mine Nearby
 
-A new order in the crew order menu: **Mine Nearby**, with the options *Minerals*, *Plants* and *Minerals and plants*. Ordered bots swim out, collect what's attached to the level walls near the sub, bring it back and put it into storage, trip after trip until dismissed.
+A new order in the crew order menu, under Movement: **Mine Nearby**, with the options *Minerals*, *Plants* and *Minerals and plants*. Ordered bots swim out, collect what's attached to the level walls near the sub, bring it back and put it into storage, trip after trip until dismissed.
 
 - **Plants** are picked by hand. **Minerals** are cut free with a plasma cutter, which the bot fetches from storage along with an oxygen tank for it. Bots only ever load oxygen tanks into a cutter, never welding fuel (it explodes), and swap out whatever else is in it. Without a cutter, a bot ordered *Minerals and plants* collects plants only and says so.
 - **Only while the sub is stopped** (or docked), and only within the *Search range* setting, measured from the sub. Piezo crystals are never touched.
@@ -35,7 +48,7 @@ A new order in the crew order menu: **Mine Nearby**, with the options *Minerals*
 
 ### Clean Stains
 
-A new order in the crew order menu, under Maintenance: **Clean Stains**. Ordered bots take a sprayer, load it with ethanol and clean blood, vomit, burn marks and every other stain off the walls of their own sub, one after another. Spraying a spot also removes wall grime there, as it does for players. Vanilla's *Cleanup Items* (loose items off the floor) is unchanged.
+In the crew order menu as the *Stains* option of **Cleanup Items** (Maintenance): **Clean Stains**. Ordered bots take a sprayer, load it with ethanol and clean blood, vomit, burn marks and every other stain off the walls of their own sub, one after another. Spraying a spot also removes wall grime there, as it does for players. Its *Loose items* option (loose items off the floor) is vanilla's cleanup, as before.
 
 - **Sprayer and ethanol:** the bot fetches a sprayer from storage and loads the emptiest ethanol bottle that has something left. Paint in the sprayer is taken out first; bots never paint.
 - **Own sub only** (and subs docked to it), never outposts, wrecks or beacons. Rooms on fire, flooded or with enemies in them are left until they're safe.
@@ -47,7 +60,7 @@ Idle bots clean on their own too, at a lower priority than idle restocking (see 
 
 ### Deconstruct items, overhauled
 
-Vanilla's **Deconstruct** order (the same button), taken over like Load Items. Ordered bots still put the items marked for deconstruction into a deconstructor, and now they also **carry the output into storage** in the sub, so nothing piles up in the output slots and nothing spills onto the floor.
+Vanilla's **Deconstruct** order (the same button, moved from Maintenance to Operate), taken over like Load Items. Ordered bots still put the items marked for deconstruction into a deconstructor, and now they also **carry the output into storage** in the sub, so nothing piles up in the output slots and nothing spills onto the floor.
 
 - **Several items per trip:** a bot gathers as many marked items as the deconstructor's input takes (and its output can hold the results of), carries them over in one go, feeds them all and starts it. When the deconstructor is done, the bot takes the whole output at once. It uses free pockets, then free hands, and leaves what it already holds where it is; only a bot with no free pocket or hand at all falls back to vanilla's one item at a time.
 - **Output first:** the output goes to storage before more is fed, and a running deconstructor is emptied early only when it would otherwise spill. Each item goes to the best storage for it, as with Load Items.
@@ -59,7 +72,7 @@ Vanilla's **Deconstruct** order (the same button), taken over like Load Items. O
 
 ### Recycle
 
-A new **Recycle** order (Maintenance): bots refill empty ammo boxes, fuel tanks and the like at the fabricator with its recycle recipes, as a player would, and put the results into storage, where Load Items finds them.
+A new **Recycle** order (Operate): bots refill empty ammo boxes, fuel tanks and the like at the fabricator with its recycle recipes, as a player would, and put the results into storage, where Load Items finds them.
 
 - **Options:** *Ammo* (turret ammo boxes, railgun shells, defense bot ammo and handheld magazines), *Tool fuel* (welding and incendium fuel tanks), *All* (also oxygenite tanks and fuel rods, which use valuable ingredients).
 - **Same kind back:** an empty coilgun box becomes a coilgun box again; ammo box recipes would take any empty box.
@@ -74,7 +87,7 @@ A new **Recycle** order (Maintenance): bots refill empty ammo boxes, fuel tanks 
 
 ### Sort Storage
 
-A new order in the crew order menu, under Maintenance: **Sort Storage**. Ordered bots move stored items into the containers they belong in, one at a time, until every item is in the best container that has room for it: a bandage from a supply cabinet into the medical cabinet, a welding fuel tank from the medical cabinet into the engineering cabinet, bought items out of the crates in the crate rack.
+In the crew order menu as the *Storage* option of **Cleanup Items** (Maintenance): **Sort Storage**. Ordered bots move stored items into the containers they belong in, one at a time, until every item is in the best container that has room for it: a bandage from a supply cabinet into the medical cabinet, a welding fuel tank from the medical cabinet into the engineering cabinet, bought items out of the crates in the crate rack.
 
 - **Strict upgrades only:** an item moves only to a container that suits it strictly better (a container a player restricted to it, then its primary container, its secondary one, plain storage). Nothing moves back and forth, and the order always finishes. If the primary container is full, the item goes to a secondary one or stays where it is.
 - **Pockets first:** the bot first puts away what it carries but doesn't need. It keeps its worn gear, ID card and headset, its job's items, any weapon in its hands, and anything with no better place to go. It never touches another character's inventory.
@@ -92,7 +105,7 @@ Every other order has an idle mode too, off by default: idle bots can go mining,
 
 ### Settings
 
-Under the game's mod settings, grouped by order: each order has the same layout, with its **Enabled** switch first, then
+Under the game's mod settings, grouped by order in the order menu's sequence: each order has the same layout, with its **Enabled** switch first, then
 its idle mode (on/off, preferred jobs, any bot as fallback), then its own settings. Timing and distance
 tuning is hidden until *Show advanced settings* is ticked. Every setting has a tooltip. In multiplayer the server's
 values apply; clients need the *Manage round* permission to change them.
@@ -101,26 +114,27 @@ values apply; clients need the *Manage round* permission to change them.
 | --- | --- |
 | All orders | Keep bots out of crew cabinets |
 | Load Items | Enabled (off: vanilla's Load Items); idle mode; refill threshold; stored diving gear; devices and tools |
-| Mine Nearby | Enabled; idle mode (off by default); search range; turn back at oxygen; longest trip; minimum health; minimum cutter fuel; leave only below sub speed |
-| Clean Stains | Enabled; idle mode; ethanol reserve for idle cleaning; skip rooms flooded above |
+| Cleanup Items: Loose items | Enabled (off: vanilla's Cleanup Items); idle mode; loot human enemies; loot monsters; wear suits and bags to carry them |
+| Cleanup Items: Stains | Enabled; idle mode; ethanol reserve for idle cleaning; skip rooms flooded above |
+| Cleanup Items: Storage | Enabled; idle mode (off by default); empty own pockets first; unpack crates in racks; keep a carried weapon |
 | Deconstruct items | Enabled (off: vanilla's one item at a time); idle mode (off by default); most items per trip |
 | Recycle | Enabled; idle mode (off by default); use the last ingredient aboard |
-| Cleanup Items | Enabled (off: vanilla's Cleanup Items); idle mode; loot human enemies; loot monsters; wear suits and bags to carry them |
-| Sort Storage | Enabled; idle mode (off by default); empty own pockets first; unpack crates in racks; keep a carried weapon |
+| Mine Nearby | Enabled; idle mode (off by default); search range; turn back at oxygen; longest trip; minimum health; minimum cutter fuel; leave only below sub speed |
 
 Every setting with its default, range and tooltip, and how the switches behave: [docs/SETTINGS.md](docs/SETTINGS.md).
 
 ### Compatibility
 
 - Overrides vanilla's `loaditems` order. Other mods that change Load Items will conflict; whichever loads last wins the order definition, and this mod's behaviour always runs.
+- Overrides the definitions of vanilla's `cleanupitems` order (adds the *Loose items*, *Stains* and *Storage* options) and `deconstructitems` order (category Operate instead of Maintenance). Another mod overriding the same orders conflicts: whichever loads last wins the definition. If it wins Cleanup Items, its options are lost and Clean Stains and Sort Storage can't be ordered from the menu; their settings and idle modes still work.
 - Adds the Sort Storage order (`bloat_crewexpanded_sortstorage`). Container mods work if their containers carry the usual tags (`container`, `crate`, `cargocontainer`, `mobilecontainer`); containers meant to hold equipment on purpose should be restricted by the player or tagged `crewcab` to keep bots out.
-- Runs its own objective for vanilla's `deconstructitems` order (through the game's official objective factory; the order definition itself is unchanged). Other mods that replace that objective will conflict.
+- Runs its own objective for vanilla's `deconstructitems` order (through the game's official objective factory). Other mods that replace that objective will conflict.
 - Adds an autonomous objective to every job, including jobs from other mods.
 - Patches two game methods with Harmony, through the game's official plugin service: `AIObjectiveFindSafety.GetPriority`, so bots on a Mine Nearby trip may stay outside, and `Hull.AddDecal` (a postfix that only records each new stain, for Clean Stains). The game removes the patches when the mod unloads.
 - A bot's sprayer cleans nothing in vanilla (only the player's own does), so Clean Stains does the cleaning with the same public game call the sprayer uses (`Hull.CleanSection`); the server syncs the result to clients as usual.
 - *Recycle* starts the fabricator through one private game method, `Fabricator.StartFabricating`, looked up once with Harmony's `AccessTools` (the game has no public way for a bot to start a fabricator). If a game update changes it, the order says it can't work the fabricator and does nothing; the rest of the mod is unaffected.
 - Uses the game's official per-frame plugin hook (no patch) to notice when a Mine Nearby order is dismissed, so the bot puts away what it collected.
-- **To go back to vanilla behaviour, disable or unsubscribe the mod.** Load Items orders are removed from bots when the plugin unloads. A campaign saved with a "Restock everything" order still loads: vanilla then runs it as its own Load Items over all three container types, with no option name shown. Give the order again to pick a vanilla option. Mine Nearby orders are removed too; a bot outside at that moment swims back in by itself and keeps what it collected in its pockets. A campaign saved with a Mine Nearby order loads without the mod, with one error in the console for the order the game doesn't know; the bot simply has no order. The same goes for Clean Stains orders; a bot holding a sprayer keeps it in its pockets. Deconstruct orders are removed from bots as well; give the order again and vanilla's own Deconstruct runs it. A campaign saved with a Deconstruct order loads fine without the mod, since the order is vanilla's. Recycle orders are removed like Mine Nearby's; a running fabricator finishes on its own. Sort Storage orders are removed the same way; a bot keeps what it was carrying in its pockets.
+- **To go back to vanilla behaviour, disable or unsubscribe the mod.** Load Items orders are removed from bots when the plugin unloads. A campaign saved with a "Restock everything" order still loads: vanilla then runs it as its own Load Items over all three container types, with no option name shown. Give the order again to pick a vanilla option. Mine Nearby orders are removed too; a bot outside at that moment swims back in by itself and keeps what it collected in its pockets. A campaign saved with a Mine Nearby order loads without the mod, with one error in the console for the order the game doesn't know; the bot simply has no order. The same goes for Clean Stains orders; a bot holding a sprayer keeps it in its pockets. A Cleanup Items order with the *Stains* or *Storage* option runs as vanilla's Cleanup Items. Deconstruct orders are removed from bots as well; give the order again and vanilla's own Deconstruct runs it. A campaign saved with a Deconstruct order loads fine without the mod, since the order is vanilla's. Recycle orders are removed like Mine Nearby's; a running fabricator finishes on its own. Sort Storage orders are removed the same way; a bot keeps what it was carrying in its pockets.
 
 ### Test commands
 
@@ -156,15 +170,16 @@ Automated scenarios for [BaroRemote](../BaroRemote/README.md) are in [tests/](te
 
 - **`SharedProject/SharedSource/Core/`**: reusable parts: order takeover (`IOrderObjectiveFactory`), settings, the delivery step machine (`AIObjectiveDeliver`), destination search and storage ranking, reservations, autonomous objectives, the dismissal watcher with its put-away (`OrderWatcher`, `AIObjectivePutAway`) and cleanup on round end and unload, and the fabrication core (`Core/Fabrication/`: starting a fabricator, recipes, ingredients, one fabrication job), shared by Recycle and a later Fabricate order.
 - **`SharedProject/SharedSource/Orders/`**: the order modules built on the core: Restock (Load Items), Mine Nearby, Clean Stains, Deconstruct, Recycle and Sort Storage.
+- **`art/`**: the order icons as SVG sources (`art/icons/`) and `render_icons.py`, which renders them onto the game's disc style into `Content/UI/OrderIcons.png` (needs only Python and the system's librsvg and cairo). Edit an SVG, run `python3 art/render_icons.py`, commit both.
 
 ## Planned Orders
 
 1. **Load Items / Restock** *(In-Sub Logistics)*: done, version 1.0.0.
 2. **Mine Nearby** *(EVA)*: done, version 1.1.0 ([docs/MINE_NEARBY.md](docs/MINE_NEARBY.md)).
-3. **Clean Stains** *(Maintenance)*: bots clean blood, vomit and other stains off the walls with a sprayer and ethanol, on order and on their own when idle. Done, version 1.2.0 ([docs/CLEAN_STAINS.md](docs/CLEAN_STAINS.md)).
-4. **Deconstruct, overhauled** *(Maintenance)*: vanilla's *Deconstruct* order, taken over; bots also carry the output into storage in the sub, from its own deconstructor and from an outpost's. In progress: the sub's own deconstructors are done and tested on a dedicated server, outposts are still open ([docs/DECONSTRUCT.md](docs/DECONSTRUCT.md)).
-5. **Recycle** *(Maintenance)*: bots refill empty ammo boxes, fuel tanks and the like with the fabricator's recycle recipes and store the results. Tested on a dedicated server; checks in the real game are still open ([docs/RECYCLE.md](docs/RECYCLE.md)).
-6. **Sort Storage** *(Maintenance)*: bots move stored items into the containers they belong in and unpack cargo crates; floor items stay for Cleanup Items. Planned in [docs/SORT_STORAGE.md](docs/SORT_STORAGE.md).
+3. **Clean Stains** *(Maintenance, Cleanup Items › Stains)*: bots clean blood, vomit and other stains off the walls with a sprayer and ethanol, on order and on their own when idle. Done, version 1.2.0 ([docs/CLEAN_STAINS.md](docs/CLEAN_STAINS.md)).
+4. **Deconstruct, overhauled** *(Operate)*: vanilla's *Deconstruct* order, taken over; bots also carry the output into storage in the sub, from its own deconstructor and from an outpost's. In progress: the sub's own deconstructors are done and tested on a dedicated server, outposts are still open ([docs/DECONSTRUCT.md](docs/DECONSTRUCT.md)).
+5. **Recycle** *(Operate)*: bots refill empty ammo boxes, fuel tanks and the like with the fabricator's recycle recipes and store the results. Tested on a dedicated server; checks in the real game are still open ([docs/RECYCLE.md](docs/RECYCLE.md)).
+6. **Sort Storage** *(Maintenance, Cleanup Items › Storage)*: bots move stored items into the containers they belong in and unpack cargo crates; floor items stay for Cleanup Items. Planned in [docs/SORT_STORAGE.md](docs/SORT_STORAGE.md).
 
 See [docs/PLAN.md](docs/PLAN.md) for the development plan.
 

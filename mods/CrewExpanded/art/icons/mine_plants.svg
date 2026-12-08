@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Mine Nearby, Plants: fronds with a seed pod growing on a rock. -->
+  <path d="M64 96 C58 78 72 62 62 44" stroke="url(#glyph)" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <path d="M50 96 C40 84 48 72 38 62" stroke="url(#glyph)" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M78 96 C88 84 80 72 92 60" stroke="url(#glyph)" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <ellipse cx="62" cy="36" rx="10" ry="12" fill="url(#glyph)"/>
+  <ellipse cx="66" cy="70" rx="9" ry="4" transform="rotate(-30 66 70)" fill="url(#glyph)"/>
+  <ellipse cx="44" cy="76" rx="8" ry="3.5" transform="rotate(35 44 76)" fill="url(#glyph)"/>
+  <ellipse cx="84" cy="76" rx="8" ry="3.5" transform="rotate(-35 84 76)" fill="url(#glyph)"/>
+  <ellipse cx="36" cy="58" rx="5" ry="6" fill="url(#glyph)"/>
+  <ellipse cx="94" cy="56" rx="5" ry="6" fill="url(#glyph)"/>
+  <path d="M58 32 Q62 28 66 32" stroke="#000" stroke-width="1.8" fill="none" opacity="0.5"/>
+  <path d="M34 100 Q38 90 50 92 Q64 87 78 92 Q90 90 94 100 Z" fill="url(#detail)"/>
+</svg>

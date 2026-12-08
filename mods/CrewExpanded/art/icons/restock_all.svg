@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Load Items, Restock everything: a cell, a tank and a shell going onto the shelf. -->
+  <path d="M64 28 L64 44" stroke="url(#detail)" stroke-width="6" stroke-linecap="round"/>
+  <polygon points="54,42 74,42 64,54" fill="url(#detail)"/>
+  <rect x="34" y="66" width="16" height="26" rx="2" fill="url(#glyph)"/>
+  <rect x="38" y="61" width="8" height="6" fill="url(#glyph)"/>
+  <rect x="56" y="62" width="16" height="30" rx="6" fill="url(#glyph)"/>
+  <rect x="60" y="56" width="8" height="7" fill="url(#glyph)"/>
+  <path d="M80 92 L80 72 Q80 62 86 57 Q92 62 92 72 L92 92 Z" fill="url(#glyph)"/>
+  <rect x="30" y="94" width="68" height="6" rx="1" fill="url(#detail)"/>
+  <path d="M34 76 L50 76" stroke="#000" stroke-width="2" opacity="0.6"/>
+</svg>
