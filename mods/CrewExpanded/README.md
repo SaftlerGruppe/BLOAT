@@ -6,7 +6,7 @@
 
 ## What It Does
 
-> **Status:** version 1.6.0 (new Sort Storage order: bots move stored items into the containers they belong in, unpack racked crates and empty their own pockets; every order now stores items by the same ranking). The Load Items takeover and autonomous restocking are tested in singleplayer and on a dedicated server. Mine Nearby is tested in singleplayer and on a dedicated server ([docs/MINE_NEARBY.md](docs/MINE_NEARBY.md)). Clean Stains, Deconstruct, Recycle, Loot Bodies and Sort Storage are tested on a dedicated server; checks in the real game are still open ([docs/CLEAN_STAINS.md](docs/CLEAN_STAINS.md), [docs/DECONSTRUCT.md](docs/DECONSTRUCT.md), [docs/RECYCLE.md](docs/RECYCLE.md), [docs/LOOT_BODIES.md](docs/LOOT_BODIES.md), [docs/SORT_STORAGE.md](docs/SORT_STORAGE.md)).
+> **Status:** version 1.7.0 (settings overhaul: every order has its own group in the mod settings, named as in the order menu, with an on/off switch, tooltips for every setting and hidden advanced tuning; see [docs/SETTINGS.md](docs/SETTINGS.md)). The settings page is checked in the real game. The Load Items takeover and autonomous restocking are tested in singleplayer and on a dedicated server. Mine Nearby is tested in singleplayer and on a dedicated server ([docs/MINE_NEARBY.md](docs/MINE_NEARBY.md)). Clean Stains, Deconstruct, Recycle, Loot Bodies and Sort Storage are tested on a dedicated server; checks in the real game are still open ([docs/CLEAN_STAINS.md](docs/CLEAN_STAINS.md), [docs/DECONSTRUCT.md](docs/DECONSTRUCT.md), [docs/RECYCLE.md](docs/RECYCLE.md), [docs/LOOT_BODIES.md](docs/LOOT_BODIES.md), [docs/SORT_STORAGE.md](docs/SORT_STORAGE.md)).
 
 ### Load Items, rewritten
 
