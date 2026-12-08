@@ -73,9 +73,9 @@ tools/barotest.sh --mod CrewExpanded ../CrewExpanded/tests/*.json
 | `loot_vanilla_floor.json` | Loot Bodies L1: Cleanup Items, now our subclass, still puts loose floor items away |
 | `loot_vanilla_crate.json` | Loot Bodies L1: Cleanup Items targeted at a loose crate still unloads it |
 | `loot_pirate.json` | Loot Bodies L2: a dead hostile's gear goes to storage, the diving suit (with its tank) wear-carried to a suit locker; the ID card stays |
-| `loot_crewmate.json` | Loot Bodies L2/L8: a dead crewmate, an unconscious hostile and a husked crewmate keep their items; a dead hostile is looted |
+| `loot_crewmate.json` | Loot Bodies L2/L8: a dead crewmate and an unconscious hostile keep their items, a living husk of a crewmate is judged as crew (a dead one can't be kept headless); a dead hostile is looted |
 | `loot_illegitimate.json` | Loot Bodies L5: an item marked as outpost property stays on the body; the rest is looted |
-| `loot_docked_outpost.json` | Loot Bodies L5: no looting while docked at an outpost, even on order |
+| `loot_docked_outpost.json` | Loot Bodies L5: no looting while docked at an outpost, even on order; the same bot still puts a floor item away |
 | `loot_no_room.json` | Loot Bodies L2: with every suit locker full the suit stays on the body; it's looted once a locker has room |
 | `loot_hostile_in_hull.json` | Loot Bodies L2: a living hostile in the body's room: nothing is taken until it's gone |
 | `loot_floor_and_two_bots.json` | Loot Bodies L2: floor items and two bodies in one order, two bots: every item stored exactly once |

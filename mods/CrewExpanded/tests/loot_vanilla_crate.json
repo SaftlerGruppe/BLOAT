@@ -1,6 +1,6 @@
 {
   "name": "CrewExpanded Loot Bodies L1 regression guard: Cleanup Items targeted at a loose crate unloads it",
-  "description": "A metal crate on the floor of the crew quarters holds a wrench and a screwdriver; Cleanup Items targeted at the crate empties it (vanilla's HasOrder<AIObjectiveCleanupItems> check, which the subclass must pass). Passes on vanilla too: a regression guard.",
+  "description": "A metal crate on the floor of the crew quarters holds a wrench and a screwdriver; Cleanup Items targeted at the crate empties it (vanilla's HasOrder<AIObjectiveCleanupItems> check, which the subclass must pass). It first waits for the bot's objective to be the mod's AIObjectiveCleanupAndLoot, so it fails without the mod; the rest is a regression guard.",
   "setup": {
     "mods": ["CrewExpanded"],
     "round": {"mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "jobs": ["assistant"], "lock_sub": true, "difficulty": 0},

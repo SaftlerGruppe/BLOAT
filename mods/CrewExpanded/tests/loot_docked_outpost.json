@@ -1,6 +1,6 @@
 {
   "name": "CrewExpanded Loot Bodies L5: no looting while docked at an outpost",
-  "description": "A mission round, whose level has an outpost at its end. Before docking the assistant may loot (control). teleportsub endoutpost then docks the sub to that outpost, and a dead hostile with a bandage is put in our crew quarters: the assistant may no longer loot, and even with the Cleanup Items order the bandage stays on the body for 60 s. Fails without the mod: the loot check never reports 'may loot True'.",
+  "description": "A mission round, whose level has an outpost at its end. Before docking the assistant may loot (control). teleportsub endoutpost then docks the sub to that outpost, and a dead hostile with a bandage is put in our crew quarters: the assistant may no longer loot, and even with the Cleanup Items order the bandage stays on the body for 60 s, while the same bot puts a wrench from the floor away (vanilla's half, which outposts don't stop: control that the bot works). Fails without the mod: the loot check never reports 'may loot True'.",
   "setup": {
     "mods": ["CrewExpanded"],
     "round": {"mode": "mission", "submarine": "Dugong", "level_seed": "baroremote", "jobs": ["assistant"], "lock_sub": true, "difficulty": 0},
@@ -18,10 +18,12 @@
     {"call": "world_spawn", "args": {"kind": "character", "prefab": "human", "job": "assistant", "name": "Pirata", "team": "Team2", "add_to_crew": false, "hull": "$room"}, "ref": "pirate"},
     {"tick": 1},
     {"call": "world_spawn", "args": {"kind": "item", "prefab": "antibleeding1", "inventory": "$pirate"}, "ref": "bandage"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "wrench", "hull": "$room"}, "ref": "wrench"},
     {"call": "console_exec", "args": {"command": "kill Pirata"}},
     {"tick": 1},
     {"call": "console_exec", "args": {"command": "bloat_crewexpanded_lootables"}},
     {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "cleanupitems"}},
+    {"wait_until": {"all": [{"property": "Container", "of": {"id": "$wrench"}, "op": "ne", "value": 0}, {"property": "Container", "of": {"id": "$wrench"}, "op": "ne", "value": "$crew1"}]}, "timeout": 120},
     {"tick": 60}
   ],
   "assert": [

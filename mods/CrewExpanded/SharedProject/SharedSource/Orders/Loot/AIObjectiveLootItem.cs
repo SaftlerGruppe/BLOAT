@@ -29,10 +29,13 @@ public sealed class AIObjectiveLootItem : AIObjective
     /// <summary>The bot holds the item and must not be pulled away before it's stored.</summary>
     public bool IsCarrying => !IsCompleted && !Abandon && !Item.Removed && character.HasItem(Item);
 
-    public AIObjectiveLootItem(Character character, AIObjectiveManager objectiveManager, Item item, ContainerSlot destination, float priorityModifier)
+    private readonly LootWork work;
+
+    public AIObjectiveLootItem(Character character, AIObjectiveManager objectiveManager, LootWork work, Item item, ContainerSlot destination, float priorityModifier)
         : base(character, objectiveManager, priorityModifier)
     {
         ObjectiveTracker.Track(objectiveManager, character);
+        this.work = work;
         Item = item;
         this.destination = destination;
     }
@@ -93,9 +96,12 @@ public sealed class AIObjectiveLootItem : AIObjective
                 Abandon = true;
                 return;
             }
-            LootTrace.Log(character, $"looting {Item.Prefab.Identifier} ({Item.ID}) off {LootTargets.BodyOf(Item)?.Name} for {destination.Item.Prefab.Identifier} ({destination.Item.ID})");
+            if (work.Start(Item))
+            {
+                LootTrace.Log(character, $"looting {Item.Prefab.Identifier} ({Item.ID}) off {LootTargets.BodyOf(Item)?.Name} for {destination.Item.Prefab.Identifier} ({destination.Item.ID})");
+            }
         }
-        else
+        else if (work.Start(Item))
         {
             LootTrace.Log(character, $"storing carried {Item.Prefab.Identifier} ({Item.ID}) in {destination.Item.Prefab.Identifier} ({destination.Item.ID})");
         }
@@ -108,11 +114,13 @@ public sealed class AIObjectiveLootItem : AIObjective
             },
             onCompleted: () =>
             {
+                work.Finish(Item);
                 LootTrace.Log(character, $"stored {Item.Prefab.Identifier} ({Item.ID}) in {Item.Container?.Prefab.Identifier} ({Item.Container?.ID})");
                 IsCompleted = true;
             },
             onAbandon: () =>
             {
+                work.Finish(Item);
                 LootTrace.Log(character, $"gave up on {Item.Prefab.Identifier} ({Item.ID}): {deliver?.AbandonReason}");
                 Abandon = true;
             });
@@ -131,6 +139,7 @@ public sealed class AIObjectiveLootItem : AIObjective
     protected override void OnAbandon()
     {
         base.OnAbandon();
+        work.Finish(Item);
         if (deliver?.Destination is ContainerSlot target) { TargetReservations.ReleaseSpace(target.Item, character); }
         TargetReservations.ReleaseSpace(destination.Item, character);
         TargetReservations.Release(Item, character);

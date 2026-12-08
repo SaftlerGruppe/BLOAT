@@ -37,6 +37,8 @@ public sealed class LootWork
     private readonly Dictionary<Item, double> ignoredUntil = new();
     /// <summary>Carried items taken over from a dismissed objective of the same type (<see cref="IWatchedOrder.Adopt"/>).</summary>
     private readonly HashSet<Item> adopted = new();
+    /// <summary>Items a loot objective has started on and not yet stored or given up (see <see cref="Start"/>).</summary>
+    private readonly HashSet<Item> started = new();
     private readonly List<Item> list = new();
     private readonly HashSet<Item> listed = new();
     private bool? lastMayLoot;
@@ -153,11 +155,11 @@ public sealed class LootWork
             skippedUntil[item] = Timing.TotalTime + RetrySeconds;
             return null;
         }
-        // Not taken off `adopted`, and remembered in `known`: vanilla's loop drops a sub-objective without any event
-        // when its target misses one target update (AIObjectiveLoop's sync), and an item the bot holds is on no body,
-        // so only these sets keep it listed until it's stored.
+        // Not taken off `adopted`, and remembered in `known`: vanilla drops a loop's sub-objectives without any event
+        // whenever the loop is selected again (OnSelected resets it, see Start), and an item the bot holds is on no
+        // body, so only these sets keep it listed until it's stored.
         known.Add(item);
-        return new AIObjectiveLootItem(character, objectiveManager, item, destination, priorityModifier);
+        return new AIObjectiveLootItem(character, objectiveManager, this, item, destination, priorityModifier);
     }
 
     /// <summary>
@@ -172,6 +174,7 @@ public sealed class LootWork
             if (item.Removed)
             {
                 known.Remove(item);
+                started.Remove(item);
                 ignoredUntil.Remove(item);
                 ignoreList.Remove(item);
                 continue;
@@ -209,6 +212,17 @@ public sealed class LootWork
         LootTrace.Log(character, $"took over {Describe(items)}");
         adopted.UnionWith(items);
     }
+
+    /// <summary>
+    /// Whether this is the first start on <paramref name="item"/> since it was last stored or given up. Vanilla resets an
+    /// objective every time it's selected (AIObjective.OnSelected), and AIObjectiveLoop.Reset leaves the old
+    /// sub-objectives in its target map, where the next sync removes them and the next target update builds them anew;
+    /// so one item may be started more than once while the bot switches between objectives. Lets the trace say
+    /// "looting" once per item.
+    /// </summary>
+    public bool Start(Item item) => started.Add(item);
+
+    public void Finish(Item item) => started.Remove(item);
 
     private bool IsHeld(Item item) => !item.Removed && character.HasItem(item);
 

@@ -1,5 +1,5 @@
 {
-  "name": "CrewExpanded Loot Bodies L2/L8: dead crewmates, husked crewmates and unconscious enemies keep their items",
+  "name": "CrewExpanded Loot Bodies L2/L8: dead crewmates and unconscious enemies keep their items, a husked crewmate counts as crew",
   "description": "Four bodies in the crew quarters: a dead hostile (Pirata, the positive control), a dead crewmate (Mate), an unconscious hostile (Dormido, alive) and a crewmate turned husk (Husko, LQ3: treated as crew; checked alive and then removed, since a headless server deletes dead monster-AI bodies at once). Each body holds a revolver. The ordered assistant loots Pirata's revolver; Mate and Dormido keep theirs. Fails without the mod: the control is never looted.",
   "setup": {
     "mods": ["CrewExpanded"],
