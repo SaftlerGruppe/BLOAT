@@ -1,0 +1,218 @@
+{
+  "name": "CrewExpanded settings: with 'keep a carried weapon' off, the ordered bot puts the rifle in its hands away",
+  "description": "docs/SETTINGS.md, sortkeepheldweapon off. Vanilla may sling the rifle onto the bot's back before Sort Storage gets to it; either way it is carried (settings_sort_slung_weapon_off.json starts with it on the back). Same setup as sort_pockets_first, where the held rifle stays; here the rifle (not a job item) must go to the cabinet restricted to rifles. The wrench (a job item) still stays. Fails without the setting (sort_pockets_first shows the rifle kept).",
+  "setup": {
+    "mods": [
+      "CrewExpanded"
+    ],
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Humpback",
+      "level_seed": "baroremote",
+      "bots": 2,
+      "jobs": [
+        "assistant",
+        "assistant"
+      ],
+      "difficulty": 0
+    },
+    "refs": {
+      "medcab": {
+        "kind": "item",
+        "prefab": "medcabinet"
+      },
+      "engcab": {
+        "kind": "item",
+        "prefab": "mediumsteelcabinet",
+        "tag": "engcab"
+      },
+      "reactorcab": {
+        "kind": "item",
+        "prefab": "mediumsteelcabinet",
+        "tag": "reactorcab"
+      },
+      "storagecab": {
+        "kind": "item",
+        "prefab": "mediumsteelcabinet",
+        "tag": "storagecab"
+      },
+      "mineralcab": {
+        "kind": "item",
+        "prefab": "steelcabinet",
+        "tag": "mineralcab"
+      },
+      "armory": {
+        "kind": "item",
+        "prefab": "steelcabinet",
+        "tag": "secarmcab"
+      },
+      "supplies": {
+        "kind": "item",
+        "prefab": "suppliescabinet"
+      },
+      "rack": {
+        "kind": "item",
+        "prefab": "crateshelf"
+      }
+    },
+    "settings": [
+      {
+        "package": "CrewExpanded",
+        "setting": "sortkeepheldweapon",
+        "value": false
+      }
+    ]
+  },
+  "steps": [
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "enablecheats"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_crewexpanded_sorttrace on"
+      }
+    },
+    {
+      "comment": "The armory is locked for an assistant; a cabinet a player restricted to rifles is a rank-4 place for the rifle, so only the held-weapon rule keeps it in the bot's hands.",
+      "call": "world_set",
+      "args": {
+        "id": "$storagecab",
+        "component": "ItemContainer",
+        "property": "ContainableRestrictions",
+        "value": "assaultrifle"
+      }
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "assaultrifle",
+        "inventory": "$crew1"
+      },
+      "ref": "rifle"
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "antibleeding1",
+        "inventory": "$crew1"
+      },
+      "ref": "bandage"
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "titanite",
+        "inventory": "$crew1"
+      },
+      "ref": "ore"
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "wrench",
+        "inventory": "$crew1"
+      },
+      "ref": "wrench"
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "antibleeding1",
+        "inventory": "$crew2"
+      },
+      "ref": "other"
+    },
+    {
+      "tick": 1
+    },
+    {
+      "comment": "Spawning into a character fills pockets or worn slots first; the rifle goes into the hands last, so later spawns don't displace it.",
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_crewexpanded_hold ${rifle} ${crew1}"
+      }
+    },
+    {
+      "wait_until": {
+        "log": "holds assaultrifle (${rifle}) (slots: LeftHand, RightHand)",
+        "min": 1
+      },
+      "timeout": 5
+    },
+    {
+      "call": "character_order",
+      "args": {
+        "character": "$crew1",
+        "action": "order",
+        "order": "bloat_crewexpanded_sortstorage"
+      }
+    },
+    {
+      "wait_until": {
+        "all": [
+          {
+            "property": "Container",
+            "of": {
+              "id": "$bandage"
+            },
+            "value": "$medcab"
+          },
+          {
+            "property": "Container",
+            "of": {
+              "id": "$ore"
+            },
+            "value": "$mineralcab"
+          },
+          {
+            "property": "Container",
+            "of": {
+              "id": "$rifle"
+            },
+            "value": "$storagecab"
+          }
+        ]
+      },
+      "timeout": 300
+    },
+    {
+      "wait_until": {
+        "log": "(${crew1}): storage is sorted",
+        "min": 1
+      },
+      "timeout": 300
+    }
+  ],
+  "assert": [
+    {
+      "property": "Container",
+      "of": {
+        "id": "$rifle"
+      },
+      "value": "$storagecab"
+    },
+    {
+      "property": "Container",
+      "of": {
+        "id": "$wrench"
+      },
+      "value": "$crew1"
+    },
+    {
+      "property": "Container",
+      "of": {
+        "id": "$bandage"
+      },
+      "value": "$medcab"
+    }
+  ]
+}

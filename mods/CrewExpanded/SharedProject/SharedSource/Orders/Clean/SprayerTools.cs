@@ -93,7 +93,7 @@ public static class SprayerTools
             .FirstOrDefault();
         if (bottle == null || !keepReserve) { return bottle; }
         float total = Bottles(available);
-        return total - bottle.Condition / bottle.MaxCondition >= CleanSettings.EthanolReserve ? bottle : null;
+        return total - bottle.Condition / bottle.MaxCondition >= ModSettings.Clean.EthanolReserve.Value ? bottle : null;
     }
 
     /// <summary>

@@ -7,7 +7,7 @@ namespace CrewExpanded.Orders.Restock;
 /// <summary>
 /// Stored gear that runs on a swappable tank or cell: diving suits and masks (plan G1) and devices such as
 /// flashlights, sonars and scooters (plan G2). When the tank or cell is missing or below the
-/// <see cref="ModSettings.RestockThreshold"/> (plan G3), a bot puts in a fuller one and stores the old one.
+/// <see cref="ModSettings.Restock.Threshold"/> (plan G3), a bot puts in a fuller one and stores the old one.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -25,12 +25,12 @@ public sealed class GearRestock : RestockKind
     /// <summary>G1: diving suits and masks.</summary>
     public static readonly GearRestock StoredDivingGear = new(
         RestockOrder.Options.OxygenTanks, "diving gear", supplyTag: Tags.OxygenSource, requiredTag: Tags.DivingGear,
-        refillerTag: "oxygentankrefiller".ToIdentifier(), isEnabled: static () => ModSettings.RestockStoredDivingGear);
+        refillerTag: "oxygentankrefiller".ToIdentifier(), isEnabled: static () => ModSettings.Restock.StoredDivingGear.Value);
 
     /// <summary>G2: anything that can be picked up and has a battery cell slot.</summary>
     public static readonly GearRestock Devices = new(
         RestockOrder.Options.BatteryCells, "device", supplyTag: Tags.MobileBattery, requiredTag: null,
-        refillerTag: "batterycellrecharger".ToIdentifier(), isEnabled: static () => ModSettings.RestockDevices);
+        refillerTag: "batterycellrecharger".ToIdentifier(), isEnabled: static () => ModSettings.Restock.Devices.Value);
 
     /// <summary>
     /// Never targets: chargers, refillers and other containers (their contents aren't "the tank" of the item),
@@ -65,7 +65,7 @@ public sealed class GearRestock : RestockKind
     public override bool IsEnabled => isEnabled();
 
     /// <summary>Condition percentage below which the tank or cell needs replacing (plan G3).</summary>
-    public static float ThresholdPercentage => ModSettings.RestockThreshold * 100.0f;
+    public static float ThresholdPercentage => ModSettings.Restock.Threshold.Value * 100.0f;
 
     /// <summary>
     /// The least a replacement must hold: halfway between the threshold and full. Requiring more than the

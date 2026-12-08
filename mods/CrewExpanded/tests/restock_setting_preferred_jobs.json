@@ -30,6 +30,7 @@
     { "wait_until": { "property": "IsUnconscious", "of": { "id": "$assistant" }, "value": true }, "timeout": 5 },
     { "call": "world_list", "args": { "kind": "item", "prefab": "oxygentank", "container": "$shelf" }, "ref": "full2" },
     { "call": "world_remove", "args": { "id": "$full2" } },
+    { "comment": "Round-start loot is random and can fill the 6-slot supply cabinet: empty it so the spawned items fit.", "call": "world_remove", "args": { "filter": { "kind": "item", "container": "$supplies" }, "match": "all", "max": 60 } },
     { "call": "world_spawn", "args": { "kind": "item", "prefab": "oxygentank", "inventory": "$supplies", "condition": 0 }, "ref": "tank2" },
     { "wait_until": { "property": "Objective", "of": { "id": "$mechanic" }, "op": "contains", "value": "loaditems" }, "timeout": 120 },
     { "comment": "3) Assistant back: the mechanic stops within seconds.", "call": "console_exec", "args": { "command": "heal Asisto all" } },

@@ -18,6 +18,7 @@
     { "call": "world_spawn", "args": { "kind": "character", "prefab": "human", "job": "assistant", "name": "Bob" }, "ref": "bob" },
     { "call": "world_spawn", "args": { "kind": "item", "prefab": "sprayer", "inventory": "$cabinet" } },
     { "call": "world_spawn", "args": { "kind": "item", "prefab": "sprayer", "inventory": "$cabinet" } },
+    { "comment": "Round-start loot is random and can fill the 6-slot supply cabinet: empty it so the spawned items fit.", "call": "world_remove", "args": { "filter": { "kind": "item", "container": "$supplies" }, "match": "all", "max": 60 } },
     { "call": "world_spawn", "args": { "kind": "item", "prefab": "ethanol", "inventory": "$supplies" } },
     { "call": "world_spawn", "args": { "kind": "item", "prefab": "ethanol", "inventory": "$supplies" } },
     { "call": "world_spawn", "args": { "kind": "item", "prefab": "steel", "hull": "$crew" } },

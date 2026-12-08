@@ -24,9 +24,9 @@ public static class PlasmaCutter
     private static readonly Identifier OxygenTank = "oxygentank".ToIdentifier();
 
     /// <summary>A loaded tank below this is swapped for a fuller one before a trip.</summary>
-    public const float MinTankPercentage = 20.0f;
+    public static float MinTankPercentage => ModSettings.Mine.MinCutterTank.Value * 100.0f;
     /// <summary>A spare tank must have at least this much to be worth fetching.</summary>
-    public const float MinSparePercentage = 50.0f;
+    public static float MinSparePercentage => ModSettings.Mine.MinSpareTank.Value * 100.0f;
 
     public static bool IsCutter(Item item) => item.HasTag(Tag) && item.GetComponent<RepairTool>() != null && item.OwnInventory != null;
 
@@ -60,7 +60,7 @@ public static class PlasmaCutter
     /// The nearest oxygen tank worth loading: in the bot's pockets, or lying in a sub the bot may take from, and not part
     /// of anything (a suit, a mask, a tool) or reserved by another bot.
     /// </summary>
-    public static Item? FindSpareTank(Character character, float minPercentage = MinSparePercentage)
+    public static Item? FindSpareTank(Character character, float minPercentage = 0.0f)
     {
         return Item.ItemList
             .Where(item => !item.Removed

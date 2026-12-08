@@ -40,8 +40,8 @@ public sealed class AIObjectiveDeconstruct : AIObjective, IWatchedOrder
     private const double PlanIntervalSeconds = 0.5;
     private const double WorkCheckIntervalSeconds = 1.0;
     /// <summary>How long a marked item that couldn't be fed is left alone (vanilla clears its ignore list as often).</summary>
-    private const double IgnoreSeconds = 30.0;
-    private const float SpeechIntervalSeconds = 30.0f;
+    private static double IgnoreSeconds => ModSettings.Deconstruct.RetryDelay.Value;
+    private static float SpeechIntervalSeconds => ModSettings.Deconstruct.SpeechInterval.Value;
     /// <summary>Only this many of the nearest marked items are checked per plan, as vanilla's loop targets at most 10.</summary>
     private const int MaxFeedCandidates = 10;
     /// <summary>A load is picked from at most this many marked items near the first one.</summary>
@@ -353,7 +353,9 @@ public sealed class AIObjectiveDeconstruct : AIObjective, IWatchedOrder
             .Where(item => item != first && DeconstructorQueries.CanDeconstruct(target, item) && FreeInputSlots(target, item) > 0)
             .ToList();
         Vector2 from = first.WorldPosition;
-        while (remaining.Count > 0)
+        // The players' limit per trip (1 is vanilla's one item at a time).
+        int maxLoad = Math.Max((int)MathF.Round(ModSettings.Deconstruct.MaxLoad.Value), 1);
+        while (remaining.Count > 0 && planned.Count < maxLoad)
         {
             Item next = remaining
                 .OrderBy(item => character.HasItem(item) ? 0 : 1)

@@ -75,7 +75,7 @@ public static class WorldTools
               "prefab":{"type":"string","description":"Item identifier (e.g. oxygentank) or character species (human, crawler, ...)."},
               "at":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"}},"required":["x","y"],"description":"World position."},
               "hull":{"type":"integer","description":"Entity id of a hull: spawn at its centre."},
-              "inventory":{"type":"integer","description":"Items only: entity id of a character or container item that receives the item."},
+              "inventory":{"type":"integer","description":"Items only: entity id of a character or container item that receives the item. Fails if the item does not fit (the game would leave it on the floor)."},
               "condition":{"type":"number","description":"Items only: starting condition."},
               "job":{"type":"string","description":"Humans only: job identifier (captain, engineer, mechanic, securityofficer, medicaldoctor, assistant)."},
               "team":{"type":"string","description":"Characters only: Team1 (crew, default for humans), Team2, FriendlyNPC or None."},
@@ -327,7 +327,7 @@ public static class WorldTools
     private const string TargetSchemaProperties = """
         "id":{"type":"integer","description":"Entity id. Use this or filter."},
         "filter":{"type":"object","description":"Instead of id: a filter as in world_list, e.g. {\"kind\":\"item\",\"prefab\":\"oxygentank\",\"container\":123}."},
-        "match":{"type":"string","enum":["first","all"],"default":"first","description":"With filter: act on the first match or on every match."},
+        "match":{"type":"string","enum":["first","all"],"default":"first","description":"With filter: act on the first match (none is an error) or on every match (none changes nothing)."},
         "max":{"type":"integer","minimum":1,"maximum":500,"default":50,"description":"With match=all: refuse, changing nothing, if more entities than this match."}
         """;
 
@@ -350,11 +350,14 @@ public static class WorldTools
         if (filter == null) { throw new ToolException("Missing target: pass \"id\" or \"filter\"."); }
 
         List<Entity> found = Entities.Select(filter);
-        if (found.Count == 0) { throw new ToolException("No entity matches the filter " + filter.ToJsonString(JsonUtil.Compact) + "."); }
-
         string match = Args.Str(args, "match")?.ToLowerInvariant() ?? "first";
-        if (match == "first") { return [found[0]]; }
+        if (match == "first")
+        {
+            if (found.Count == 0) { throw new ToolException("No entity matches the filter " + filter.ToJsonString(JsonUtil.Compact) + "."); }
+            return [found[0]];
+        }
         if (match != "all") { throw new ToolException($"Unknown match \"{match}\". Use first or all."); }
+        // "Every match" of nothing is nothing to do, e.g. emptying a container that random round-start loot left empty.
 
         batch = true;
         int max = Math.Clamp(Args.Int(args, "max", DefaultBatchMax), 1, HardBatchMax);
@@ -473,6 +476,7 @@ public static class WorldTools
         }
 
         Entity? spawned = null;
+        Inventory? targetInventory = null;
         switch (kind)
         {
             case "item":
@@ -487,6 +491,7 @@ public static class WorldTools
                         Item i when i.OwnInventory != null => i.OwnInventory,
                         _ => throw new ToolException($"Entity {holder.ID} has no inventory."),
                     };
+                    targetInventory = inventory;
                     spawner.AddItemToSpawnQueue(itemPrefab, inventory, condition, onSpawned: item => spawned = item);
                 }
                 else if (position != null)
@@ -517,6 +522,14 @@ public static class WorldTools
                 throw new ToolException("The game did not spawn the entity. Check logs_tail for the reason.");
             }
             yield return null;
+        }
+        // The game leaves an item that doesn't fit at the inventory's position, on the floor, without an error. Round-start
+        // loot is random, so a container can be full in one round and not the next: fail here instead of later in a test.
+        if (targetInventory != null && spawned is Item spawnedItem && spawnedItem.ParentInventory != targetInventory)
+        {
+            throw new ToolException(
+                $"Item {spawnedItem.ID} ({spawnedItem.Prefab.Identifier}) did not fit into the inventory of {targetInventory.Owner.ID} and lies on the floor. " +
+                "Make room first, e.g. world_remove with a container filter.");
         }
         yield return new ToolResult(Entities.Summary(spawned));
     }

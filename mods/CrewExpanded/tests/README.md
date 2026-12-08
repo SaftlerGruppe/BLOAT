@@ -23,6 +23,18 @@ tools/barotest.sh --mod CrewExpanded ../CrewExpanded/tests/*.json
 | `sort_keeps_other_orders_work.json` | Sort Storage T2, T7: the iron Deconstruct stored is not moved again |
 | `sort_two_bots.json` | Sort Storage T2: two bots, every item moved exactly once, no destination taken on arrival |
 | `sort_dismiss_mid_carry.json` | Sort Storage 3.5: dismissed while carrying, the bot stores the item through the shared put-away |
+| `settings_all_present.json` | Settings (docs/SETTINGS.md): every setting is under its order's heading, each heading is the order's in-game name, and no label, tooltip or heading text is missing |
+| `settings_takeovers_off_vanilla.json` | Settings: Load Items, Deconstruct items and Cleanup Items switched off are left to vanilla's objectives; switched on again, the mod's |
+| `settings_new_orders_off.json` | Settings: Mine Nearby, Clean Stains, Recycle and Sort Storage switched off give an ordered bot the stand-in objective; switched on again, the real one (needs BaroRemote 0.5.0) |
+| `settings_restock_off_stops_idle.json` | Settings: switching Load Items off stops idle restocking too, switching it on restores it |
+| `settings_crewcabinets_allowed.json` | Settings: with crew cabinets allowed, storage keeps choosing a primary cabinet tagged `crewcab` |
+| `settings_deconstruct_one_per_trip.json` | Settings: with at most one item per trip, Deconstruct items feeds one ore at a time |
+| `settings_recycle_keeps_last.json` | Settings: with "use the last ingredient" off, Recycle keeps the last ethanol until allowed |
+| `settings_loot_humans_off.json` | Settings: with human enemies not looted, a dead pirate keeps everything |
+| `settings_sort_pockets_off.json` | Settings: with "empty own pockets" off, the ordered bot's pockets stay as they are |
+| `settings_sort_held_weapon_off.json` | Settings: with "keep a carried weapon" off, the held rifle is put away; the job item still stays |
+| `settings_sort_slung_weapon_off.json` | Settings: with "keep a carried weapon" off, a rifle slung on the back (where vanilla puts a weapon it isn't using) is put away too |
+| `settings_mine_min_health.json` | Settings: with minimum health 50 %, a bot at about 70 % health goes mining |
 | `core_mine_dismiss_puts_haul_away.json` | `OrderWatcher` + `AIObjectivePutAway`: a dismissed Mine Nearby bot stores its haul |
 | `core_mine_reorder_takes_over_haul.json` | `OrderWatcher` adoption: a new Mine Nearby order takes over the dismissed order's haul |
 | `core_mine_dismiss_returns_cutter.json` | `OrderWatcher` + `AIObjectivePutAway`: the plasma cutter the order fetched goes back |

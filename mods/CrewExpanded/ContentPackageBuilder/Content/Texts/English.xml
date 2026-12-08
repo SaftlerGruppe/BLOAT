@@ -23,25 +23,6 @@
   <ordername.bloat_crewexpanded_sortstorage>Sort Storage</ordername.bloat_crewexpanded_sortstorage>
   <bloat_crewexpanded_sort_done>The storage is sorted.</bloat_crewexpanded_sort_done>
 
-  <!-- Settings -->
-  <bloat_crewexpanded_setting_autonomousenabled>Autonomous restocking</bloat_crewexpanded_setting_autonomousenabled>
-  <bloat_crewexpanded_setting_autonomousenabled_tooltip>Idle bots restock equipment on their own, without being ordered to.</bloat_crewexpanded_setting_autonomousenabled_tooltip>
-  <bloat_crewexpanded_setting_autonomousjobs>Preferred restocking jobs</bloat_crewexpanded_setting_autonomousjobs>
-  <bloat_crewexpanded_setting_autonomousjobs_tooltip>Comma-separated job identifiers (e.g. assistant) whose bots restock when idle.</bloat_crewexpanded_setting_autonomousjobs_tooltip>
-  <bloat_crewexpanded_setting_autonomousfallback>Any bot restocks if no preferred job is available</bloat_crewexpanded_setting_autonomousfallback>
-  <bloat_crewexpanded_setting_autonomousfallback_tooltip>When no bot with a preferred job is alive, conscious and aboard, any idle bot restocks instead.</bloat_crewexpanded_setting_autonomousfallback_tooltip>
-  <bloat_crewexpanded_setting_restockthreshold>Restock threshold</bloat_crewexpanded_setting_restockthreshold>
-  <bloat_crewexpanded_setting_restockthreshold_tooltip>Stored diving gear and devices get a fuller oxygen tank or battery cell when theirs drops below this level. The replacement must hold at least halfway between this level and full.</bloat_crewexpanded_setting_restockthreshold_tooltip>
-  <bloat_crewexpanded_setting_restockstoreddivinggear>Restock stored diving gear</bloat_crewexpanded_setting_restockstoreddivinggear>
-  <bloat_crewexpanded_setting_restockstoreddivinggear_tooltip>Put fuller oxygen tanks into diving suits and masks that are stored, not worn. Suits in a working diving suit locker refill by themselves and are left alone.</bloat_crewexpanded_setting_restockstoreddivinggear_tooltip>
-  <bloat_crewexpanded_setting_restockdevices>Restock devices</bloat_crewexpanded_setting_restockdevices>
-  <bloat_crewexpanded_setting_restockdevices_tooltip>Swap low battery cells in stored devices and tools for charged ones.</bloat_crewexpanded_setting_restockdevices_tooltip>
-  <bloat_crewexpanded_setting_miningrange>Mining range</bloat_crewexpanded_setting_miningrange>
-  <bloat_crewexpanded_setting_miningrange_tooltip>How far from the submarine bots with the Mine Nearby order look for minerals and plants.</bloat_crewexpanded_setting_miningrange_tooltip>
-  <bloat_crewexpanded_setting_miningreturnoxygen>Mining: return at oxygen</bloat_crewexpanded_setting_miningreturnoxygen>
-  <bloat_crewexpanded_setting_miningreturnoxygen_tooltip>Bots outside head back when their diving suit's oxygen tank drops below this level.</bloat_crewexpanded_setting_miningreturnoxygen_tooltip>
-  <bloat_crewexpanded_setting_miningmaxtriptime>Mining: longest time outside</bloat_crewexpanded_setting_miningmaxtriptime>
-  <bloat_crewexpanded_setting_miningmaxtriptime_tooltip>Bots turn back after this long outside, counted from leaving the airlock. The swim home comes on top.</bloat_crewexpanded_setting_miningmaxtriptime_tooltip>
   <!-- Mine Nearby: what bots say (at most once a minute) -->
   <bloat_crewexpanded_mine_nothingnearby>Nothing to collect within [range] m of the sub.</bloat_crewexpanded_mine_nothingnearby>
   <bloat_crewexpanded_mine_waitingforstop>Waiting for the sub to stop before I head out.</bloat_crewexpanded_mine_waitingforstop>
@@ -52,24 +33,6 @@
   <bloat_crewexpanded_mine_nosuit>I can't find a diving suit, so I can't go out.</bloat_crewexpanded_mine_nosuit>
   <bloat_crewexpanded_mine_inventoryfull>My pockets are full, I can't collect anything.</bloat_crewexpanded_mine_inventoryfull>
   <bloat_crewexpanded_mine_nocutter>I can't get a plasma cutter with an oxygen tank ready, so I'm leaving the minerals for now.</bloat_crewexpanded_mine_nocutter>
-
-  <!-- Clean Stains: settings -->
-  <bloat_crewexpanded_setting_cleanautonomousenabled>Autonomous cleaning</bloat_crewexpanded_setting_cleanautonomousenabled>
-  <bloat_crewexpanded_setting_cleanautonomousenabled_tooltip>Idle bots clean blood, vomit and other stains off the walls of the sub on their own, without being ordered to.</bloat_crewexpanded_setting_cleanautonomousenabled_tooltip>
-  <bloat_crewexpanded_setting_cleanautonomousjobs>Preferred cleaning jobs</bloat_crewexpanded_setting_cleanautonomousjobs>
-  <bloat_crewexpanded_setting_cleanautonomousjobs_tooltip>Comma-separated job identifiers (e.g. assistant) whose bots clean stains when idle.</bloat_crewexpanded_setting_cleanautonomousjobs_tooltip>
-  <bloat_crewexpanded_setting_cleanautonomousfallback>Any bot cleans if no preferred job is available</bloat_crewexpanded_setting_cleanautonomousfallback>
-  <bloat_crewexpanded_setting_cleanautonomousfallback_tooltip>When no bot with a preferred cleaning job is alive, conscious and aboard, any idle bot cleans instead.</bloat_crewexpanded_setting_cleanautonomousfallback_tooltip>
-  <bloat_crewexpanded_setting_cleanethanolreserve>Cleaning: ethanol reserve</bloat_crewexpanded_setting_cleanethanolreserve>
-  <bloat_crewexpanded_setting_cleanethanolreserve_tooltip>Idle bots only take ethanol for cleaning while the sub keeps at least this many bottles in storage (part-used bottles count by how full they are). The Clean Stains order ignores the reserve.</bloat_crewexpanded_setting_cleanethanolreserve_tooltip>
-
-  <!-- Loot Bodies: settings -->
-  <bloat_crewexpanded_setting_lootautonomousenabled>Autonomous looting</bloat_crewexpanded_setting_lootautonomousenabled>
-  <bloat_crewexpanded_setting_lootautonomousenabled_tooltip>Idle bots take the items off dead enemies inside the sub and put them into storage on their own. Never at outposts, never stolen goods. The Cleanup Items order loots too, whatever this setting says.</bloat_crewexpanded_setting_lootautonomousenabled_tooltip>
-  <bloat_crewexpanded_setting_lootautonomousjobs>Preferred looting jobs</bloat_crewexpanded_setting_lootautonomousjobs>
-  <bloat_crewexpanded_setting_lootautonomousjobs_tooltip>Comma-separated job identifiers (e.g. assistant) whose bots loot dead enemies when idle.</bloat_crewexpanded_setting_lootautonomousjobs_tooltip>
-  <bloat_crewexpanded_setting_lootautonomousfallback>Any bot loots if no preferred job is available</bloat_crewexpanded_setting_lootautonomousfallback>
-  <bloat_crewexpanded_setting_lootautonomousfallback_tooltip>When no bot with a preferred looting job is alive, conscious and aboard, any idle bot loots instead.</bloat_crewexpanded_setting_lootautonomousfallback_tooltip>
 
   <!-- Clean Stains: what an ordered bot says (at most once a minute; idle bots stay silent) -->
   <bloat_crewexpanded_clean_nothing>There's nothing to clean right now.</bloat_crewexpanded_clean_nothing>
@@ -87,4 +50,146 @@
   <bloat_crewexpanded_recycle_busy>The fabricator is in use, I'll wait.</bloat_crewexpanded_recycle_busy>
   <bloat_crewexpanded_recycle_lastone>That's the last [item] aboard, I'm using it.</bloat_crewexpanded_recycle_lastone>
   <bloat_crewexpanded_recycle_unsupported>I can't work the fabricator: CrewExpanded doesn't support this game version for that.</bloat_crewexpanded_recycle_unsupported>
+
+  <!-- Settings page (docs/SETTINGS.md): one heading per order, which is the order's own name (ordername.*) as the order menu shows it; labels are short because the heading names the order -->
+  <bloat_crewexpanded_settingspage_advanced>Show advanced settings</bloat_crewexpanded_settingspage_advanced>
+  <bloat_crewexpanded_settingspage_advanced_tooltip>Timing and distance tuning for every order. The defaults are the tested ones: change them only if bots misbehave on your sub, and use Reset to go back.</bloat_crewexpanded_settingspage_advanced_tooltip>
+  <bloat_crewexpanded_settingspage_advancedheading>Advanced</bloat_crewexpanded_settingspage_advancedheading>
+
+  <!-- Settings: all orders -->
+  <bloat_crewexpanded_settinggroup_general>All orders</bloat_crewexpanded_settinggroup_general>
+  <bloat_crewexpanded_settinggroup_general_description>Rules every order of the mod follows.</bloat_crewexpanded_settinggroup_general_description>
+  <bloat_crewexpanded_setting_storagenocrewcabinets>Keep out of crew cabinets</bloat_crewexpanded_setting_storagenocrewcabinets>
+  <bloat_crewexpanded_setting_storagenocrewcabinets_tooltip>On: no order ever puts anything into a crew member's personal cabinet. Off: crew cabinets count as ordinary storage that orders may fill. Sort Storage never takes anything out of them either way.</bloat_crewexpanded_setting_storagenocrewcabinets_tooltip>
+
+  <!-- Settings: Load Items -->
+  <bloat_crewexpanded_settinggroup_restock_description>Bots on Load Items, or idle bots, refill oxygen tanks, battery cells and ammo, also in stored diving gear and devices.</bloat_crewexpanded_settinggroup_restock_description>
+  <bloat_crewexpanded_setting_restockenabled>Enabled</bloat_crewexpanded_setting_restockenabled>
+  <bloat_crewexpanded_setting_restockenabled_tooltip>Off: the Load Items order works as in the unmodded game, and idle bots don't restock. Applies to orders given after the change.</bloat_crewexpanded_setting_restockenabled_tooltip>
+  <bloat_crewexpanded_setting_autonomousenabled>Idle bots restock on their own</bloat_crewexpanded_setting_autonomousenabled>
+  <bloat_crewexpanded_setting_autonomousenabled_tooltip>Bots with nothing else to do restock without being ordered to. Never at outposts, and only the players' crew.</bloat_crewexpanded_setting_autonomousenabled_tooltip>
+  <bloat_crewexpanded_setting_autonomousjobs>Preferred jobs</bloat_crewexpanded_setting_autonomousjobs>
+  <bloat_crewexpanded_setting_autonomousjobs_tooltip>Comma-separated job identifiers (e.g. assistant, mechanic) whose idle bots restock. Empty: only the setting below decides.</bloat_crewexpanded_setting_autonomousjobs_tooltip>
+  <bloat_crewexpanded_setting_autonomousfallback>Any idle bot if none of those is free</bloat_crewexpanded_setting_autonomousfallback>
+  <bloat_crewexpanded_setting_autonomousfallback_tooltip>When no bot with a preferred job is alive, conscious and aboard, any idle bot restocks instead.</bloat_crewexpanded_setting_autonomousfallback_tooltip>
+  <bloat_crewexpanded_setting_restockthreshold>Refill below</bloat_crewexpanded_setting_restockthreshold>
+  <bloat_crewexpanded_setting_restockthreshold_tooltip>Stored diving gear and devices get a fuller oxygen tank or battery cell when theirs drops below this level. The replacement must hold at least halfway between this level and full.</bloat_crewexpanded_setting_restockthreshold_tooltip>
+  <bloat_crewexpanded_setting_restockstoreddivinggear>Stored diving gear</bloat_crewexpanded_setting_restockstoreddivinggear>
+  <bloat_crewexpanded_setting_restockstoreddivinggear_tooltip>Put fuller oxygen tanks into diving suits and masks that are stored, not worn. Suits in a working diving suit locker refill by themselves and are left alone.</bloat_crewexpanded_setting_restockstoreddivinggear_tooltip>
+  <bloat_crewexpanded_setting_restockdevices>Devices and tools</bloat_crewexpanded_setting_restockdevices>
+  <bloat_crewexpanded_setting_restockdevices_tooltip>Swap low battery cells in stored devices and tools for charged ones.</bloat_crewexpanded_setting_restockdevices_tooltip>
+  <bloat_crewexpanded_setting_restocksearchinterval>Search interval</bloat_crewexpanded_setting_restocksearchinterval>
+  <bloat_crewexpanded_setting_restocksearchinterval_tooltip>How often a restocking bot looks for new things to restock. Shorter reacts faster but costs more performance with many bots.</bloat_crewexpanded_setting_restocksearchinterval_tooltip>
+
+  <!-- Settings: Mine Nearby -->
+  <bloat_crewexpanded_settinggroup_mine_description>Bots put on a diving suit, swim out and collect minerals and plants near the sub, and come back before it gets dangerous.</bloat_crewexpanded_settinggroup_mine_description>
+  <bloat_crewexpanded_setting_mineenabled>Enabled</bloat_crewexpanded_setting_mineenabled>
+  <bloat_crewexpanded_setting_mineenabled_tooltip>Off: bots given Mine Nearby say it is switched off and do nothing. The order stays in the menu, because the game can't hide an order while it runs. Applies to orders given after the change.</bloat_crewexpanded_setting_mineenabled_tooltip>
+  <bloat_crewexpanded_setting_miningrange>Search range</bloat_crewexpanded_setting_miningrange>
+  <bloat_crewexpanded_setting_miningrange_tooltip>How far from the sub bots look for minerals and plants.</bloat_crewexpanded_setting_miningrange_tooltip>
+  <bloat_crewexpanded_setting_miningreturnoxygen>Turn back at oxygen</bloat_crewexpanded_setting_miningreturnoxygen>
+  <bloat_crewexpanded_setting_miningreturnoxygen_tooltip>Bots outside head back when their diving suit's oxygen tank drops below this level.</bloat_crewexpanded_setting_miningreturnoxygen_tooltip>
+  <bloat_crewexpanded_setting_miningmaxtriptime>Longest trip</bloat_crewexpanded_setting_miningmaxtriptime>
+  <bloat_crewexpanded_setting_miningmaxtriptime_tooltip>Bots turn back after this long outside, counted from leaving the airlock. The swim home comes on top.</bloat_crewexpanded_setting_miningmaxtriptime_tooltip>
+  <bloat_crewexpanded_setting_mineminhealth>Minimum health</bloat_crewexpanded_setting_mineminhealth>
+  <bloat_crewexpanded_setting_mineminhealth_tooltip>Bots below this health stay inside, and bots outside come back when they drop below it.</bloat_crewexpanded_setting_mineminhealth_tooltip>
+  <bloat_crewexpanded_setting_minemincuttertank>Minimum cutter fuel</bloat_crewexpanded_setting_minemincuttertank>
+  <bloat_crewexpanded_setting_minemincuttertank_tooltip>A plasma cutter only goes out on a trip with at least this much in its oxygen tank. Otherwise the bot first looks for a fuller tank, or leaves the minerals.</bloat_crewexpanded_setting_minemincuttertank_tooltip>
+  <bloat_crewexpanded_setting_minemaxsubspeed>Leave only below sub speed</bloat_crewexpanded_setting_minemaxsubspeed>
+  <bloat_crewexpanded_setting_minemaxsubspeed_tooltip>Bots wait inside until the sub moves slower than this.</bloat_crewexpanded_setting_minemaxsubspeed_tooltip>
+  <bloat_crewexpanded_setting_mineenemydistance>Enemy distance</bloat_crewexpanded_setting_mineenemydistance>
+  <bloat_crewexpanded_setting_mineenemydistance_tooltip>Hostiles closer than this keep bots inside, and send bots outside back home.</bloat_crewexpanded_setting_mineenemydistance_tooltip>
+  <bloat_crewexpanded_setting_mineoxygenmargin>Oxygen safety margin</bloat_crewexpanded_setting_mineoxygenmargin>
+  <bloat_crewexpanded_setting_mineoxygenmargin_tooltip>Extra oxygen, as a share of a full tank, kept back on top of what the swim home needs.</bloat_crewexpanded_setting_mineoxygenmargin_tooltip>
+  <bloat_crewexpanded_setting_mineminsparetank>Minimum spare cutter tank</bloat_crewexpanded_setting_mineminsparetank>
+  <bloat_crewexpanded_setting_mineminsparetank_tooltip>A spare oxygen tank for the plasma cutter is only taken along when it holds at least this much.</bloat_crewexpanded_setting_mineminsparetank_tooltip>
+  <bloat_crewexpanded_setting_minemaxcuttime>Cutting time limit</bloat_crewexpanded_setting_minemaxcuttime>
+  <bloat_crewexpanded_setting_minemaxcuttime_tooltip>How long a bot keeps cutting at one mineral before it gives up on it.</bloat_crewexpanded_setting_minemaxcuttime_tooltip>
+  <bloat_crewexpanded_setting_mineretrydelay>Retry delay</bloat_crewexpanded_setting_mineretrydelay>
+  <bloat_crewexpanded_setting_mineretrydelay_tooltip>How long a mineral or plant the bot gave up on is left alone before it tries again. Doubles with every further failure.</bloat_crewexpanded_setting_mineretrydelay_tooltip>
+  <bloat_crewexpanded_setting_minespeechinterval>Status line interval</bloat_crewexpanded_setting_minespeechinterval>
+  <bloat_crewexpanded_setting_minespeechinterval_tooltip>Shortest time before a bot repeats the same status line, e.g. that there is nothing to do.</bloat_crewexpanded_setting_minespeechinterval_tooltip>
+
+  <!-- Settings: Clean Stains -->
+  <bloat_crewexpanded_settinggroup_clean_description>Bots on Clean Stains, or idle bots, spray ethanol on blood, vomit and other stains in the sub.</bloat_crewexpanded_settinggroup_clean_description>
+  <bloat_crewexpanded_setting_cleanenabled>Enabled</bloat_crewexpanded_setting_cleanenabled>
+  <bloat_crewexpanded_setting_cleanenabled_tooltip>Off: bots given Clean Stains say it is switched off and do nothing. The order stays in the menu, because the game can't hide an order while it runs. Applies to orders given after the change. Idle bots don't clean either.</bloat_crewexpanded_setting_cleanenabled_tooltip>
+  <bloat_crewexpanded_setting_cleanautonomousenabled>Idle bots clean on their own</bloat_crewexpanded_setting_cleanautonomousenabled>
+  <bloat_crewexpanded_setting_cleanautonomousenabled_tooltip>Bots with nothing else to do clean stains without being ordered to. Never at outposts, and only the players' crew.</bloat_crewexpanded_setting_cleanautonomousenabled_tooltip>
+  <bloat_crewexpanded_setting_cleanautonomousjobs>Preferred jobs</bloat_crewexpanded_setting_cleanautonomousjobs>
+  <bloat_crewexpanded_setting_cleanautonomousjobs_tooltip>Comma-separated job identifiers (e.g. assistant, mechanic) whose idle bots clean. Empty: only the setting below decides.</bloat_crewexpanded_setting_cleanautonomousjobs_tooltip>
+  <bloat_crewexpanded_setting_cleanautonomousfallback>Any idle bot if none of those is free</bloat_crewexpanded_setting_cleanautonomousfallback>
+  <bloat_crewexpanded_setting_cleanautonomousfallback_tooltip>When no bot with a preferred job is alive, conscious and aboard, any idle bot cleans instead.</bloat_crewexpanded_setting_cleanautonomousfallback_tooltip>
+  <bloat_crewexpanded_setting_cleanethanolreserve>Ethanol reserve for idle cleaning</bloat_crewexpanded_setting_cleanethanolreserve>
+  <bloat_crewexpanded_setting_cleanethanolreserve_tooltip>Idle bots only take ethanol for cleaning while the sub keeps at least this many bottles in storage (part-used bottles count by how full they are). The Clean Stains order ignores the reserve.</bloat_crewexpanded_setting_cleanethanolreserve_tooltip>
+  <bloat_crewexpanded_setting_cleanmaxwater>Skip rooms flooded above</bloat_crewexpanded_setting_cleanmaxwater>
+  <bloat_crewexpanded_setting_cleanmaxwater_tooltip>Rooms with more water than this are left alone until they are drained.</bloat_crewexpanded_setting_cleanmaxwater_tooltip>
+  <bloat_crewexpanded_setting_cleanmaxspraytime>Spraying time limit</bloat_crewexpanded_setting_cleanmaxspraytime>
+  <bloat_crewexpanded_setting_cleanmaxspraytime_tooltip>How long a bot sprays one stain before giving up on it.</bloat_crewexpanded_setting_cleanmaxspraytime_tooltip>
+  <bloat_crewexpanded_setting_cleanretrydelay>Retry delay</bloat_crewexpanded_setting_cleanretrydelay>
+  <bloat_crewexpanded_setting_cleanretrydelay_tooltip>How long a stain the bot gave up on is left alone before it tries again. Doubles with every further failure.</bloat_crewexpanded_setting_cleanretrydelay_tooltip>
+  <bloat_crewexpanded_setting_cleanspeechinterval>Status line interval</bloat_crewexpanded_setting_cleanspeechinterval>
+  <bloat_crewexpanded_setting_cleanspeechinterval_tooltip>Shortest time before a bot repeats the same status line, e.g. that there is nothing to do.</bloat_crewexpanded_setting_cleanspeechinterval_tooltip>
+
+  <!-- Settings: Deconstruct items -->
+  <bloat_crewexpanded_settinggroup_deconstruct_description>Bots carry several marked items to the deconstructor at once and put what it makes into storage.</bloat_crewexpanded_settinggroup_deconstruct_description>
+  <bloat_crewexpanded_setting_deconstructenabled>Enabled</bloat_crewexpanded_setting_deconstructenabled>
+  <bloat_crewexpanded_setting_deconstructenabled_tooltip>Off: the Deconstruct items order works as in the unmodded game, one item at a time. Applies to orders given after the change.</bloat_crewexpanded_setting_deconstructenabled_tooltip>
+  <bloat_crewexpanded_setting_deconstructmaxload>Most items per trip</bloat_crewexpanded_setting_deconstructmaxload>
+  <bloat_crewexpanded_setting_deconstructmaxload_tooltip>How many marked items a bot brings to a deconstructor at once. The deconstructor's free slots and the bot's free hands and pockets limit it too. 1 works like the unmodded game.</bloat_crewexpanded_setting_deconstructmaxload_tooltip>
+  <bloat_crewexpanded_setting_deconstructretrydelay>Retry delay</bloat_crewexpanded_setting_deconstructretrydelay>
+  <bloat_crewexpanded_setting_deconstructretrydelay_tooltip>How long an item the bot gave up on is left alone before it tries again.</bloat_crewexpanded_setting_deconstructretrydelay_tooltip>
+  <bloat_crewexpanded_setting_deconstructspeechinterval>Status line interval</bloat_crewexpanded_setting_deconstructspeechinterval>
+  <bloat_crewexpanded_setting_deconstructspeechinterval_tooltip>Shortest time before a bot repeats the same status line, e.g. that there is nothing to do.</bloat_crewexpanded_setting_deconstructspeechinterval_tooltip>
+
+  <!-- Settings: Recycle -->
+  <bloat_crewexpanded_settinggroup_recycle_description>Bots refill empty ammo boxes, fuel tanks and more at a fabricator, and put tanks back into the tools they came from.</bloat_crewexpanded_settinggroup_recycle_description>
+  <bloat_crewexpanded_setting_recycleenabled>Enabled</bloat_crewexpanded_setting_recycleenabled>
+  <bloat_crewexpanded_setting_recycleenabled_tooltip>Off: bots given Recycle say it is switched off and do nothing. The order stays in the menu, because the game can't hide an order while it runs. Applies to orders given after the change.</bloat_crewexpanded_setting_recycleenabled_tooltip>
+  <bloat_crewexpanded_setting_recyclelastingredient>Use the last ingredient aboard</bloat_crewexpanded_setting_recyclelastingredient>
+  <bloat_crewexpanded_setting_recyclelastingredient_tooltip>On: a bot uses up the last of an ingredient (e.g. the last ethanol) and says so. Off: that refill waits until there is more aboard, and the bot says it is keeping it.</bloat_crewexpanded_setting_recyclelastingredient_tooltip>
+  <bloat_crewexpanded_setting_recycleretrydelay>Retry delay</bloat_crewexpanded_setting_recycleretrydelay>
+  <bloat_crewexpanded_setting_recycleretrydelay_tooltip>How long an item or fabricator the bot gave up on is left alone before it tries again.</bloat_crewexpanded_setting_recycleretrydelay_tooltip>
+  <bloat_crewexpanded_setting_recyclespeechinterval>Status line interval</bloat_crewexpanded_setting_recyclespeechinterval>
+  <bloat_crewexpanded_setting_recyclespeechinterval_tooltip>Shortest time before a bot repeats the same status line, e.g. that there is nothing to do.</bloat_crewexpanded_setting_recyclespeechinterval_tooltip>
+
+  <!-- Settings: Cleanup Items -->
+  <bloat_crewexpanded_settinggroup_loot_description>Bots on Cleanup Items, or idle bots, take the items off dead enemies inside the sub and store them. Never at outposts, never stolen goods.</bloat_crewexpanded_settinggroup_loot_description>
+  <bloat_crewexpanded_setting_lootenabled>Enabled</bloat_crewexpanded_setting_lootenabled>
+  <bloat_crewexpanded_setting_lootenabled_tooltip>Off: the Cleanup Items order works as in the unmodded game, without looting, and idle bots don't loot. Applies to orders given after the change.</bloat_crewexpanded_setting_lootenabled_tooltip>
+  <bloat_crewexpanded_setting_lootautonomousenabled>Idle bots loot on their own</bloat_crewexpanded_setting_lootautonomousenabled>
+  <bloat_crewexpanded_setting_lootautonomousenabled_tooltip>Bots with nothing else to do loot dead enemies without being ordered to. Never at outposts, and only the players' crew. The Cleanup Items order loots whatever this says.</bloat_crewexpanded_setting_lootautonomousenabled_tooltip>
+  <bloat_crewexpanded_setting_lootautonomousjobs>Preferred jobs</bloat_crewexpanded_setting_lootautonomousjobs>
+  <bloat_crewexpanded_setting_lootautonomousjobs_tooltip>Comma-separated job identifiers (e.g. assistant, mechanic) whose idle bots loot. Empty: only the setting below decides.</bloat_crewexpanded_setting_lootautonomousjobs_tooltip>
+  <bloat_crewexpanded_setting_lootautonomousfallback>Any idle bot if none of those is free</bloat_crewexpanded_setting_lootautonomousfallback>
+  <bloat_crewexpanded_setting_lootautonomousfallback_tooltip>When no bot with a preferred job is alive, conscious and aboard, any idle bot loots instead.</bloat_crewexpanded_setting_lootautonomousfallback_tooltip>
+  <bloat_crewexpanded_setting_loothumans>Loot human enemies</bloat_crewexpanded_setting_loothumans>
+  <bloat_crewexpanded_setting_loothumans_tooltip>Take the items off dead pirates, bandits and other hostile humans.</bloat_crewexpanded_setting_loothumans_tooltip>
+  <bloat_crewexpanded_setting_lootmonsters>Loot monsters</bloat_crewexpanded_setting_lootmonsters>
+  <bloat_crewexpanded_setting_lootmonsters_tooltip>Take what dead monsters carry, e.g. a crawler's or mantis's parts.</bloat_crewexpanded_setting_lootmonsters_tooltip>
+  <bloat_crewexpanded_setting_lootweartocarry>Wear suits and bags to carry them</bloat_crewexpanded_setting_lootweartocarry>
+  <bloat_crewexpanded_setting_lootweartocarry_tooltip>Suits and bags don't fit into pockets, so a bot puts them on to carry them to storage. Off: they stay on the body.</bloat_crewexpanded_setting_lootweartocarry_tooltip>
+  <bloat_crewexpanded_setting_lootretrydelay>Retry delay</bloat_crewexpanded_setting_lootretrydelay>
+  <bloat_crewexpanded_setting_lootretrydelay_tooltip>How long an item the bot gave up on is left alone before it tries again.</bloat_crewexpanded_setting_lootretrydelay_tooltip>
+
+  <!-- Settings: Sort Storage -->
+  <bloat_crewexpanded_settinggroup_sort_description>Bots move stored items into the containers they belong in, unpack crates in racks and empty their own pockets.</bloat_crewexpanded_settinggroup_sort_description>
+  <bloat_crewexpanded_setting_sortenabled>Enabled</bloat_crewexpanded_setting_sortenabled>
+  <bloat_crewexpanded_setting_sortenabled_tooltip>Off: bots given Sort Storage say it is switched off and do nothing. The order stays in the menu, because the game can't hide an order while it runs. Applies to orders given after the change.</bloat_crewexpanded_setting_sortenabled_tooltip>
+  <bloat_crewexpanded_setting_sortpockets>Empty own pockets first</bloat_crewexpanded_setting_sortpockets>
+  <bloat_crewexpanded_setting_sortpockets_tooltip>The ordered bot first puts away what it carries but doesn't need. Worn gear, its ID card, headset and job items always stay.</bloat_crewexpanded_setting_sortpockets_tooltip>
+  <bloat_crewexpanded_setting_sortrackedcrates>Unpack crates in racks</bloat_crewexpanded_setting_sortrackedcrates>
+  <bloat_crewexpanded_setting_sortrackedcrates_tooltip>Take items out of crates standing in a crate rack. Loose crates on the floor are always left to Cleanup Items.</bloat_crewexpanded_setting_sortrackedcrates_tooltip>
+  <bloat_crewexpanded_setting_sortkeepheldweapon>Keep a carried weapon</bloat_crewexpanded_setting_sortkeepheldweapon>
+  <bloat_crewexpanded_setting_sortkeepheldweapon_tooltip>A weapon in the bot's hands or slung on its back stays with it. Off: it is put away like anything else the bot doesn't need (job items still stay).</bloat_crewexpanded_setting_sortkeepheldweapon_tooltip>
+  <bloat_crewexpanded_setting_sortrescaninterval>Check again every</bloat_crewexpanded_setting_sortrescaninterval>
+  <bloat_crewexpanded_setting_sortrescaninterval_tooltip>How often a bot whose storage is sorted looks again for new purchases and other orders' work.</bloat_crewexpanded_setting_sortrescaninterval_tooltip>
+  <bloat_crewexpanded_setting_sortretrydelay>Retry delay</bloat_crewexpanded_setting_sortretrydelay>
+  <bloat_crewexpanded_setting_sortretrydelay_tooltip>How long an item the bot gave up on is left alone before it tries again.</bloat_crewexpanded_setting_sortretrydelay_tooltip>
+  <bloat_crewexpanded_setting_sortspeechinterval>Status line interval</bloat_crewexpanded_setting_sortspeechinterval>
+  <bloat_crewexpanded_setting_sortspeechinterval_tooltip>Shortest time before a bot repeats the same status line, e.g. that there is nothing to do.</bloat_crewexpanded_setting_sortspeechinterval_tooltip>
+
+  <!-- What bots say about the settings -->
+  <bloat_crewexpanded_order_switchedoff>That order is switched off in the mod settings.</bloat_crewexpanded_order_switchedoff>
+  <bloat_crewexpanded_recycle_keeplast>That's the last [item] aboard, I'm keeping it.</bloat_crewexpanded_recycle_keeplast>
 </infotexts>

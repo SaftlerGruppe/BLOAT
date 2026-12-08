@@ -1,15 +1,16 @@
 {
   "name": "CrewExpanded: Load Items gives a stored diving suit a fuller tank",
-  "description": "Plan M2 (G1). A diving suit with a 10 % tank lies in a cabinet. The bot is ordered to load oxygen tanks. The stored suit must get a tank of at least 62.5 % (halfway between the 25 % threshold and full), and the old tank must end up in a container, never in the bot's hands or on the floor. Carried gear is checked in restock_gear_device_threshold.json: a suit spawned into a bot goes into its outer-clothes slot and is worn, and vanilla's AI then takes it off, which this scenario can't tell apart from our code. Vanilla Load Items never touches tanks inside suits.",
+  "description": "Plan M2 (G1). A diving suit with a 10 % tank is stored on a crate shelf (cabinets don't take diving suits). The bot is ordered to load oxygen tanks. The stored suit must get a tank of at least 62.5 % (halfway between the 25 % threshold and full), and the old tank must end up in a container, never in the bot's hands or on the floor. Carried gear is checked in restock_gear_device_threshold.json: a suit spawned into a bot goes into its outer-clothes slot and is worn, and vanilla's AI then takes it off, which this scenario can't tell apart from our code. Vanilla Load Items never touches tanks inside suits.",
   "setup": {
     "mods": ["CrewExpanded"],
     "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 1, "difficulty": 0 },
     "refs": {
-      "cabinet": { "kind": "item", "prefab": "mediumsteelcabinet" }
+      "rack": { "kind": "item", "prefab": "crateshelf" }
     }
   },
   "steps": [
-    { "call": "world_spawn", "args": { "kind": "item", "prefab": "divingsuit", "inventory": "$cabinet" }, "ref": "suit" },
+    { "comment": "Cabinets don't take diving suits: the suit goes onto an emptied crate shelf, plain storage that doesn't refill tanks.", "call": "world_remove", "args": { "filter": { "kind": "item", "container": "$rack" }, "match": "all", "max": 60 } },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "divingsuit", "inventory": "$rack" }, "ref": "suit" },
     { "call": "world_spawn", "args": { "kind": "item", "prefab": "oxygentank", "inventory": "$suit", "condition": 10 }, "ref": "low" },
     { "wait_until": { "property": "Container", "of": { "id": "$low" }, "value": "$suit" }, "timeout": 2 },
     { "call": "character_order", "args": { "character": "$crew1", "action": "order", "order": "loaditems", "option": "oxygentanks" } },

@@ -14,6 +14,7 @@
     { "call": "console_exec", "args": { "command": "enablecheats" } },
     { "call": "console_exec", "args": { "command": "bloat_crewexpanded_cleantrace on" } },
     { "call": "world_spawn", "args": { "kind": "item", "prefab": "sprayer", "inventory": "$cabinet" }, "ref": "sprayer" },
+    { "comment": "Round-start loot is random and can fill the 6-slot supply cabinet: empty it so the spawned items fit.", "call": "world_remove", "args": { "filter": { "kind": "item", "container": "$supplies" }, "match": "all", "max": 60 } },
     { "call": "world_spawn", "args": { "kind": "item", "prefab": "ethanol", "inventory": "$supplies" } },
     { "call": "world_spawn", "args": { "kind": "item", "prefab": "steel", "hull": "$room" } },
     { "tick": 1 },

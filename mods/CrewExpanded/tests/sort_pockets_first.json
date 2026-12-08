@@ -149,7 +149,7 @@
     },
     {
       "wait_until": {
-        "log": "Kept: assaultrifle (${rifle}) (weapon in hand)",
+        "log": "Kept: assaultrifle (${rifle}) (weapon carried)",
         "min": 1
       },
       "timeout": 5

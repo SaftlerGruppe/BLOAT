@@ -2,6 +2,7 @@
 using Barotrauma.Plugins;
 using CrewExpanded.Core;
 using CrewExpanded.Core.Fabrication;
+using CrewExpanded.Core.Settings;
 using CrewExpanded.Orders.Clean;
 using CrewExpanded.Orders.Deconstruct;
 using CrewExpanded.Orders.Loot;
@@ -26,8 +27,6 @@ public partial class Plugin : IBarotraumaPlugin
     public void Init()
     {
         ModSettings.Register();
-        CleanSettings.Register();
-        LootSettings.Register();
 
         // Takes over vanilla's Load Items order: the game asks plugin factories before its own switch.
         var factory = new OrderObjectiveFactory();
@@ -37,7 +36,7 @@ public partial class Plugin : IBarotraumaPlugin
         factory.Register(DeconstructOrder.Identifier, CreateDeconstructObjective);
         factory.Register(RecycleOrder.Identifier, CreateRecycleObjective);
         // Loot Bodies extends vanilla's Cleanup Items with a subclass (docs/LOOT_BODIES.md L1) and adds a hidden idle order.
-        factory.Register(LootOrder.CleanupIdentifier, AIObjectiveCleanupAndLoot.Create);
+        factory.Register(LootOrder.CleanupIdentifier, CreateCleanupObjective);
         factory.Register(LootOrder.IdleIdentifier, CreateLootObjective);
         factory.Register(SortOrder.Identifier, CreateSortObjective);
         Services.AIObjectiveRegistrar.RegisterObjectiveFactory(factory);
@@ -69,6 +68,9 @@ public partial class Plugin : IBarotraumaPlugin
 
     public partial void InitProjectSpecific();
 
+    /// <summary>Client or server cleanup, before the settings give the game its delegates back.</summary>
+    public partial void DisposeProjectSpecific();
+
     public void OnContentLoaded()
     {
         // Jobs are loaded now. Plugin settings are not (they load right after this), which is fine: whether a bot
@@ -78,8 +80,15 @@ public partial class Plugin : IBarotraumaPlugin
         AutonomousLooting.AddToJobs();
     }
 
-    private static AIObjective CreateRestockObjective(AIObjectiveManager objectiveManager, Order order, Character character, float priorityModifier)
+    private static AIObjective? CreateRestockObjective(AIObjectiveManager objectiveManager, Order order, Character character, float priorityModifier)
     {
+        // Switched off: vanilla's Load Items, as if the mod weren't there. Only the idle entry the mod added to every job
+        // stays ours, or vanilla would build its own idle loading for every job; idle restocking checks the switch itself.
+        if (!ModSettings.Restock.Enabled.Value
+            && !(order.OrderGiver == character && AutonomousObjectives.IsAdded(character, RestockOrder.Identifier)))
+        {
+            return null;
+        }
         // Autonomous entry (the bot gave itself the order) on a bot that may never restock, e.g. an outpost NPC or a
         // pirate: abandoned right away, so vanilla doesn't add it at all. Never null, or vanilla would build its own.
         // Only when the team is already known: vanilla's spawn command (and BaroRemote's world_spawn) set it after
@@ -94,11 +103,17 @@ public partial class Plugin : IBarotraumaPlugin
 
     private static AIObjective CreateMineObjective(AIObjectiveManager objectiveManager, Order order, Character character, float priorityModifier)
     {
+        if (!ModSettings.Mine.Enabled.Value) { return SwitchedOff(objectiveManager, character, priorityModifier, MineOrder.ObjectiveIdentifier); }
         return new AIObjectiveMineNearby(character, objectiveManager, order.Option, priorityModifier);
     }
 
     private static AIObjective CreateCleanObjective(AIObjectiveManager objectiveManager, Order order, Character character, float priorityModifier)
     {
+        // An order a player gave; the idle entry stays the real objective and checks the switch whenever it looks for work.
+        if (!ModSettings.Clean.Enabled.Value && order.OrderGiver != character)
+        {
+            return SwitchedOff(objectiveManager, character, priorityModifier, CleanOrder.ObjectiveIdentifier);
+        }
         // As for restocking: an autonomous entry on a bot that may never clean is abandoned right away. A bot spawned
         // without a team in its CharacterInfo (console or tool spawns) still has team None here and gets its team
         // only after this runs, so None is kept: AutonomousCleaning.MayClean checks the team again on every run.
@@ -115,19 +130,36 @@ public partial class Plugin : IBarotraumaPlugin
         return new AIObjectiveLootBodies(character, objectiveManager, priorityModifier, neverRuns);
     }
 
-    private static AIObjective CreateDeconstructObjective(AIObjectiveManager objectiveManager, Order order, Character character, float priorityModifier)
+    private static AIObjective? CreateDeconstructObjective(AIObjectiveManager objectiveManager, Order order, Character character, float priorityModifier)
     {
+        // Switched off: vanilla's Deconstruct Items, one item at a time.
+        if (!ModSettings.Deconstruct.Enabled.Value) { return null; }
         return new AIObjectiveDeconstruct(character, objectiveManager, priorityModifier);
     }
 
     private static AIObjective CreateRecycleObjective(AIObjectiveManager objectiveManager, Order order, Character character, float priorityModifier)
     {
+        if (!ModSettings.Recycle.Enabled.Value) { return SwitchedOff(objectiveManager, character, priorityModifier, RecycleOrder.Identifier); }
         return new AIObjectiveRecycle(character, objectiveManager, order.Option, priorityModifier);
     }
 
     private static AIObjective CreateSortObjective(AIObjectiveManager objectiveManager, Order order, Character character, float priorityModifier)
     {
+        if (!ModSettings.Sort.Enabled.Value) { return SwitchedOff(objectiveManager, character, priorityModifier, SortOrder.ObjectiveIdentifier); }
         return new AIObjectiveSortStorage(character, objectiveManager, priorityModifier);
+    }
+
+    private static AIObjective? CreateCleanupObjective(AIObjectiveManager objectiveManager, Order order, Character character, float priorityModifier)
+    {
+        // Switched off: vanilla's Cleanup Items, without looting.
+        if (!ModSettings.Loot.Enabled.Value) { return null; }
+        return AIObjectiveCleanupAndLoot.Create(objectiveManager, order, character, priorityModifier);
+    }
+
+    /// <summary>For one of the mod's own orders while the players have switched it off (see <see cref="AIObjectiveSwitchedOff"/>).</summary>
+    private static AIObjective SwitchedOff(AIObjectiveManager objectiveManager, Character character, float priorityModifier, Identifier identifier)
+    {
+        return new AIObjectiveSwitchedOff(character, objectiveManager, priorityModifier, identifier);
     }
 
     private static void OnPostUpdate(float deltaTime)
@@ -192,9 +224,8 @@ public partial class Plugin : IBarotraumaPlugin
         RefillRecipes.ClearCache();
         FabricatorAccess.Clear();
         AutonomousLooting.ClearCache();
-        ModSettings.ReleaseGameReferences();
-        CleanSettings.ReleaseGameReferences();
-        LootSettings.ReleaseGameReferences();
+        DisposeProjectSpecific();
+        SettingsRegistry.ReleaseGameReferences();
         Services.DebugConsole.NewMessage("[CrewExpanded] Plugin unloaded.", Color.Red);
     }
 }

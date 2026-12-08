@@ -50,6 +50,16 @@ public static class AutonomousObjectives
         return any;
     }
 
+    /// <summary>
+    /// Whether the idle entry for <paramref name="orderIdentifier"/> on this character's job is one the mod added (not
+    /// one the job had already, e.g. vanilla's own).
+    /// </summary>
+    public static bool IsAdded(Character character, Identifier orderIdentifier)
+    {
+        return character.Info?.Job?.Prefab is JobPrefab job
+            && added.Any(entry => entry.Job == job && entry.Entry.Identifier == orderIdentifier);
+    }
+
     public static void RemoveAll()
     {
         foreach (var (job, entry) in added)

@@ -296,6 +296,9 @@ public static class Entities
                     case "objectivetypes": value = JoinObjectives(Manager(c)?.Objectives, o => o.GetType().Name); return true;
                     case "delayedobjectives": value = JoinObjectives(Manager(c)?.DelayedObjectives.Keys, o => o.Identifier.Value); return true;
                     case "delayedobjectivetypes": value = JoinObjectives(Manager(c)?.DelayedObjectives.Keys, o => o.GetType().Name); return true;
+                    // The objectives the bot's orders are carried out by: tells which class runs an order even while
+                    // its priority is 0 and something else is the current objective.
+                    case "orderobjectivetypes": value = JoinObjectives(Manager(c)?.CurrentOrders.Select(static o => o.Objective).OfType<AIObjective>(), o => o.GetType().Name); return true;
                     case "selecteditem": value = (int)(c.SelectedItem?.ID ?? 0); return true;
                     case "inventorycount": value = c.Inventory?.AllItems.Count() ?? 0; return true;
                 }

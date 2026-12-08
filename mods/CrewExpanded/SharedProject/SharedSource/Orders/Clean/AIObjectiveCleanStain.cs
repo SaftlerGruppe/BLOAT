@@ -1,4 +1,5 @@
 using Barotrauma;
+using CrewExpanded.Core;
 using Barotrauma.Extensions;
 using Barotrauma.Items.Components;
 using FarseerPhysics.Dynamics;
@@ -42,7 +43,7 @@ public sealed class AIObjectiveCleanStain : AIObjective
     private const float StepSpeed = 1.0f;
 
     /// <summary>Time limits before the stain is given up.</summary>
-    private const float MaxSpraySeconds = 20.0f;
+    private static float MaxSpraySeconds => ModSettings.Clean.MaxSprayTime.Value;
     private const float MaxCleanSeconds = 8.0f;
     private const int MaxWalks = 2;
     private const float AlphaLogInterval = 0.5f;

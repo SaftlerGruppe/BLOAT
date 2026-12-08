@@ -13,6 +13,7 @@
     { "call": "world_spawn", "args": { "kind": "item", "prefab": "flashlight", "inventory": "$cabinet" }, "ref": "low" },
     { "call": "world_spawn", "args": { "kind": "item", "prefab": "flashlight", "inventory": "$cabinet" }, "ref": "ok" },
     { "call": "world_spawn", "args": { "kind": "item", "prefab": "flashlight", "inventory": "$crew1" }, "ref": "carried" },
+    { "comment": "Round-start loot is random and can fill the 6-slot supply cabinet: empty it so the spawned items fit.", "call": "world_remove", "args": { "filter": { "kind": "item", "container": "$supplies" }, "match": "all", "max": 60 } },
     { "call": "world_spawn", "args": { "kind": "item", "prefab": "batterycell", "inventory": "$supplies" }, "ref": "spare1" },
     { "call": "world_spawn", "args": { "kind": "item", "prefab": "batterycell", "inventory": "$supplies" }, "ref": "spare2" },
     { "call": "world_spawn", "args": { "kind": "item", "prefab": "batterycell", "inventory": "$low", "condition": 20 }, "ref": "lowcell" },

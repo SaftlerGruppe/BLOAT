@@ -171,6 +171,7 @@ computed ones: for characters `Vitality`, `HealthPercentage`, `IsDead`, `IsUncon
 | `ActiveObjective`, `ActiveObjectiveType` | The deepest sub-objective: what the bot does this moment (often `AIObjectiveGoTo`). |
 | `Objectives`, `ObjectiveTypes` | All autonomous objectives the bot has, comma-separated identifiers or classes. Use `contains`. |
 | `DelayedObjectives`, `DelayedObjectiveTypes` | Objectives the game will add after a delay. |
+| `OrderObjectiveTypes` | The classes of the objectives the bot's orders are carried out by, comma-separated. Shows which class runs an order even while its priority is 0 and another objective is current. Use `contains`, or `not` around it. |
 
 `Objective` alone does not tell an order from the bot's own idea. The game names an objective
 made from an order after the order, so a bot ordered to *Load Items* and a bot that restocks on

@@ -50,6 +50,7 @@
       },
       "timeout": 1
     },
+    { "comment": "Round-start loot is random and can fill the 6-slot supply cabinet: empty it so the spawned items fit.", "call": "world_remove", "args": { "filter": { "kind": "item", "container": "$supplies" }, "match": "all", "max": 60 } },
     { "call": "world_spawn", "args": { "kind": "item", "prefab": "ironore", "inventory": "$supplies" } },
     { "call": "world_spawn", "args": { "kind": "item", "prefab": "ironore", "inventory": "$supplies" } },
     { "call": "world_spawn", "args": { "kind": "item", "prefab": "ironore", "inventory": "$supplies" } },
@@ -57,11 +58,11 @@
     { "call": "world_spawn", "args": { "kind": "item", "prefab": "galena", "inventory": "$supplies" } },
     { "call": "world_spawn", "args": { "kind": "item", "prefab": "cassiterite", "inventory": "$supplies" } },
     { "call": "world_spawn", "args": { "kind": "item", "prefab": "sphalerite", "inventory": "$supplies" } },
-    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_markdeconstruct ironore 3" } },
-    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_markdeconstruct chalcopyrite 1" } },
-    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_markdeconstruct galena 1" } },
-    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_markdeconstruct cassiterite 1" } },
-    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_markdeconstruct sphalerite 1" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_markdeconstruct ironore 3 ${supplies}" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_markdeconstruct chalcopyrite 1 ${supplies}" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_markdeconstruct galena 1 ${supplies}" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_markdeconstruct cassiterite 1 ${supplies}" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_markdeconstruct sphalerite 1 ${supplies}" } },
     { "call": "character_order", "args": { "character": "$crew1", "action": "order", "order": "deconstructitems" } },
     {
       "comment": "Five kinds fill the five output slots exactly; the bot keeps them there for the fabricator.",
@@ -94,7 +95,7 @@
       "call": "world_spawn",
       "args": { "kind": "item", "prefab": "quartz", "inventory": "$supplies" }
     },
-    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_markdeconstruct quartz 1" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_markdeconstruct quartz 1 ${supplies}" } },
     {
       "wait_until": {
         "all": [

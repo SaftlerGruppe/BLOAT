@@ -1,0 +1,34 @@
+{
+  "name": "CrewExpanded settings: every setting is registered under its order's heading, and every label, tooltip and heading has its text",
+  "description": "docs/SETTINGS.md. The bloat_crewexpanded_settings cheat lists the settings by heading and every text key a setting or heading uses that no loaded text file defines. All eight headings must be there with their settings, advanced ones marked, each order's heading must be the order's name as the order menu shows it, and no text may be missing. Fails without the settings registry (no command), and whenever a setting is added without its English label or tooltip.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": { "mode": "sandbox", "submarine": "Humpback", "level_seed": "baroremote", "bots": 0, "difficulty": 0 }
+  },
+  "steps": [
+    { "call": "console_exec", "args": { "command": "enablecheats" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_settings" } },
+    { "wait_until": { "log": "Setting texts:", "min": 1 }, "timeout": 5 }
+  ],
+  "assert": [
+    { "log": "Setting texts: all present", "min": 1, "max": 1 },
+    { "log": "Setting texts missing", "max": 0 },
+    { "log": "[general] storagenocrewcabinets", "min": 1 },
+    { "log": "[restock] restockenabled, autonomousenabled, autonomousjobs, autonomousfallback, restockthreshold", "min": 1 },
+    { "log": "restocksearchinterval (advanced)", "min": 1 },
+    { "log": "[mine] mineenabled, miningrange", "min": 1 },
+    { "log": "[clean] cleanenabled, cleanautonomousenabled", "min": 1 },
+    { "log": "[deconstruct] deconstructenabled, deconstructmaxload", "min": 1 },
+    { "log": "[recycle] recycleenabled, recyclelastingredient", "min": 1 },
+    { "log": "[loot] lootenabled, lootautonomousenabled", "min": 1 },
+    { "log": "[sort] sortenabled, sortpockets, sortrackedcrates, sortkeepheldweapon", "min": 1 },
+    { "log": "Heading [general]: All orders", "min": 1 },
+    { "log": "Heading [restock]: Load Items", "min": 1 },
+    { "log": "Heading [mine]: Mine Nearby", "min": 1 },
+    { "log": "Heading [clean]: Clean Stains", "min": 1 },
+    { "log": "Heading [deconstruct]: Deconstruct items", "min": 1 },
+    { "log": "Heading [recycle]: Recycle", "min": 1 },
+    { "log": "Heading [loot]: Cleanup Items", "min": 1 },
+    { "log": "Heading [sort]: Sort Storage", "min": 1 }
+  ]
+}

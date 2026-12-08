@@ -8,9 +8,10 @@ changed, built, started and tested without a human clicking through menus.
 > Built exclusively with Barotrauma's official C# Plugin API (`IBarotraumaPlugin`). **No LuaCs
 > required.** Nothing but the mod is installed: the plugin itself is the server.
 
-**Status:** version 0.4.0. Tested on a Linux dedicated server (game 1.15.34.1); 0.4.0 was also run
+**Status:** version 0.5.0. Tested on a Linux dedicated server (game 1.15.34.1); 0.4.0 was also run
 on a Windows dedicated server, started by hand (`tools/barotest.sh` is Linux only). The client build
-compiles but has not been run. Not on the Steam Workshop. Version 0.4.0 adds `events_list`, a look
+compiles but has not been run. Not on the Steam Workshop. Version 0.5.0 adds the `OrderObjectiveTypes`
+property; see [What changed in 0.5.0](#what-changed-in-050). Version 0.4.0 added `events_list`, a look
 at the round's random events and their monsters; see [What changed in 0.4.0](#what-changed-in-040).
 Version 0.3.0 added a time scale, so scenarios run faster than real time; see
 [What changed in 0.3.0](#what-changed-in-030).
@@ -266,6 +267,20 @@ server it has no effect, because the server never asks.
 - Mod changes made through the tools last until the game exits. They are not written to the
   game's config.
 - There is no screenshot tool.
+
+## What changed in 0.5.0
+
+- New computed character property `OrderObjectiveTypes`: the classes of the objectives the bot's
+  orders are carried out by. It tells which class runs an order (a mod's or vanilla's) even while
+  the order's priority is 0 and another objective is the current one, which `ObjectiveType` can't.
+  CrewExpanded's settings scenarios use it.
+- `world_spawn` with `inventory` now fails when the item doesn't fit. The game leaves such an item
+  on the floor without an error, and round-start loot is random, so a small container can be full
+  in one round and not the next: a scenario failed later and only sometimes. Make room first, e.g.
+  `world_remove` with a `container` filter.
+- `world_set` and `world_remove` with `"match": "all"` accept a filter that matches nothing: they
+  change nothing and return `"matched": 0`. Emptying a container that may already be empty no
+  longer needs a placeholder item. `"match": "first"` still fails on no match.
 
 ## What changed in 0.4.0
 

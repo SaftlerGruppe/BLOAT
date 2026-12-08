@@ -22,7 +22,7 @@ namespace CrewExpanded.Orders.Loot;
 public sealed class LootWork
 {
     /// <summary>How long an item with no storage, or one the bot gave up on, is left on the body before trying again.</summary>
-    public const double RetrySeconds = 60.0;
+    public static double RetrySeconds => ModSettings.Loot.RetryDelay.Value;
 
     private readonly Character character;
     private readonly AIObjectiveManager objectiveManager;

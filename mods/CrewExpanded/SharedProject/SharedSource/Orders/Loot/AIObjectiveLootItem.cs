@@ -109,7 +109,7 @@ public sealed class AIObjectiveLootItem : AIObjective
             constructor: () => new AIObjectiveDeliver(character, objectiveManager, PriorityModifier, Item, destination)
             {
                 MayTakeFromBody = item => LootTargets.IsLootableItem(item, character),
-                MayWearToCarry = true,
+                MayWearToCarry = ModSettings.Loot.WearToCarry.Value,
                 FindNewDestination = (carried, failed) => LootTargets.FindDestination(carried, character, exclude: failed),
             },
             onCompleted: () =>

@@ -40,7 +40,7 @@ public sealed class AIObjectiveRestock : AIObjectiveLoop<Item>
     /// supplies are only ever in the sub (<see cref="ItemQueries.IsInUsableSub"/>).
     /// </summary>
     protected override bool AllowInFriendlySubs => true;
-    private const float CandidateSearchInterval = 10.0f;
+    private static float CandidateSearchInterval => ModSettings.Restock.SearchInterval.Value;
 
     private readonly IReadOnlyList<RestockKind> kinds;
     /// <summary>Items that may become targets, found every few seconds; <see cref="IsValidTarget"/> decides.</summary>

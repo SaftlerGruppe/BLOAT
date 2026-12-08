@@ -1,0 +1,129 @@
+{
+  "name": "CrewExpanded settings: with minimum health 50 %, a bot at about 70 % health goes mining",
+  "description": "docs/SETTINGS.md, mineminhealth 0.5. Same setup as mine_turnback_health: the bot has 30 internal damage (below the default 75 %, above 50 %). It must go out (leave every hull) within 180 s. Fails without the setting: mine_turnback_health shows the bot stays in at that health.",
+  "setup": {
+    "mods": [
+      "CrewExpanded"
+    ],
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Dugong",
+      "level_seed": "baroremote",
+      "bots": 0,
+      "difficulty": 0,
+      "lock_sub": true
+    },
+    "spawns": [
+      {
+        "ref": "bot",
+        "kind": "character",
+        "prefab": "human",
+        "job": "assistant",
+        "name": "Kuracisto"
+      }
+    ],
+    "settings": [
+      {
+        "package": "CrewExpanded",
+        "setting": "mineminhealth",
+        "value": 0.5
+      }
+    ]
+  },
+  "steps": [
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "enablecheats"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_crewexpanded_minetrace on"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_crewexpanded_spawnresources plants 3"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "giveaffliction internaldamage 30 Kuracisto"
+      }
+    },
+    {
+      "wait_until": {
+        "property": "HealthPercentage",
+        "of": {
+          "id": "$bot"
+        },
+        "op": "lt",
+        "value": 75
+      },
+      "timeout": 5
+    },
+    {
+      "comment": "Inside first: a character spawned this tick has no hull yet, which would look like 'outside'.",
+      "wait_until": {
+        "property": "Hull",
+        "of": {
+          "id": "$bot"
+        },
+        "op": "ne",
+        "value": 0
+      },
+      "timeout": 10
+    },
+    {
+      "call": "character_order",
+      "args": {
+        "character": "$bot",
+        "action": "order",
+        "order": "bloat_crewexpanded_minenearby",
+        "option": "plants"
+      }
+    },
+    {
+      "wait_until": {
+        "log": "-> Trip",
+        "min": 1
+      },
+      "timeout": 180
+    },
+    {
+      "wait_until": {
+        "property": "Hull",
+        "of": {
+          "id": "$bot"
+        },
+        "value": 0
+      },
+      "timeout": 180
+    }
+  ],
+  "assert": [
+    {
+      "property": "IsDead",
+      "of": {
+        "id": "$bot"
+      },
+      "value": false
+    },
+    {
+      "property": "HealthPercentage",
+      "of": {
+        "id": "$bot"
+      },
+      "op": "lt",
+      "value": 75
+    },
+    {
+      "log": "-> Trip",
+      "min": 1
+    }
+  ]
+}

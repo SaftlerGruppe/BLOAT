@@ -19,8 +19,9 @@
       "args": { "kind": "character", "prefab": "human", "job": "assistant", "name": "Ada" },
       "ref": "ada"
     },
+    { "comment": "Round-start loot is random and can fill the 6-slot supply cabinet: empty it so the spawned items fit.", "call": "world_remove", "args": { "filter": { "kind": "item", "container": "$supplies" }, "match": "all", "max": 60 } },
     { "call": "world_spawn", "args": { "kind": "item", "prefab": "ironore", "inventory": "$supplies" } },
-    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_markdeconstruct ironore 1" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_markdeconstruct ironore 1 ${supplies}" } },
     { "call": "character_order", "args": { "character": "$ada", "action": "order", "order": "deconstructitems" } },
     {
       "comment": "Ada took the output and is on her way to storage.",
@@ -72,8 +73,9 @@
       "args": { "kind": "character", "prefab": "human", "job": "assistant", "name": "Eve" },
       "ref": "eve"
     },
+    { "comment": "Round-start loot is random and can fill the 6-slot supply cabinet: empty it so the spawned items fit.", "call": "world_remove", "args": { "filter": { "kind": "item", "container": "$supplies2" }, "match": "all", "max": 60 } },
     { "call": "world_spawn", "args": { "kind": "item", "prefab": "ironore", "inventory": "$supplies2" } },
-    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_markdeconstruct ironore 1" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_markdeconstruct ironore 1 ${supplies2}" } },
     { "call": "character_order", "args": { "character": "$eve", "action": "order", "order": "deconstructitems" } },
     {
       "wait_until": {

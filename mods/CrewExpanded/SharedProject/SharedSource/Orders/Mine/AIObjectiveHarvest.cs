@@ -111,7 +111,7 @@ public sealed class AIObjectiveHarvest : AIObjective
     private const float MaxCloseInSeconds = 10.0f;
     private const float MaxPickSeconds = 12.0f;
     /// <summary>Generous: a low-skill bot misses many shots (RepairTool.Use fails on a skill roll).</summary>
-    private const float MaxCutSeconds = 45.0f;
+    private static float MaxCutSeconds => ModSettings.Mine.MaxCutTime.Value;
     private const float MaxTakeSeconds = 10.0f;
     private const float TankLogInterval = 2.0f;
     /// <summary>How often the swim may be restarted before the resource is given up.</summary>

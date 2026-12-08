@@ -1,0 +1,182 @@
+{
+  "name": "CrewExpanded settings: with at most one item per trip, Deconstruct items feeds the deconstructor one ore at a time",
+  "description": "docs/SETTINGS.md, deconstructmaxload 1. Same setup as deconstruct_load_one_trip: three marked iron ores. The bot must feed them one per trip, never two or three at once. Fails without the setting: the mod carries all three in one trip.",
+  "setup": {
+    "mods": [
+      "CrewExpanded"
+    ],
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Humpback",
+      "level_seed": "baroremote",
+      "bots": 1,
+      "difficulty": 0
+    },
+    "refs": {
+      "decon": {
+        "kind": "item",
+        "prefab": "deconstructor"
+      },
+      "fabricator": {
+        "kind": "item",
+        "prefab": "fabricator"
+      },
+      "supplies": {
+        "kind": "item",
+        "prefab": "suppliescabinet"
+      }
+    },
+    "set": [
+      {
+        "id": "$decon",
+        "component": "Deconstructor",
+        "property": "PowerConsumption",
+        "value": 0
+      }
+    ],
+    "settings": [
+      {
+        "package": "CrewExpanded",
+        "setting": "deconstructmaxload",
+        "value": 1
+      }
+    ]
+  },
+  "steps": [
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "enablecheats"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_crewexpanded_deconstructtrace on"
+      }
+    },
+    {
+      "call": "world_list",
+      "args": {
+        "kind": "item",
+        "prefab": "steelcabinet",
+        "near": "$fabricator",
+        "radius": 300
+      },
+      "ref": "cabinet"
+    },
+    {
+      "call": "world_list",
+      "args": {
+        "kind": "item",
+        "prefab": "mediumsteelcabinet",
+        "near": "$decon",
+        "radius": 650
+      },
+      "ref": "upstairs"
+    },
+    {
+      "comment": "None of the outputs is in the candidate cabinets or the deconstructor yet, so every one counted later came from the deconstructor.",
+      "wait_until": {
+        "all": [
+          {
+            "exists": {
+              "kind": "item",
+              "prefab": "iron",
+              "container": "$cabinet"
+            },
+            "max": 0
+          },
+          {
+            "exists": {
+              "kind": "item",
+              "prefab": "iron",
+              "container": "$upstairs"
+            },
+            "max": 0
+          },
+          {
+            "exists": {
+              "kind": "item",
+              "prefab": "iron",
+              "container": "$decon"
+            },
+            "max": 0
+          }
+        ]
+      },
+      "timeout": 1
+    },
+    {
+      "comment": "Round-start loot is random and can fill the 6-slot supply cabinet: empty it so the spawned items fit.",
+      "call": "world_remove",
+      "args": {
+        "filter": {
+          "kind": "item",
+          "container": "$supplies"
+        },
+        "match": "all",
+        "max": 60
+      }
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "ironore",
+        "inventory": "$supplies"
+      }
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "ironore",
+        "inventory": "$supplies"
+      }
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "ironore",
+        "inventory": "$supplies"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_crewexpanded_markdeconstruct ironore 3 ${supplies}"
+      }
+    },
+    {
+      "call": "character_order",
+      "args": {
+        "character": "$crew1",
+        "action": "order",
+        "order": "deconstructitems"
+      }
+    },
+    {
+      "wait_until": {
+        "log": "fed 1 item(s)",
+        "min": 3
+      },
+      "timeout": 400
+    }
+  ],
+  "assert": [
+    {
+      "log": "fed 1 item(s)",
+      "min": 3
+    },
+    {
+      "log": "fed 2 item(s)",
+      "max": 0
+    },
+    {
+      "log": "fed 3 item(s)",
+      "max": 0
+    }
+  ]
+}

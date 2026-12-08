@@ -13,7 +13,8 @@ namespace CrewExpanded.Core;
 /// </remarks>
 public sealed class OrderObjectiveFactory : IOrderObjectiveFactory
 {
-    public delegate AIObjective ObjectiveConstructor(AIObjectiveManager objectiveManager, Order order, Character character, float priorityModifier);
+    /// <summary>Builds the objective, or returns <c>null</c> to leave the order to vanilla.</summary>
+    public delegate AIObjective? ObjectiveConstructor(AIObjectiveManager objectiveManager, Order order, Character character, float priorityModifier);
 
     private readonly Dictionary<Identifier, ObjectiveConstructor> constructors = new();
 

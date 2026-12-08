@@ -1,6 +1,6 @@
 {
   "name": "CrewExpanded Sort Storage: with the primary container full, an item moves to a secondary one or stays",
-  "description": "docs/SORT_STORAGE.md T1 (primary full) and T8 (no room: stays in the pocket). On the Humpback the engineering cabinet is emptied and filled with 20 electrician's goggles (its 20 slots: goggles belong there and don't stack). A welding fuel tank in a supply cabinet is in its secondary container (rank 2); its primary one is full, so it has nowhere strictly better to go and stays. A screwdriver in a supply cabinet prefers engineering cabinets (primary) and reactor cabinets (secondary) but not supply cabinets (rank 0): it goes to the reactor cabinet (rank 2). A bike horn in the bot's pocket prefers only personal lockers, which bots never use: no container suits it, so it stays in the pocket instead of going into a crate or onto the floor. Fails without the mod (no order, the screwdriver stays).",
+  "description": "docs/SORT_STORAGE.md T1 (primary full) and T8 (no room: stays in the pocket). On the Humpback the engineering cabinet is emptied and filled with 20 electrician's goggles (its 20 slots: goggles belong there and don't stack). A supply cabinet is emptied (round-start loot is random). A welding fuel tank in it is in its secondary container (rank 2); its primary one is full, so it has nowhere strictly better to go and stays. A screwdriver in a supply cabinet prefers engineering cabinets (primary) and reactor cabinets (secondary) but not supply cabinets (rank 0): it goes to the reactor cabinet (rank 2). A bike horn in the bot's pocket prefers only personal lockers, which bots never use: no container suits it, so it stays in the pocket instead of going into a crate or onto the floor. Fails without the mod (no order, the screwdriver stays).",
   "setup": {
     "mods": [
       "CrewExpanded"
@@ -237,6 +237,18 @@
         "kind": "item",
         "prefab": "electriciansgoggles",
         "inventory": "$engcab"
+      }
+    },
+    {
+      "comment": "Round-start loot is random and can fill the 6-slot supply cabinet: empty it so the spawned items fit.",
+      "call": "world_remove",
+      "args": {
+        "filter": {
+          "kind": "item",
+          "container": "$supplies"
+        },
+        "match": "all",
+        "max": 60
       }
     },
     {
