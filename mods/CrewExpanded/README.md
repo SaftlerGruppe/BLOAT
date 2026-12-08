@@ -6,7 +6,7 @@
 
 ## What It Does
 
-> **Status:** version 1.3.2 (Mine Nearby cuts minerals from a stand-off with the muzzle clear of the rock, and recovers from a stuck swim outside). The Load Items takeover and autonomous restocking are tested in singleplayer and on a dedicated server. Mine Nearby is tested in singleplayer and on a dedicated server ([docs/MINE_NEARBY.md](docs/MINE_NEARBY.md)). Clean Stains and Deconstruct are tested on a dedicated server; checks in the real game are still open ([docs/CLEAN_STAINS.md](docs/CLEAN_STAINS.md), [docs/DECONSTRUCT.md](docs/DECONSTRUCT.md)).
+> **Status:** version 1.4.0 (new Recycle order: bots refill empty ammo boxes and fuel tanks at the fabricator and put tanks back into their tools). The Load Items takeover and autonomous restocking are tested in singleplayer and on a dedicated server. Mine Nearby is tested in singleplayer and on a dedicated server ([docs/MINE_NEARBY.md](docs/MINE_NEARBY.md)). Clean Stains, Deconstruct and Recycle are tested on a dedicated server; checks in the real game are still open ([docs/CLEAN_STAINS.md](docs/CLEAN_STAINS.md), [docs/DECONSTRUCT.md](docs/DECONSTRUCT.md), [docs/RECYCLE.md](docs/RECYCLE.md)).
 
 ### Load Items, rewritten
 
@@ -57,6 +57,21 @@ Vanilla's **Deconstruct** order (the same button), taken over like Load Items. O
 - **Dismissed:** what the bot carries goes into storage, marked items too (they stay marked).
 - Only on order: idle bots don't deconstruct. Without a deconstructor, the bot says so as in vanilla; when the work is done, it says so once.
 
+### Recycle
+
+A new **Recycle** order (Maintenance): bots refill empty ammo boxes, fuel tanks and the like at the fabricator with its recycle recipes, as a player would, and put the results into storage, where Load Items finds them.
+
+- **Options:** *Ammo* (turret ammo boxes, railgun shells, defense bot ammo and handheld magazines), *Tool fuel* (welding and incendium fuel tanks), *All* (also oxygenite tanks and fuel rods, which use valuable ingredients).
+- **Same kind back:** an empty coilgun box becomes a coilgun box again; ammo box recipes would take any empty box.
+- **Where empties come from:** storage, the floor, and tools lying in storage (a welding tool's empty fuel tank). Never someone's hands or a turret's loader (that's Load Items' job). A tank taken out of a tool goes back into that tool once refilled.
+- **The fabricator is vanilla's:** the bot puts the empty item and the ingredients into the input and starts it with the same game call as the player's button, so time, skill, quality, skill gain, power and multiplayer sync are vanilla's. A low-skill bot is slower, as a player would be. The fabricator needs power.
+- **Ingredients** come from storage and the floor; when the bot uses the last of something aboard (e.g. the last ethanol), it says so. It never takes anything from someone's hands.
+- **Never in the way:** a fabricator someone has open is skipped; a bot that finds someone at the screen mid-job waits for them before it loads or starts anything. No two bots use the same item or fabricator.
+- **Nothing to do:** the bot says why (nothing to refill, what's missing, no fabricator, no power), at most every half minute, and waits.
+- **Dismissed:** what the bot carries goes into storage; what's already in the fabricator's input stays there.
+- **Interrupted** (a fire, a leak, another order): the bot puts away what it held and starts over later; a refilled item left in a fabricator meanwhile is collected and stored.
+- Only on order: it uses up materials, so idle bots never recycle.
+
 ### Idle bots restock on their own
 
 Bots with nothing better to do restock everything by themselves, at a low priority: below orders, emergencies and repairs, above idling. By default only assistants do this; any other idle bot steps in while no assistant is available. Not at outposts: there only ordered bots restock.
@@ -88,8 +103,9 @@ Under the game's mod settings (in multiplayer the server's values apply; clients
 - Adds an autonomous objective to every job, including jobs from other mods.
 - Patches two game methods with Harmony, through the game's official plugin service: `AIObjectiveFindSafety.GetPriority`, so bots on a Mine Nearby trip may stay outside, and `Hull.AddDecal` (a postfix that only records each new stain, for Clean Stains). The game removes the patches when the mod unloads.
 - A bot's sprayer cleans nothing in vanilla (only the player's own does), so Clean Stains does the cleaning with the same public game call the sprayer uses (`Hull.CleanSection`); the server syncs the result to clients as usual.
+- *Recycle* starts the fabricator through one private game method, `Fabricator.StartFabricating`, looked up once with Harmony's `AccessTools` (the game has no public way for a bot to start a fabricator). If a game update changes it, the order says it can't work the fabricator and does nothing; the rest of the mod is unaffected.
 - Uses the game's official per-frame plugin hook (no patch) to notice when a Mine Nearby order is dismissed, so the bot puts away what it collected.
-- **To go back to vanilla behaviour, disable or unsubscribe the mod.** Load Items orders are removed from bots when the plugin unloads. A campaign saved with a "Restock everything" order still loads: vanilla then runs it as its own Load Items over all three container types, with no option name shown. Give the order again to pick a vanilla option. Mine Nearby orders are removed too; a bot outside at that moment swims back in by itself and keeps what it collected in its pockets. A campaign saved with a Mine Nearby order loads without the mod, with one error in the console for the order the game doesn't know; the bot simply has no order. The same goes for Clean Stains orders; a bot holding a sprayer keeps it in its pockets. Deconstruct orders are removed from bots as well; give the order again and vanilla's own Deconstruct runs it. A campaign saved with a Deconstruct order loads fine without the mod, since the order is vanilla's.
+- **To go back to vanilla behaviour, disable or unsubscribe the mod.** Load Items orders are removed from bots when the plugin unloads. A campaign saved with a "Restock everything" order still loads: vanilla then runs it as its own Load Items over all three container types, with no option name shown. Give the order again to pick a vanilla option. Mine Nearby orders are removed too; a bot outside at that moment swims back in by itself and keeps what it collected in its pockets. A campaign saved with a Mine Nearby order loads without the mod, with one error in the console for the order the game doesn't know; the bot simply has no order. The same goes for Clean Stains orders; a bot holding a sprayer keeps it in its pockets. Deconstruct orders are removed from bots as well; give the order again and vanilla's own Deconstruct runs it. A campaign saved with a Deconstruct order loads fine without the mod, since the order is vanilla's. Recycle orders are removed like Mine Nearby's; a running fabricator finishes on its own.
 
 ### Test commands
 
@@ -109,14 +125,19 @@ Cheat commands (enable cheats first) for repeatable tests:
 - `bloat_crewexpanded_linkdeconstructor [item id or identifier]`: links that container or fabricator to the nearest deconstructor in the same sub.
 - `bloat_crewexpanded_spawnfixture [item identifier] [marker item]`: spawns an item such as a deconstructor or a cabinet where the marker item is, as part of the marker's submarine (e.g. a docked outpost).
 - `bloat_crewexpanded_deconstructtrace [on|off]`: prints what Deconstruct bots decide (feeding, collecting, storing) to the console.
+- `bloat_crewexpanded_refills [character id]`: lists the refill recipes with the option that covers each, the fabricators a bot may use, and every empty item aboard with what's missing to refill it.
+- `bloat_crewexpanded_recycletrace [on|off]`: prints what Recycle bots decide (jobs, skipped fabricators, what they say) to the console.
+- `bloat_crewexpanded_fabricatoraccess [on|off]`: `off` makes the mod behave as if the game's private fabricator call were missing, for testing that case.
+- `bloat_crewexpanded_fabricate [fabricator id] [item identifier] [character id]`: starts a recipe on a fabricator with what's in its input, the way bots do.
+- `bloat_crewexpanded_puppet [character id] select [item id] | deselect | skill [identifier] [level] | dismiss [order identifier]`: makes a character open or close an item's screen as a player would (its AI is off meanwhile), sets one of its skills, or dismisses one of its orders and keeps the others.
 - `bloat_crewexpanded_storage [item id or identifier] [character id]`: prints where a bot would put an item away, and that container's storage rank.
 
 Automated scenarios for [BaroRemote](../BaroRemote/README.md) are in [tests/](tests/README.md).
 
 ## Source Layout
 
-- **`SharedProject/SharedSource/Core/`**: reusable parts: order takeover (`IOrderObjectiveFactory`), settings, the delivery step machine (`AIObjectiveDeliver`), destination search and storage ranking, reservations, autonomous objectives, the dismissal watcher with its put-away (`OrderWatcher`, `AIObjectivePutAway`) and cleanup on round end and unload.
-- **`SharedProject/SharedSource/Orders/`**: the order modules built on the core: Restock (Load Items), Mine Nearby, Clean Stains and Deconstruct.
+- **`SharedProject/SharedSource/Core/`**: reusable parts: order takeover (`IOrderObjectiveFactory`), settings, the delivery step machine (`AIObjectiveDeliver`), destination search and storage ranking, reservations, autonomous objectives, the dismissal watcher with its put-away (`OrderWatcher`, `AIObjectivePutAway`) and cleanup on round end and unload, and the fabrication core (`Core/Fabrication/`: starting a fabricator, recipes, ingredients, one fabrication job), shared by Recycle and a later Fabricate order.
+- **`SharedProject/SharedSource/Orders/`**: the order modules built on the core: Restock (Load Items), Mine Nearby, Clean Stains, Deconstruct and Recycle.
 
 ## Planned Orders
 
@@ -124,6 +145,7 @@ Automated scenarios for [BaroRemote](../BaroRemote/README.md) are in [tests/](te
 2. **Mine Nearby** *(EVA)*: done, version 1.1.0 ([docs/MINE_NEARBY.md](docs/MINE_NEARBY.md)).
 3. **Clean Stains** *(Maintenance)*: bots clean blood, vomit and other stains off the walls with a sprayer and ethanol, on order and on their own when idle. Done, version 1.2.0 ([docs/CLEAN_STAINS.md](docs/CLEAN_STAINS.md)).
 4. **Deconstruct, overhauled** *(Maintenance)*: vanilla's *Deconstruct* order, taken over; bots also carry the output into storage in the sub, from its own deconstructor and from an outpost's. In progress: the sub's own deconstructors are done and tested on a dedicated server, outposts are still open ([docs/DECONSTRUCT.md](docs/DECONSTRUCT.md)).
+5. **Recycle** *(Maintenance)*: bots refill empty ammo boxes, fuel tanks and the like with the fabricator's recycle recipes and store the results. Tested on a dedicated server; checks in the real game are still open ([docs/RECYCLE.md](docs/RECYCLE.md)).
 
 See [docs/PLAN.md](docs/PLAN.md) for the development plan.
 
