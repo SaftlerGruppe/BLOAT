@@ -55,7 +55,7 @@ Vanilla's **Deconstruct** order (the same button), taken over like Load Items. O
 - **Linked to a cabinet:** vanilla already moves the output there; bots only store what's left over.
 - **Several bots:** no two bots feed the same item or collect the same output.
 - **Dismissed:** what the bot carries goes into storage, marked items too (they stay marked).
-- Only on order: idle bots don't deconstruct. Without a deconstructor, the bot says so as in vanilla; when the work is done, it says so once.
+- On order; idle bots only deconstruct the marked items when its idle mode is switched on (off by default). Without a deconstructor, the bot says so as in vanilla; when the work is done, it says so once.
 
 ### Recycle
 
@@ -70,7 +70,7 @@ A new **Recycle** order (Maintenance): bots refill empty ammo boxes, fuel tanks 
 - **Nothing to do:** the bot says why (nothing to refill, what's missing, no fabricator, no power), at most every half minute, and waits.
 - **Dismissed:** what the bot carries goes into storage; what's already in the fabricator's input stays there.
 - **Interrupted** (a fire, a leak, another order): the bot puts away what it held and starts over later; a refilled item left in a fabricator meanwhile is collected and stored.
-- Only on order: it uses up materials, so idle bots never recycle.
+- On order; it uses up materials, so idle bots only recycle when its idle mode is switched on (off by default), and never use the last of an ingredient.
 
 ### Sort Storage
 
@@ -84,14 +84,16 @@ A new order in the crew order menu, under Maintenance: **Sort Storage**. Ordered
 - When nothing is left to move, the bot says so once and waits, checking again every 30 seconds. **Dismissed:** what it carries goes into storage.
 - Every order of this mod stores things the same way, so Sort Storage never moves what Load Items, Mine Nearby or Deconstruct put away. They never use personal lockers either.
 
-### Idle bots restock on their own
+### Idle bots work on their own
 
-Bots with nothing better to do restock everything by themselves, at a low priority: below orders, emergencies and repairs, above idling. By default only assistants do this; any other idle bot steps in while no assistant is available. Not at outposts: there only ordered bots restock.
+Bots with nothing better to do restock everything by themselves, at a low priority: below orders, emergencies and repairs, above idling. By default only assistants do this; any other idle bot steps in while no assistant is available. Not at outposts: there only ordered bots restock. Idle cleaning and idle looting work the same way.
+
+Every other order has an idle mode too, off by default: idle bots can go mining, deconstruct what the players marked, recycle (never the last of an ingredient) and sort storage on their own. Switch them on and pick the jobs in the mod settings ([docs/SETTINGS.md](docs/SETTINGS.md#idle-modes)).
 
 ### Settings
 
 Under the game's mod settings, grouped by order: each order has the same layout, with its **Enabled** switch first, then
-its idle mode where it has one (on/off, preferred jobs, any bot as fallback), then its own settings. Timing and distance
+its idle mode (on/off, preferred jobs, any bot as fallback), then its own settings. Timing and distance
 tuning is hidden until *Show advanced settings* is ticked. Every setting has a tooltip. In multiplayer the server's
 values apply; clients need the *Manage round* permission to change them.
 
@@ -99,12 +101,12 @@ values apply; clients need the *Manage round* permission to change them.
 | --- | --- |
 | All orders | Keep bots out of crew cabinets |
 | Load Items | Enabled (off: vanilla's Load Items); idle mode; refill threshold; stored diving gear; devices and tools |
-| Mine Nearby | Enabled; search range; turn back at oxygen; longest trip; minimum health; minimum cutter fuel; leave only below sub speed |
+| Mine Nearby | Enabled; idle mode (off by default); search range; turn back at oxygen; longest trip; minimum health; minimum cutter fuel; leave only below sub speed |
 | Clean Stains | Enabled; idle mode; ethanol reserve for idle cleaning; skip rooms flooded above |
-| Deconstruct items | Enabled (off: vanilla's one item at a time); most items per trip |
-| Recycle | Enabled; use the last ingredient aboard |
+| Deconstruct items | Enabled (off: vanilla's one item at a time); idle mode (off by default); most items per trip |
+| Recycle | Enabled; idle mode (off by default); use the last ingredient aboard |
 | Cleanup Items | Enabled (off: vanilla's Cleanup Items); idle mode; loot human enemies; loot monsters; wear suits and bags to carry them |
-| Sort Storage | Enabled; empty own pockets first; unpack crates in racks; keep a carried weapon |
+| Sort Storage | Enabled; idle mode (off by default); empty own pockets first; unpack crates in racks; keep a carried weapon |
 
 Every setting with its default, range and tooltip, and how the switches behave: [docs/SETTINGS.md](docs/SETTINGS.md).
 

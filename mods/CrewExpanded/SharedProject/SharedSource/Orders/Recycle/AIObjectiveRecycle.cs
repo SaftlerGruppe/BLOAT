@@ -20,7 +20,7 @@ namespace CrewExpanded.Orders.Recycle;
 /// <item><b>Nothing to do</b>: say why (no empties, what's missing, no fabricator, no power), at most every half
 /// minute, and wait.</item>
 /// </list>
-/// <para>Only ever an order (R4): it uses up materials, so it never runs idle. Dismissed, what the bot carries goes to
+/// <para>Also every job's idle entry when the idle mode is on (off by default, see <see cref="IsAutonomous"/>). Dismissed, what the bot carries goes to
 /// the shared put-away (<see cref="OrderWatcher"/>); what's in a fabricator's input stays there.</para>
 /// </remarks>
 public sealed class AIObjectiveRecycle : AIObjective, IWatchedOrder
@@ -71,11 +71,19 @@ public sealed class AIObjectiveRecycle : AIObjective, IWatchedOrder
     /// <summary>Why the last plan found nothing to do, for what the bot says.</summary>
     private readonly record struct Idle(string TextTag, string? Missing = null, string? ItemName = null);
 
-    public AIObjectiveRecycle(Character character, AIObjectiveManager objectiveManager, Identifier option, float priorityModifier)
+    /// <param name="neverRuns">An idle entry on a bot that may never recycle, created only to be discarded (see the factory in Plugin).</param>
+    public AIObjectiveRecycle(Character character, AIObjectiveManager objectiveManager, Identifier option, float priorityModifier, bool idle = false, bool neverRuns = false)
         : base(character, objectiveManager, priorityModifier)
     {
         kind = RecycleOrder.KindOf(option);
+        this.idle = idle;
+        // Before any early return: even a discarded order objective may sit in the bot's orders until cleanup.
         ObjectiveTracker.Track(objectiveManager, character);
+        if (neverRuns)
+        {
+            Abandon = true;
+            return;
+        }
         OrderWatcher.Register(character, this);
         AbandonWhenCannotCompleteSubObjectives = false;
     }
@@ -84,15 +92,22 @@ public sealed class AIObjectiveRecycle : AIObjective, IWatchedOrder
 
     protected override float GetPriority()
     {
+        LatchOrder();
         if (!IsAllowed)
         {
             HandleDisallowed();
             return Priority;
         }
-        // Only ever an order (R4).
-        if (!objectiveManager.IsOrder(this))
+        if (IsAutonomous)
         {
-            Priority = 0.0f;
+            // A job under way (and what it made the bot carry) is finished whatever the settings say now. A new one
+            // starts only while the idle mode allows it; idle bots stay silent.
+            if (Timing.TotalTime >= nextWorkCheckTime)
+            {
+                nextWorkCheckTime = Timing.TotalTime + WorkCheckIntervalSeconds;
+                hasWork = IsBusy || (RecycleOrder.Idle.MayWork(character) && HasWork(out _));
+            }
+            Priority = IdleWork.Priority(PriorityModifier, hasWork || IsBusy);
             return Priority;
         }
         if (Timing.TotalTime >= nextWorkCheckTime)
@@ -112,6 +127,31 @@ public sealed class AIObjectiveRecycle : AIObjective, IWatchedOrder
         return Priority;
     }
 
+    /// <summary>
+    /// Running as the job's idle entry (off by default; <see cref="RecycleOrder.Idle"/>, docs/SETTINGS.md), not as an
+    /// order. Before the idle mode existed Recycle was order-only (R4), because it uses up materials: idle bots never use
+    /// the last of an ingredient aboard, whatever the setting for the order says.
+    /// </summary>
+    private bool IsAutonomous => idle;
+    /// <summary>
+    /// Built for the job's idle entry (the bot gave itself the order). Only ever turns into an order, never back: a
+    /// dismissed order is no longer among the bot's orders, but must not start acting as an idle entry. A player who
+    /// orders their own character also gives the order to themselves; that objective becomes an order the first time
+    /// it is among the bot's orders (<see cref="LatchOrder"/>).
+    /// </summary>
+    private bool idle;
+
+    private void LatchOrder()
+    {
+        if (idle && objectiveManager.IsOrder(this)) { idle = false; }
+    }
+
+    /// <summary>The idle entry never takes over a dismissed order's items: the shared put-away stores them.</summary>
+    public bool CanAdopt => !IsAutonomous;
+
+    /// <summary>A job or its storing is under way, or the bot still carries what a job made it take.</summary>
+    private bool IsBusy => fabricate != null || store != null || carried.Any(item => !item.Removed && character.HasItem(item));
+
     protected override void Act(float deltaTime)
     {
         if (character.AIController is not HumanAIController ai) { return; }
@@ -127,6 +167,8 @@ public sealed class AIObjectiveRecycle : AIObjective, IWatchedOrder
         }
         if (Timing.TotalTime < nextPlanTime) { return; }
         nextPlanTime = Timing.TotalTime + PlanIntervalSeconds;
+        // Nothing under way: an idle bot only starts something new while the idle mode allows it.
+        if (IsAutonomous && !RecycleOrder.Idle.MayWork(character)) { return; }
         if (FindOutputToCollect() is Item output)
         {
             CollectOutput(output);
@@ -231,7 +273,7 @@ public sealed class AIObjectiveRecycle : AIObjective, IWatchedOrder
                 return null;
             }
             List<string> lastOnes = LastOnes(recipe, ingredients, candidates);
-            if (lastOnes.Count > 0 && !ModSettings.Recycle.UseLastIngredient.Value)
+            if (lastOnes.Count > 0 && (IsAutonomous || !ModSettings.Recycle.UseLastIngredient.Value))
             {
                 // The players keep the last of an ingredient aboard: this refill waits until there's more.
                 string names = string.Join(", ", lastOnes);
@@ -471,6 +513,8 @@ public sealed class AIObjectiveRecycle : AIObjective, IWatchedOrder
 
     private void Say(Idle what)
     {
+        // Idle bots stay silent.
+        if (IsAutonomous) { return; }
         LocalizedString text = TextManager.Get(what.TextTag);
         if (what.Missing != null) { text = text.Replace("[items]", what.Missing); }
         if (what.ItemName != null) { text = text.Replace("[item]", what.ItemName); }
@@ -505,7 +549,7 @@ public sealed class AIObjectiveRecycle : AIObjective, IWatchedOrder
         carried.Clear();
         if (collecting != null) { TargetReservations.Release(collecting, character); }
         collecting = null;
-        RecycleTrace.Log(character, $"order dismissed: {items.Count} item(s) to put away");
+        RecycleTrace.Log(character, $"{(idle ? "idle entry dropped" : "order dismissed")}: {items.Count} item(s) to put away");
         return items;
     }
 

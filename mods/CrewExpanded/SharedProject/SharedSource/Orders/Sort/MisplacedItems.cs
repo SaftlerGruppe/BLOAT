@@ -37,9 +37,13 @@ public static class MisplacedItems
     /// The next move: something the bot carries but doesn't need first (T8), else the stored item with the biggest
     /// rank gain, nearest first. <c>null</c> when everything is where it belongs.
     /// </summary>
-    public static SortMove? FindNext(Character character, Func<Item, bool> skip)
+    /// <param name="pockets">
+    /// Whether the bot's own pockets count (T8, and the setting). Idle sorting leaves them alone: what an idle bot carries
+    /// may belong to work another objective has only paused.
+    /// </param>
+    public static SortMove? FindNext(Character character, Func<Item, bool> skip, bool pockets = true)
     {
-        if (ModSettings.Sort.Pockets.Value && FindInPockets(character, skip).FirstOrDefault() is SortMove fromPockets) { return fromPockets; }
+        if (pockets && ModSettings.Sort.Pockets.Value && FindInPockets(character, skip).FirstOrDefault() is SortMove fromPockets) { return fromPockets; }
 
         SortMove? best = null;
         float bestDistance = float.MaxValue;

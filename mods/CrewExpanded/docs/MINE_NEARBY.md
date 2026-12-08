@@ -16,7 +16,7 @@ Sources: the game source (`FakeFishGames/Barotrauma`, `master` at d0f6921, match
 
 | # | Decision | Choice |
 |---|---|---|
-| E1 | Who starts it | **Order only** (decided 2026-12-06). Leaving the sub is risky, so the player stays in control. No autonomous mining in this version |
+| E1 | Who starts it | **Order only** (decided 2026-12-06). Leaving the sub is risky, so the player stays in control. No autonomous mining in this version. **Since 1.8.0** an optional idle mode, off by default and without the any-bot fallback (2026-12-08, [SETTINGS.md](SETTINGS.md#idle-modes)) |
 | E2 | What is collected | **Minerals and harvestable plants** (decided 2026-12-06). Plants need no tool, so bots without a plasma cutter can still help |
 | E3 | When bots may go outside | **Only while the sub is stopped** (decided 2026-12-06). Bots are called back as soon as it moves |
 | E4 | Where the haul goes | **Nearest storage with room** (decided 2026-12-06), like Restock's put-away. No marked containers |

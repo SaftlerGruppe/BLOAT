@@ -1,0 +1,33 @@
+{
+  "name": "CrewExpanded idle modes: Sort Storage's idle mode is off by default, sorts silently when switched on, and stops starting moves when switched off",
+  "description": "docs/SETTINGS.md, sortautonomousenabled. On the Humpback a welding fuel tank sits in the medical cabinet (it belongs in the engineering cabinet). With the defaults the idle assistant leaves it there. Switched on, the idle bot carries it over without an order and without saying the storage is sorted. Switched off again, a bandage put into the engineering cabinet stays there. Fails without the change: Sort Storage had no idle entry, so the tank never moves.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": { "mode": "sandbox", "submarine": "Humpback", "level_seed": "baroremote", "bots": 1, "jobs": ["assistant"], "difficulty": 0 },
+    "refs": {
+      "medcab": { "kind": "item", "prefab": "medcabinet" },
+      "engcab": { "kind": "item", "prefab": "mediumsteelcabinet", "tag": "engcab" }
+    }
+  },
+  "steps": [
+    { "call": "console_exec", "args": { "command": "enablecheats" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_sorttrace on" } },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "weldingfueltank", "inventory": "$medcab" }, "ref": "tank" },
+    { "comment": "Off by default: nothing moves.", "tick": 40 },
+    { "wait_until": { "property": "Container", "of": { "id": "$tank" }, "value": "$medcab" }, "timeout": 1 },
+    { "call": "mods_settings_set", "args": { "package": "CrewExpanded", "setting": "sortautonomousenabled", "value": true } },
+    { "wait_until": { "property": "Container", "of": { "id": "$tank" }, "value": "$engcab" }, "timeout": 300 },
+    { "call": "mods_settings_set", "args": { "package": "CrewExpanded", "setting": "sortautonomousenabled", "value": false } },
+    { "tick": 2 },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "antibleeding1", "inventory": "$engcab" }, "ref": "bandage" },
+    { "tick": 40 }
+  ],
+  "assert": [
+    { "property": "Order", "of": { "id": "$crew1" }, "op": "ne", "value": "bloat_crewexpanded_sortstorage" },
+    { "property": "Container", "of": { "id": "$tank" }, "value": "$engcab" },
+    { "property": "Container", "of": { "id": "$bandage" }, "value": "$engcab" },
+    { "log": "moving weldingfueltank (${tank})", "min": 1 },
+    { "log": "moving antibleeding1", "max": 0 },
+    { "log": "storage is sorted", "max": 0 }
+  ]
+}

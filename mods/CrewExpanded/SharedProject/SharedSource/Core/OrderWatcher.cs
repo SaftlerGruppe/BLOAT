@@ -20,6 +20,12 @@ public interface IWatchedOrder
     /// option of it), so this order carries on with it.
     /// </summary>
     void Adopt(IReadOnlyCollection<Item> items);
+
+    /// <summary>
+    /// Whether this objective may take over what a dismissed order left (<see cref="Adopt"/>). The idle entries of the
+    /// orders that gained an idle mode in 1.8.0 never do: every bot carries one, and the shared put-away stores the items.
+    /// </summary>
+    bool CanAdopt => true;
 }
 
 /// <summary>
@@ -154,7 +160,8 @@ public static class OrderWatcher
         return manager.CurrentOrders
             .Select(order => order.Objective)
             .Concat(manager.Objectives)
-            .FirstOrDefault(objective => objective != null && objective.GetType() == orderType && objective != except);
+            .FirstOrDefault(objective => objective != null && objective.GetType() == orderType && objective != except
+                && objective is IWatchedOrder { CanAdopt: true });
     }
 
     /// <summary>Forgets everything; called before the mod's objectives are removed (round end, unload).</summary>

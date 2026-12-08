@@ -19,7 +19,7 @@ Sources: the game source (`FakeFishGames/Barotrauma`, `master` at d0f6921, match
 |---|---|---|
 | T1 | What "belongs" means | **Strict upgrades** (decided 2026-12-07): an item moves only to a container that ranks strictly higher for it (4.2) and has room. Every move improves the ranking, so items never move back and forth and the order always finishes |
 | T2 | Crates | **Included** (decided 2026-12-07): cargo crates are unpacked like any other container. **Only crates in a rack** (2026-12-07): loose crates on the floor are already unpacked by vanilla's *Cleanup Items* (2.2), whose bots don't respect our claims; leaving them to it avoids two bots reaching for the same item and keeps Cleanup Items' role |
-| T3 | Who starts it | **Order only** (decided 2026-12-07). No idle entry |
+| T3 | Who starts it | **Order only** (decided 2026-12-07). No idle entry. **Since 1.8.0** an optional idle mode, off by default, that leaves the bot's pockets alone (2026-12-08, [SETTINGS.md](SETTINGS.md#idle-modes)) |
 | T4 | Personal lockers | **Skipped** (decided 2026-12-07): nothing is taken out of or put into a container tagged `crewcab`. **For every order** (decided 2026-12-08): `Destinations.FindStorage` never picks a `crewcab` container, so no order of the mod fills a personal locker that Sort Storage would then never touch |
 | T5 | Floor items | **Left alone**: that's vanilla's *Cleanup Items* |
 | T6 | Order | A **new order**, `bloat_crewexpanded_sortstorage`, *Sort Storage*, category Maintenance, no options |

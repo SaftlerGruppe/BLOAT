@@ -35,6 +35,16 @@ tools/barotest.sh --mod CrewExpanded ../CrewExpanded/tests/*.json
 | `settings_sort_held_weapon_off.json` | Settings: with "keep a carried weapon" off, the held rifle is put away; the job item still stays |
 | `settings_sort_slung_weapon_off.json` | Settings: with "keep a carried weapon" off, a rifle slung on the back (where vanilla puts a weapon it isn't using) is put away too |
 | `settings_mine_min_health.json` | Settings: with minimum health 50 %, a bot at about 70 % health goes mining |
+| `idle_sort_off_on_off.json` | Idle modes: Sort Storage's idle mode is off by default, sorts silently when on, stops starting moves when off |
+| `idle_deconstruct_off_on.json` | Idle modes: Deconstruct items' idle mode is off by default, deconstructs the marked items when on |
+| `idle_deconstruct_order_off.json` | Idle modes: with Deconstruct items switched off, idle bots don't deconstruct; switched on again they do (the idle entry stays the mod's) |
+| `idle_recycle_keeps_last.json` | Idle modes: Recycle's idle mode is off by default, refills when on, never uses the last ethanol aboard |
+| `idle_mine_off_on.json` | Idle modes: Mine Nearby's idle mode is off by default; when on, the assistant collects plants outside and stores them |
+| `idle_mine_turns_back_when_off.json` | Idle modes: an idle mining trip turns back when the idle mode is switched off, and the haul is stored |
+| `idle_mine_no_fallback.json` | Idle modes: idle mining has no any-bot fallback by default; a mechanic only goes out once the fallback is on |
+| `idle_mine_dismissed_outside_defaults.json` | Idle modes: a Mine Nearby order dismissed mid-trip at the defaults; the rebuilt idle entry stays inert and vanilla brings the bot in |
+| `idle_mine_yields_to_order.json` | Idle modes: an order during an idle mining trip brings the bot in; dismissed, the idle entry stores the haul |
+| `idle_sort_yields_to_order.json` | Idle modes: an order while idle sorting carries an item; the item isn't lost and the move is finished after dismissal |
 | `core_mine_dismiss_puts_haul_away.json` | `OrderWatcher` + `AIObjectivePutAway`: a dismissed Mine Nearby bot stores its haul |
 | `core_mine_reorder_takes_over_haul.json` | `OrderWatcher` adoption: a new Mine Nearby order takes over the dismissed order's haul |
 | `core_mine_dismiss_returns_cutter.json` | `OrderWatcher` + `AIObjectivePutAway`: the plasma cutter the order fetched goes back |
