@@ -1,0 +1,36 @@
+{
+  "name": "CrewExpanded: Load Items leaves a suit in a working diving suit locker alone, but swaps one in a cabinet",
+  "description": "Plan M2, 'suits in a working diving suit locker are left alone; a suit in a cabinet gets a tank'. The tank of a suit in one of the Dugong's powered diving suit lockers is set to 10 % (Condition 20 of 200) (with the reactor at full power, the scenario first checks that the locker really refills it, at about 1 condition per second: our rule skips a tank whose condition rose recently, vanilla's ConditionIncreasedRecently), and a suit with a 10 % tank goes into a cabinet as the control. The threshold is 95 %, so the refilling tank stays a candidate for minutes and only the rule keeps the bot away. The ordered bot must swap the cabinet suit's tank and, 60 s later, the locker suit must still have its own tank.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 1, "difficulty": 0 },
+    "refs": {
+      "cabinet": { "kind": "item", "prefab": "mediumsteelcabinet" },
+      "locker": { "kind": "item", "prefab": "divingsuitlocker" },
+      "generator": { "kind": "item", "prefab": "oxygenerator" }
+    },
+    "settings": [
+      { "package": "CrewExpanded", "setting": "restockthreshold", "value": 0.95 }
+    ]
+  },
+  "steps": [
+    { "comment": "At round start the bot is still warming the reactor up: the generator flickers around its minimum voltage and the locker refills only in bursts, which the rule rightly doesn't count as refilling. Full power first.", "call": "console_exec", "args": { "command": "enablecheats" } },
+    { "call": "console_exec", "args": { "command": "power" } },
+    { "wait_until": { "property": "Voltage", "component": "OxygenGenerator", "of": { "id": "$generator" }, "op": "ge", "value": 0.9 }, "timeout": 5 },
+    { "call": "world_list", "args": { "kind": "item", "tag": "diving", "container": "$locker" }, "ref": "lockersuit" },
+    { "call": "world_list", "args": { "kind": "item", "tag": "oxygensource", "container": "$lockersuit" }, "ref": "lockertank" },
+    { "call": "world_set", "args": { "id": "$lockertank", "property": "Condition", "value": 20 } },
+    { "comment": "The locker must really be refilling (powered, linked to oxygen), or the rule doesn't apply.", "wait_until": { "property": "ConditionPercentage", "of": { "id": "$lockertank" }, "op": "gt", "value": 11 }, "timeout": 10 },
+    { "call": "world_set", "args": { "id": "$lockertank", "property": "Condition", "value": 20 } },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "divingsuit", "inventory": "$cabinet" }, "ref": "suit" },
+    { "call": "world_spawn", "args": { "kind": "item", "prefab": "oxygentank", "inventory": "$suit", "condition": 10 }, "ref": "low" },
+    { "wait_until": { "property": "Container", "of": { "id": "$low" }, "value": "$suit" }, "timeout": 2 },
+    { "call": "character_order", "args": { "character": "$crew1", "action": "order", "order": "loaditems", "option": "oxygentanks" } },
+    { "wait_until": { "property": "Container", "of": { "id": "$low" }, "op": "ne", "value": "$suit" }, "timeout": 240 },
+    { "tick": 60 }
+  ],
+  "assert": [
+    { "property": "Container", "of": { "id": "$lockertank" }, "value": "$lockersuit" },
+    { "property": "Container", "of": { "id": "$lockersuit" }, "value": "$locker" }
+  ]
+}

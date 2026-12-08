@@ -337,12 +337,12 @@ were tested by hand; these scenarios repeat the ones a server without clients ca
 | M2 stored suit gets a fuller tank | `restock_gear_suit_tank` |
 | M2 stored device, threshold 25 %, carried device untouched | `restock_gear_device_threshold` |
 | M2 no supply: the bot leaves the gear alone | `restock_gear_no_supply_idles` |
-| M2 suit in a working locker left alone | `known_failing/restock_gear_locker_left_alone` (known failing, see tests/README.md) |
+| M2 suit in a working locker left alone | `restock_gear_locker_left_alone` |
 | M3 idle assistant restocks | `restock_idle_refills_oxygen_tank` |
 | M3 `AutonomousEnabled` off and on | `restock_setting_autonomous_toggle` |
-| M3 assistant first, others while none is available | `known_failing/restock_setting_preferred_jobs` (known failing, see tests/README.md) |
-| M3 `AutonomousFallback` off | `known_failing/restock_setting_no_fallback` (known failing, see tests/README.md) |
-| M3 only the players' crew restocks on its own | `known_failing/restock_idle_skips_npc_team` (known failing, see tests/README.md) |
+| M3 assistant first, others while none is available | `restock_setting_preferred_jobs` |
+| M3 `AutonomousFallback` off | `restock_setting_no_fallback` |
+| M3 only the players' crew restocks on its own | `restock_idle_skips_npc_team` |
 | M0/M4 unload and reload | `core_reload_restores_idle_entry`, `core_unload_after_removed_bot` |
 
 Manual only:
@@ -382,7 +382,7 @@ Manual only:
 | Q4 | ~~How vanilla `AIObjectiveLoadItem` picks supply~~ **Answered in M1:** it searches the bot's reachable items for ones the container accepts (`AllowBotRefills`), skipping items held by others, in `DontTakeItems` containers, already in a valid target container, or recently refilled; it prefers items in the right condition and of the same kind as those already inside. | — |
 | Q5 | ~~Does `PluginRoundEndedDelegate` fire on MP clients?~~ **Answered:** irrelevant in practice: clients run no objectives, and their unload was clean in the dedicated-server test. | — |
 | Q6 | ~~Is `RestockThreshold` = 0.25 a good default, and what about special cells (e.g. fulgurium battery cells)?~~ **Decided 2026-12-06:** 0.25 held up in testing, and bots use special cells like any other cell; that's fine as it is. | — |
-| Q7 | ~~Do lockers only refill when linked, and does vanilla's target search know?~~ **Answered in M2:** the diving suit locker refills through a `Vent` component linked to an oxygen generator and needs power; it refills tanks inside the suits it holds (`TargetContainedRecursively`). Vanilla's target search only checks power, not the link. G1 doesn't check either: it skips a tank whose condition is rising (`ConditionIncreasedRecently`), which covers power, links and fire. | — |
+| Q7 | ~~Do lockers only refill when linked, and does vanilla's target search know?~~ **Answered in M2:** the diving suit locker refills through a `Vent` component linked to an oxygen generator and needs power; it refills tanks inside the suits it holds (`TargetContainedRecursively`). Vanilla's target search only checks power, not the link. G1 doesn't check either: it skips a tank whose condition is rising (`ConditionIncreasedRecently`), which covers power, links and fire. At full power a locker adds about 1 condition per second (0.5 % of a tank, 10 % to full in about 3 min). On flickering power (a reactor still warming up, an overloaded grid) it refills only in short bursts, which the check misses; the bot then swaps the tank, which is wanted (decided 2026-12-08): a full tank now beats a refill that hardly moves. | — |
 | Q8 | ~~Who may change the mod settings in multiplayer?~~ **Decided in M0, confirmed on a dedicated server (M4):** the server itself and clients with the *Manage round* permission (`ModSettings`); the game's default would let no client change `ServerAuthority` settings. | — |
 | Q9 | ~~Diving gear for flooded paths~~ **Decided at the takeover:** our deliveries fetch diving gear under an explicit order (as vanilla Load Items did), not when autonomous. Vanilla's ammo objective no longer does (it checks for its own order type). | **Tested 2026-12-06:** works across a flooded room |
 | Q10 | ~~Should ordered bots restock before departure while they stand in an outpost?~~ **Decided 2026-12-06: yes, but only on the sub.** `loaditems` gets `ignoreatoutpost="false"` and our objectives `AllowInFriendlySubs`, so ordered bots walk from the station to the docked sub. Targets, supplies and destinations are never in an outpost (`ItemQueries.IsInUsableSub`; vanilla counts the players' own outposts as home, so outposts are excluded explicitly). Vanilla's ammo objective can't run from an outpost, so loaders wait until the bot is aboard. Idle restocking still skips outposts (`AutonomousRestock.MayRestock`). | **Tested 2026-12-06:** works from the station, nothing taken from it |
