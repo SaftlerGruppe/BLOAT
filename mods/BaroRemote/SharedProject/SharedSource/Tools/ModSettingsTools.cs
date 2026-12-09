@@ -245,6 +245,33 @@ public static class ModSettingsTools
         if (GameMain.NetworkMember != null && setting.SyncMode != SettingSyncMode.NoSync) { setting.IsDirty = true; }
     }
 
+    /// <summary>
+    /// Sets every plugin setting of an enabled package to its default, as <c>mods_settings_set</c> with reset=true does
+    /// for one, so <see cref="Restore"/> puts the previous values back. Scenarios start from here: the values the game
+    /// loaded come from the host's own settings file (<c>ModData</c>, shared with the game client on the same machine),
+    /// and a test must not depend on what a player chose there. Returns the identifiers that were not at their default.
+    /// Nothing for BaroRemote itself, an unknown package or one without plugin settings.
+    /// </summary>
+    public static List<string> ResetToDefaults(string packageName)
+    {
+        var changed = new List<string>();
+        ContentPackage? package = ContentPackageManager.EnabledPackages.All
+            .FirstOrDefault(p => p.Name.Equals(packageName, StringComparison.OrdinalIgnoreCase));
+        if (package == null || package == Services.Settings.ContentPackage) { return changed; }
+        foreach (ISetting setting in PluginData.SettingsServices
+                     .Where(service => service.ContentPackage == package)
+                     .SelectMany(service => service.RegisteredSettings))
+        {
+            XElement original = Snapshot(setting);
+            setting.ResetToDefault();
+            if (XNode.DeepEquals(original, Snapshot(setting))) { continue; }
+            MarkChanged(setting);
+            Changes.Add(new Change(package.Name, setting.Identifier, original));
+            changed.Add(setting.Identifier.Value);
+        }
+        return changed;
+    }
+
     /// <summary>A position in the list of changes, to undo everything made after it.</summary>
     public static int Mark() => Changes.Count;
 

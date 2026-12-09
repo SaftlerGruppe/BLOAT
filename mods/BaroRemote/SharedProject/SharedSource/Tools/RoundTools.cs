@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Text.Json.Nodes;
+using System.Xml.Linq;
 using Barotrauma;
+using Microsoft.Xna.Framework;
 using BaroRemote.Core;
 
 namespace BaroRemote.Tools;
@@ -35,7 +37,10 @@ public static partial class RoundTools
               "bots":{"type":"integer","minimum":0,"maximum":16,"default":3,"description":"Number of AI crew members. Default with \"jobs\": one per job."},
               "jobs":{"type":"array","items":{"type":"string"},"description":"Job identifiers for the bots, in crew order (captain, engineer, mechanic, securityofficer, medicaldoctor, assistant, or a modded job): the first bot gets the first job. Bots beyond the list get the game's own choice."},
               "lock_sub":{"type":"boolean","default":false,"description":"Hold the main submarine in place for the whole round, like the vanilla console cheats lockx and locky. The lock ends with the round."},
-              "difficulty":{"type":"number","minimum":0,"maximum":100,"description":"Level difficulty. 0 keeps monsters away from most tests."}
+              "difficulty":{"type":"number","minimum":0,"maximum":100,"description":"Level difficulty. 0 keeps monsters away from most tests."},
+              "level_data":{"type":"string","description":"Sandbox only. A <Level .../> element as level_snapshot returns it or a campaign save stores it (seed, biome, type, difficulty, size, generationparams, initialdepth): builds that exact level instead of a random one from level_seed. Not with level_seed or difficulty."},
+              "mirror":{"type":"boolean","default":false,"description":"With level_data: build the level mirrored, as a campaign does when it travels a connection backwards (level_snapshot reports it)."},
+              "sub_position":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"}},"required":["x","y"],"description":"World position to move the main submarine to once the round is loaded, e.g. the one level_snapshot reported. Combine with lock_sub to keep it there."}
             },"additionalProperties":false}
             """,
             Start, mutating: true, maxSeconds: StartTimeoutSeconds),
@@ -68,18 +73,32 @@ public static partial class RoundTools
         IReadOnlyList<JobPrefab> jobs = ParseJobs(args);
         bool lockSub = Args.Bool(args, "lock_sub") ?? false;
         if (jobs.Count > 0 && !Args.Has(args, "bots")) { args["bots"] = jobs.Count; }
+        LevelData? level = ParseLevelData(args);
+        Vector2? subPosition = ParsePosition(args, "sub_position");
 
         long started = Stopwatch.GetTimestamp();
-        BeginStart(args, jobs);
+        requestedLevel = level;
+        requestedMirror = level != null && (Args.Bool(args, "mirror") ?? false);
+        try
+        {
+            BeginStart(args, jobs);
+        }
+        catch
+        {
+            requestedLevel = null;
+            throw;
+        }
 
         while (!GameState.RoundRunning)
         {
             if (StartFailure() is { } failure)
             {
+                requestedLevel = null;
                 throw new ToolException("The round did not start: " + failure + " See logs_tail with min_level=error.");
             }
             if (Stopwatch.GetElapsedTime(started).TotalSeconds > StartTimeoutSeconds)
             {
+                requestedLevel = null;
                 throw new ToolException($"The round did not start within {StartTimeoutSeconds:0} s. See logs_tail.");
             }
             yield return null;
@@ -87,6 +106,17 @@ public static partial class RoundTools
 
         // One more update, so everything created at round start (crew, their items) is in place.
         yield return null;
+
+        requestedLevel = null;
+        if (subPosition is { } position)
+        {
+            if (Submarine.MainSub is not { } mainSub)
+            {
+                throw new ToolException("The round started without a main submarine, so sub_position could not be applied. Call round_end.");
+            }
+            mainSub.SetPosition(position);
+            mainSub.Velocity = Vector2.Zero;
+        }
 
         // GameSession.StartRound clears both locks, so this has to come after loading.
         if (lockSub) { SetSubLock(true); }
@@ -148,6 +178,79 @@ public static partial class RoundTools
     }
 
     public static void ReleaseSubLock() => SetSubLock(false);
+
+    /// <summary>
+    /// The level round_start is building from "level_data", until the round has loaded. The game has no setting for a
+    /// whole level: the server only takes a seed and a difficulty and picks biome, size and generation parameters from
+    /// the seed. Both start paths therefore hand this LevelData to <c>GameSession.StartRound(LevelData, bool)</c>
+    /// themselves (on a server through a patch of the seed overload).
+    /// </summary>
+    private static LevelData? requestedLevel;
+
+    /// <summary>Whether <see cref="requestedLevel"/> is built mirrored.</summary>
+    private static bool requestedMirror;
+
+    /// <summary>
+    /// Reads "level_data", the &lt;Level&gt; element a campaign save stores per connection and LevelData.Save writes.
+    /// Unknown biomes and generation parameters fail here: the game would quietly fall back to the first ones it
+    /// knows and build a different level.
+    /// </summary>
+    private static LevelData? ParseLevelData(JsonObject args)
+    {
+        if (Args.Str(args, "level_data") is not { Length: > 0 } xml)
+        {
+            if (Args.Bool(args, "mirror") == true) { throw new ToolException("\"mirror\" needs \"level_data\"."); }
+            return null;
+        }
+        if (Args.Has(args, "level_seed") || Args.Has(args, "difficulty"))
+        {
+            throw new ToolException("\"level_data\" already holds the seed and the difficulty: leave out \"level_seed\" and \"difficulty\".");
+        }
+        if (!string.Equals(Args.Str(args, "mode") ?? "sandbox", "sandbox", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ToolException("\"level_data\" works in the sandbox mode only: missions build their own level around the mission.");
+        }
+
+        XElement element;
+        try
+        {
+            element = XElement.Parse(xml);
+        }
+        catch (System.Xml.XmlException e)
+        {
+            throw new ToolException($"\"level_data\" is not valid XML: {e.Message}");
+        }
+        if (!element.Name.LocalName.Equals("level", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ToolException($"\"level_data\" must be a <Level> element, not <{element.Name.LocalName}>.");
+        }
+        if (string.IsNullOrEmpty(element.GetAttributeString("seed", "")))
+        {
+            throw new ToolException("\"level_data\" has no seed attribute.");
+        }
+
+        Identifier biome = element.GetAttributeIdentifier("biome", Identifier.Empty);
+        if (!Biome.Prefabs.Any(b => b.Identifier == biome || (!b.OldIdentifier.IsEmpty && b.OldIdentifier == biome)))
+        {
+            throw new ToolException($"Unknown biome \"{biome}\" in \"level_data\". Is the content package that adds it enabled?");
+        }
+        Identifier generationParams = element.GetAttributeIdentifier("generationparams", Identifier.Empty);
+        if (!LevelGenerationParams.LevelParams.Any(l => l.Identifier == generationParams || (!l.OldIdentifier.IsEmpty && l.OldIdentifier == generationParams)))
+        {
+            throw new ToolException($"Unknown level generation parameters \"{generationParams}\" in \"level_data\". Is the content package that adds them enabled?");
+        }
+        return new LevelData(element);
+    }
+
+    private static Vector2? ParsePosition(JsonObject args, string name)
+    {
+        if (Args.Obj(args, name) is not { } obj) { return null; }
+        if (Args.Num(obj, "x") is not { } x || Args.Num(obj, "y") is not { } y)
+        {
+            throw new ToolException($"\"{name}\" needs numbers \"x\" and \"y\".");
+        }
+        return new Vector2((float)x, (float)y);
+    }
 
     private static List<JobPrefab> ParseJobs(JsonObject args)
     {

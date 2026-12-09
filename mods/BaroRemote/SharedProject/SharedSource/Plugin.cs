@@ -44,6 +44,7 @@ public partial class Plugin : IBarotraumaPlugin
         ToolRegistry.Register(ModTools.Create());
         ToolRegistry.Register(ModSettingsTools.Create());
         ToolRegistry.Register(EventTools.Create());
+        ToolRegistry.Register(LevelTools.Create());
         ToolRegistry.Register(ScenarioRunner.Create());
         ModTools.AnnounceAutoApprove();
         InitProjectSpecific();

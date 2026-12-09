@@ -8,9 +8,12 @@ changed, built, started and tested without a human clicking through menus.
 > Built exclusively with Barotrauma's official C# Plugin API (`IBarotraumaPlugin`). **No LuaCs
 > required.** Nothing but the mod is installed: the plugin itself is the server.
 
-**Status:** version 0.5.0. Tested on a Linux dedicated server (game 1.15.34.1); 0.4.0 was also run
+**Status:** version 0.6.0. Tested on a Linux dedicated server (game 1.15.34.1); 0.4.0 was also run
 on a Windows dedicated server, started by hand (`tools/barotest.sh` is Linux only). The client build
-compiles but has not been run. Not on the Steam Workshop. Version 0.5.0 adds the `OrderObjectiveTypes`
+compiles but has not been run. Not on the Steam Workshop. Version 0.6.0 rebuilds a given level
+(`round_start` `level_data`, `mirror`, `sub_position`, and the new `level_snapshot`) and starts
+scenarios with the tested mods' settings at their defaults; see
+[What changed in 0.6.0](#what-changed-in-060). Version 0.5.0 added the `OrderObjectiveTypes`
 property; see [What changed in 0.5.0](#what-changed-in-050). Version 0.4.0 added `events_list`, a look
 at the round's random events and their monsters; see [What changed in 0.4.0](#what-changed-in-040).
 Version 0.3.0 added a time scale, so scenarios run faster than real time; see
@@ -23,12 +26,12 @@ control over the running game. It listens on localhost only; see [Safety](#safet
 
 ## What it does
 
-- Hosts `http://127.0.0.1:15702/mcp` while the mod is enabled. 24 tools:
+- Hosts `http://127.0.0.1:15702/mcp` while the mod is enabled. 25 tools:
 
   | Area | Tools |
   | --- | --- |
   | State and world | `game_state`, `world_list`, `world_get`, `world_set`, `world_spawn`, `world_remove`, `character_order`, `console_exec` |
-  | Rounds and time | `round_start`, `round_end`, `game_tick`, `wait_until`, `game_time_scale` |
+  | Rounds and time | `round_start`, `round_end`, `level_snapshot`, `game_tick`, `wait_until`, `game_time_scale` |
   | Observation | `events_poll`, `logs_tail`, `events_list` |
   | Mods | `mods_list`, `mods_set_enabled`, `mods_reload`, `mods_settings_get`, `mods_settings_set` |
   | Tests | `scenario_run`, `scenario_start`, `scenario_status` |
@@ -267,6 +270,32 @@ server it has no effect, because the server never asks.
 - Mod changes made through the tools last until the game exits. They are not written to the
   game's config.
 - There is no screenshot tool.
+
+## What changed in 0.6.0
+
+- `round_start` can build a given level instead of a random one: `level_data` takes the `<Level>`
+  element a campaign save stores per connection (seed, biome, type, difficulty, size, generation
+  parameters, initial depth), `mirror` builds it mirrored, and `sub_position` moves the main
+  submarine to a world position once the round has loaded. Sandbox mode only. With `level_seed`
+  alone the game picks the biome, size and generation parameters from the seed, so a campaign
+  level could not be rebuilt.
+- New read-only tool `level_snapshot`: returns exactly these values for the running round, plus
+  the enabled packages, to rebuild the level elsewhere. Only the level is rebuilt; items,
+  characters, damage and monsters are not part of it.
+- Why: a bot failed to reach minerals in a cave of a singleplayer campaign, and a headless server
+  had no such cave to test with. `tests/vanilla_level_data.json` rebuilds that level (from the
+  campaign save) on a dedicated server: the Graphite deposits are at the coordinates the campaign
+  had, and the scenario fails without `mirror`.
+- On a server the level is built through a Harmony prefix on the seed overload of
+  `GameSession.StartRound`, only for a round `round_start` starts. Players who join such a round
+  would build the level from the seed and see a different one; tools that change the game are
+  disabled while players are connected anyway. The client path (singleplayer) compiles but has
+  not been run.
+- Scenarios start with the plugin settings of the mods in `setup.mods` at their defaults, and put
+  the previous values back afterwards. Before, a scenario ran with whatever the host's settings
+  file held, and that file in `ModData` is shared with the game client on the same machine: idle
+  modes a player had switched on in their own game made `idle_mine_no_fallback` (CrewExpanded)
+  run out of time now and then.
 
 ## What changed in 0.5.0
 
