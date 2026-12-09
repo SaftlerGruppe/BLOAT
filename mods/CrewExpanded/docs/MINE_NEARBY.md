@@ -207,6 +207,33 @@ line to the spot, the GoTo is dropped and the bot swims straight at the spot at 
 that swim stalls for 8 s too, it goes back to a pathed swim (which counts against the 3 swims per resource). The trace
 prints the swim's position and path node every 5 s, and "swim stuck ... swimming straight at it" when this kicks in.
 
+### 4.7 Resources in a cave (issue #30)
+
+Found in a singleplayer campaign (Cold Caverns): an assistant put on a suit and then stood still, giving up on every
+mineral in a cave with "no path". The level was rebuilt on the server from the campaign's level data (BaroRemote's
+`level_data`), and `tests/mine_minerals_in_cave.json` reproduces it. Two things stop vanilla's path search:
+
+1. **From inside the sub.** A sub's waypoints are linked only to each other and the level's only to each other
+   (`WayPoint.linkedTo`), so a path from inside ends at one of the sub's own waypoints. `PathFinder.FindPath` also only
+   takes an end node within about 31.6 m of the target from inside (it skips nodes more than 100 m away and multiplies
+   a level node's squared distance by 10). A spot deep in a cave has no such node, so there is no path at all. The bot
+   now first swims out to its sub's outer waypoint nearest the spot, then on to the spot over the level's waypoints only
+   (`AIObjectiveHarvest.FindExitWaypoint`).
+2. **Ice.** Level generation fills some cave cells with ice chunks (`DestructibleLevelWall`, 50 health,
+   `Level.CreateIceChunk`), and a cave waypoint inside intact ice counts as blocked (`PathNode.IsBlocked`). In the test
+   level one chunk seals the cave: only 14 waypoints can be reached from outside, and vanilla returns "unreachable" with
+   and without its visibility check. When a swim outside finds no path, the bot now searches the level's waypoints
+   itself, with waypoints in intact ice allowed but costly, and takes the first ice chunk on that route
+   (`AIObjectiveHarvest.FindBlockingIce`). It swims to the free waypoint in front of it, aims the plasma cutter just
+   into the ice from the mineral stand-off (4.5) and fires until the chunk breaks (the vanilla cutter does 5 damage a
+   second to level walls, `levelwallfixamount`), then swims on. A destroyed chunk no longer blocks its waypoints, so the
+   next path search goes through. Limits: at most 3 chunks per resource, 90 s for the whole ice phase, and the ice is
+   given up if its health doesn't drop for 10 s. A bot without a cutter (plants only) gives up on a cave sealed by ice.
+   The trace prints "ice seals the way at ..." and "cut through ice".
+
+The ice time isn't part of the oxygen budget for a target (`WorkSeconds`); the usual turn-back checks during the trip
+cover it.
+
 ### 4.5 Cutting a mineral: stand-off and aiming
 
 Added after 1.2.2, after players saw bots swim right up to a mineral, push their hands and the cutter into the rock, and
@@ -491,7 +518,7 @@ Manual only:
 | MQ2 | Does `TakeItem` work outside the sub, for an item with `Submarine == null`? | M6 prototype |
 | MQ3 | Best way for a bot to pick a plant: `Pickable.Pick` (needs the select key held through `WaitForPick`) or detaching ourselves; does it sync in MP? | **Answered (M6):** vanilla `Holdable.Pick` with the Aim input cleared; the bot waits through `WaitForPick` like a player. The server decides the pick and syncs it; confirmed on a dedicated server in M9 |
 | MQ4 | Holding and aiming the cutter outside: equipping it in both hands, `CursorPosition` in world coordinates | M7 test: `TakeItem(equip)`, world cursor, Aim+Shoot inputs; trace shows firing and tank use |
-| MQ5 | Can GoTo reach resources in side caves off the main path, and from which waypoint? | M6/M7 playtesting |
+| MQ5 | Can GoTo reach resources in side caves off the main path, and from which waypoint? | **Answered (issue #30, 4.7):** not from inside the sub, and not past intact ice; the bot goes out first and cuts the ice |
 | MQ6 | Is 200 m a good default range given how sparse resources are? | M6 playtesting with `bloat_crewexpanded_resources` |
 | MQ7 | Does the patch target (`AIObjectiveFindSafety.GetPriority`) match the shipped 1.15.34.1 DLL? | **Answered (M5 test):** the patch applies without errors |
 | MQ8 | Does the airlock become a bottleneck with several bots? | **Answered (M8 test):** bots of one sub leave at least 4 s apart; no crowding with three bots |
