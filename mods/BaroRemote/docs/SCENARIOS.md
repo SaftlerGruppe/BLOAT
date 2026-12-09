@@ -87,7 +87,7 @@ Runs in this order. The first failure stops the scenario; the assertions are the
 
 | Key | Meaning |
 | --- | --- |
-| `mods` | Package names that must be enabled. The scenario does not enable them: start the server with them (`barotest.sh --mod Name`) or call `mods_set_enabled` first. Their plugin settings are set to their defaults for the scenario (and put back afterwards), so a test never depends on what the host's settings file holds: the game client on the same machine shares it. |
+| `mods` | Package names that must be enabled. The scenario does not enable them: start the server with them (`barotest.sh --mod Name`) or call `mods_set_enabled` first. Their plugin settings are set to their defaults for the scenario (and put back afterwards), so a test never depends on what the host's settings file holds: the game client on the same machine shares it. A `mods_reload` step makes a plugin read that file again, so after one the defaults and the scenario's `settings` are applied again; a setting changed by an earlier step is not. |
 | `round` | Arguments of `round_start`, among them `bots`, `jobs` (job identifiers for the bots, in crew order), `lock_sub` (hold the submarine in place) and `level_data`, `mirror`, `sub_position` (a given level; see [A level from a campaign](#a-level-from-a-campaign)). A round that is still running is ended first. Without `round` nothing is started or ended: the scenario runs in the round that is running, or in the lobby (for mod tools, or when the steps start rounds themselves). |
 | `spawns` | A list of `world_spawn` argument objects. `ref` names the spawned entity. |
 | `refs` | Names for entities that already exist: name → filter as in `world_list`. The first match is taken; no match is a failure. |
