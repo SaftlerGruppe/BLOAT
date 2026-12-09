@@ -1,5 +1,6 @@
 using Barotrauma;
 using Barotrauma.Items.Components;
+using EngineerExpanded.Core;
 using EngineerExpanded.Simulation;
 using HarmonyLib;
 using Microsoft.Xna.Framework;
@@ -81,7 +82,7 @@ internal static class OpenHousingRenderer
             if (Vector2.DistanceSquared(character.WorldPosition, item.WorldPosition) > maxDistSq) { continue; }
 
             bool live = SafetyAndRepair.IsLive(item, state);
-            string label = live ? "OPEN · LIVE" : "OPEN";
+            string label = live ? Texts.Get("ui_badge_open_live") : Texts.Get("ui_badge_open");
 
             Vector2 worldTop = item.WorldPosition + new Vector2(0f, item.Rect.Height * 0.55f);
             Vector2 screenPos = cam.WorldToScreen(worldTop);

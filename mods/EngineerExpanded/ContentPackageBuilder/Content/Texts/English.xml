@@ -43,4 +43,130 @@
   <bloat_engineerexpanded_status_advisory>Electrical Status: Advisory (Check Housing / Jury-Rig)</bloat_engineerexpanded_status_advisory>
   <bloat_engineerexpanded_status_degraded>Electrical Status: Degraded (Inspection Needed)</bloat_engineerexpanded_status_degraded>
   <bloat_engineerexpanded_status_critical>Electrical Status: Critical Fault / Offline</bloat_engineerexpanded_status_critical>
+
+  <!-- Junction Box popup: Multimeter and Maintenance window -->
+  <bloat_engineerexpanded_ui_multimeter>MULTIMETER</bloat_engineerexpanded_ui_multimeter>
+  <bloat_engineerexpanded_ui_maintenance>MAINTENANCE</bloat_engineerexpanded_ui_maintenance>
+  <bloat_engineerexpanded_ui_fuse_ok>FUSE OK</bloat_engineerexpanded_ui_fuse_ok>
+  <bloat_engineerexpanded_ui_fuse_ok_tooltip>Fuse continuity intact.</bloat_engineerexpanded_ui_fuse_ok_tooltip>
+  <bloat_engineerexpanded_ui_fuse_blown>FUSE BLOWN</bloat_engineerexpanded_ui_fuse_blown>
+  <bloat_engineerexpanded_ui_fuse_blown_tooltip>Open circuit.</bloat_engineerexpanded_ui_fuse_blown_tooltip>
+  <bloat_engineerexpanded_ui_fuse_bypassed>BYPASSED</bloat_engineerexpanded_ui_fuse_bypassed>
+  <bloat_engineerexpanded_ui_fuse_bypassed_tooltip>Fuse slot bridged with wire.</bloat_engineerexpanded_ui_fuse_bypassed_tooltip>
+  <bloat_engineerexpanded_ui_volt>VOLT</bloat_engineerexpanded_ui_volt>
+  <bloat_engineerexpanded_ui_volt_tooltip>Terminal voltage (% of nominal).</bloat_engineerexpanded_ui_volt_tooltip>
+  <bloat_engineerexpanded_ui_res>RES</bloat_engineerexpanded_ui_res>
+  <bloat_engineerexpanded_ui_res_unit>OHM</bloat_engineerexpanded_ui_res_unit>
+  <bloat_engineerexpanded_ui_res_tooltip>Contact resistance.</bloat_engineerexpanded_ui_res_tooltip>
+  <bloat_engineerexpanded_ui_leak>LEAK</bloat_engineerexpanded_ui_leak>
+  <bloat_engineerexpanded_ui_leak_tooltip>Ground leakage current.</bloat_engineerexpanded_ui_leak_tooltip>
+  <bloat_engineerexpanded_ui_temp>TEMP</bloat_engineerexpanded_ui_temp>
+  <bloat_engineerexpanded_ui_temp_tooltip>Enclosure temperature.</bloat_engineerexpanded_ui_temp_tooltip>
+  <bloat_engineerexpanded_ui_live>LIVE</bloat_engineerexpanded_ui_live>
+  <bloat_engineerexpanded_ui_isolated>ISOLATED</bloat_engineerexpanded_ui_isolated>
+  <bloat_engineerexpanded_ui_wet>WET</bloat_engineerexpanded_ui_wet>
+  <bloat_engineerexpanded_ui_tuned>TUNED</bloat_engineerexpanded_ui_tuned>
+  <bloat_engineerexpanded_ui_breaker_tooltip>Local circuit breaker.</bloat_engineerexpanded_ui_breaker_tooltip>
+  <bloat_engineerexpanded_ui_breaker_on>BREAKER ON</bloat_engineerexpanded_ui_breaker_on>
+  <bloat_engineerexpanded_ui_breaker_off>BREAKER OFF</bloat_engineerexpanded_ui_breaker_off>
+  <bloat_engineerexpanded_ui_cover_tooltip>Junction Box cover.</bloat_engineerexpanded_ui_cover_tooltip>
+  <bloat_engineerexpanded_ui_cover_sealed>COVER SEALED</bloat_engineerexpanded_ui_cover_sealed>
+  <bloat_engineerexpanded_ui_cover_open>COVER OPEN</bloat_engineerexpanded_ui_cover_open>
+  <bloat_engineerexpanded_ui_housing_sealed>HOUSING SEALED</bloat_engineerexpanded_ui_housing_sealed>
+  <bloat_engineerexpanded_ui_overheating>OVERHEATING ([temp] °C)</bloat_engineerexpanded_ui_overheating>
+  <bloat_engineerexpanded_ui_breaker_isolated>BREAKER ISOLATED</bloat_engineerexpanded_ui_breaker_isolated>
+  <bloat_engineerexpanded_ui_offline_fault>OFFLINE FAULT</bloat_engineerexpanded_ui_offline_fault>
+  <bloat_engineerexpanded_ui_busy>Busy...</bloat_engineerexpanded_ui_busy>
+  <bloat_engineerexpanded_ui_no_wire_fault>No fuse or wire fault.</bloat_engineerexpanded_ui_no_wire_fault>
+  <bloat_engineerexpanded_ui_item_not_applicable>[item]: not applicable.</bloat_engineerexpanded_ui_item_not_applicable>
+  <bloat_engineerexpanded_ui_badge_open>OPEN</bloat_engineerexpanded_ui_badge_open>
+  <bloat_engineerexpanded_ui_badge_open_live>OPEN · LIVE</bloat_engineerexpanded_ui_badge_open_live>
+
+  <!-- Timed work labels (work_<RepairActionKind in lower case>) -->
+  <bloat_engineerexpanded_work_openhousing>Unscrewing...</bloat_engineerexpanded_work_openhousing>
+  <bloat_engineerexpanded_work_closehousing>Sealing...</bloat_engineerexpanded_work_closehousing>
+  <bloat_engineerexpanded_work_drymoisture>Drying...</bloat_engineerexpanded_work_drymoisture>
+  <bloat_engineerexpanded_work_cleancorrosion>Cleaning...</bloat_engineerexpanded_work_cleancorrosion>
+  <bloat_engineerexpanded_work_replacefuse>Replacing Fuse...</bloat_engineerexpanded_work_replacefuse>
+  <bloat_engineerexpanded_work_bypassfuse>Wiring Bypass...</bloat_engineerexpanded_work_bypassfuse>
+  <bloat_engineerexpanded_work_tightenterminal>Tightening...</bloat_engineerexpanded_work_tightenterminal>
+  <bloat_engineerexpanded_work_reflowsolder>Soldering...</bloat_engineerexpanded_work_reflowsolder>
+  <bloat_engineerexpanded_work_replacecapacitor>Soldering Capacitor...</bloat_engineerexpanded_work_replacecapacitor>
+  <bloat_engineerexpanded_work_rewireinsulation>Rewiring...</bloat_engineerexpanded_work_rewireinsulation>
+  <bloat_engineerexpanded_work_tapeinsulation>Taping...</bloat_engineerexpanded_work_tapeinsulation>
+  <bloat_engineerexpanded_work_finetune>Calibrating...</bloat_engineerexpanded_work_finetune>
+  <bloat_engineerexpanded_work_generic>Working...</bloat_engineerexpanded_work_generic>
+
+  <!-- Fault cards in the open housing -->
+  <bloat_engineerexpanded_symptom_moisture>Internal Moisture</bloat_engineerexpanded_symptom_moisture>
+  <bloat_engineerexpanded_symptom_fuse_blown>Blown Fuse</bloat_engineerexpanded_symptom_fuse_blown>
+  <bloat_engineerexpanded_symptom_fuse_blown_metric>OPEN</bloat_engineerexpanded_symptom_fuse_blown_metric>
+  <bloat_engineerexpanded_symptom_fuse_bypassed>Wire Bypass</bloat_engineerexpanded_symptom_fuse_bypassed>
+  <bloat_engineerexpanded_symptom_fuse_bypassed_metric>BYPASS</bloat_engineerexpanded_symptom_fuse_bypassed_metric>
+  <bloat_engineerexpanded_symptom_corrosion>Corroded Contacts</bloat_engineerexpanded_symptom_corrosion>
+  <bloat_engineerexpanded_symptom_loose>Loose Terminal</bloat_engineerexpanded_symptom_loose>
+  <bloat_engineerexpanded_symptom_capacitor>Degraded Capacitor</bloat_engineerexpanded_symptom_capacitor>
+  <bloat_engineerexpanded_symptom_tape>Electrical Tape Patch</bloat_engineerexpanded_symptom_tape>
+  <bloat_engineerexpanded_symptom_tape_metric>TEMP</bloat_engineerexpanded_symptom_tape_metric>
+  <bloat_engineerexpanded_symptom_insulation>Scorched Insulation</bloat_engineerexpanded_symptom_insulation>
+  <bloat_engineerexpanded_symptom_heat>Overheating</bloat_engineerexpanded_symptom_heat>
+  <bloat_engineerexpanded_symptom_tuned>Fine-Tuned</bloat_engineerexpanded_symptom_tuned>
+  <bloat_engineerexpanded_symptom_nominal>Internals Nominal</bloat_engineerexpanded_symptom_nominal>
+
+  <!-- Action results and refusals. The server sends the key, each client shows its own language. -->
+  <bloat_engineerexpanded_msg_already_open>The housing is already open.</bloat_engineerexpanded_msg_already_open>
+  <bloat_engineerexpanded_msg_already_sealed>The housing is already sealed.</bloat_engineerexpanded_msg_already_sealed>
+  <bloat_engineerexpanded_msg_already_taped>Already taped.</bloat_engineerexpanded_msg_already_taped>
+  <bloat_engineerexpanded_msg_board_arcflash>Arc flash destroyed the replacement FPGA circuit! Turn off the breaker first.</bloat_engineerexpanded_msg_board_arcflash>
+  <bloat_engineerexpanded_msg_board_replaced>Control board replaced.</bloat_engineerexpanded_msg_board_replaced>
+  <bloat_engineerexpanded_msg_breaker_off>Local breaker switched OFF (isolated).</bloat_engineerexpanded_msg_breaker_off>
+  <bloat_engineerexpanded_msg_breaker_on>Local breaker switched ON.</bloat_engineerexpanded_msg_breaker_on>
+  <bloat_engineerexpanded_msg_breaker_wet_bypass>Wet short on bypassed fuse damaged wiring!</bloat_engineerexpanded_msg_breaker_wet_bypass>
+  <bloat_engineerexpanded_msg_breaker_wet_fuse_blew>Breaker closed on wet internals — fuse blew immediately!</bloat_engineerexpanded_msg_breaker_wet_fuse_blew>
+  <bloat_engineerexpanded_msg_cannot_act>Cannot do that right now.</bloat_engineerexpanded_msg_cannot_act>
+  <bloat_engineerexpanded_msg_capacitor_arcflash>Arc flash! Isolate the breaker before soldering a capacitor.</bloat_engineerexpanded_msg_capacitor_arcflash>
+  <bloat_engineerexpanded_msg_capacitor_replaced>Capacitor desoldered and replaced.</bloat_engineerexpanded_msg_capacitor_replaced>
+  <bloat_engineerexpanded_msg_clean_wet>Contacts are still wet — dry the housing first or corrosion returns.</bloat_engineerexpanded_msg_clean_wet>
+  <bloat_engineerexpanded_msg_cleaned>Contacts scrubbed clean.</bloat_engineerexpanded_msg_cleaned>
+  <bloat_engineerexpanded_msg_closed>Housing secured and sealed.</bloat_engineerexpanded_msg_closed>
+  <bloat_engineerexpanded_msg_cover_sealed>Cover is sealed.</bloat_engineerexpanded_msg_cover_sealed>
+  <bloat_engineerexpanded_msg_dried>Internal moisture cleared.</bloat_engineerexpanded_msg_dried>
+  <bloat_engineerexpanded_msg_fuse_bypassed>Fuse bypassed (PROVISIONAL — no surge protection!).</bloat_engineerexpanded_msg_fuse_bypassed>
+  <bloat_engineerexpanded_msg_fuse_intact>The fuse is intact.</bloat_engineerexpanded_msg_fuse_intact>
+  <bloat_engineerexpanded_msg_fuse_replaced>New fuse installed.</bloat_engineerexpanded_msg_fuse_replaced>
+  <bloat_engineerexpanded_msg_fuse_wet_blew>Inserted fuse into wet live circuit — blew immediately!</bloat_engineerexpanded_msg_fuse_wet_blew>
+  <bloat_engineerexpanded_msg_move_closer>Move closer.</bloat_engineerexpanded_msg_move_closer>
+  <bloat_engineerexpanded_msg_no_blown_fuse>No blown fuse to bridge.</bloat_engineerexpanded_msg_no_blown_fuse>
+  <bloat_engineerexpanded_msg_no_control_board>This device has no control board.</bloat_engineerexpanded_msg_no_control_board>
+  <bloat_engineerexpanded_msg_not_managed>Not a managed electrical device.</bloat_engineerexpanded_msg_not_managed>
+  <bloat_engineerexpanded_msg_nothing_to_dry>The housing is dry.</bloat_engineerexpanded_msg_nothing_to_dry>
+  <bloat_engineerexpanded_msg_open_first>Open the housing first.</bloat_engineerexpanded_msg_open_first>
+  <bloat_engineerexpanded_msg_opened>Housing opened.</bloat_engineerexpanded_msg_opened>
+  <bloat_engineerexpanded_msg_opened_shocked>Housing opened, but live voltage shocked you!</bloat_engineerexpanded_msg_opened_shocked>
+  <bloat_engineerexpanded_msg_probed>Multimeter readings updated.</bloat_engineerexpanded_msg_probed>
+  <bloat_engineerexpanded_msg_requires_capacitor>Requires a Capacitor.</bloat_engineerexpanded_msg_requires_capacitor>
+  <bloat_engineerexpanded_msg_requires_fpga>Requires an FPGA Circuit.</bloat_engineerexpanded_msg_requires_fpga>
+  <bloat_engineerexpanded_msg_requires_fuse>Requires an Electrical Fuse.</bloat_engineerexpanded_msg_requires_fuse>
+  <bloat_engineerexpanded_msg_requires_multimeter>Requires a Multimeter.</bloat_engineerexpanded_msg_requires_multimeter>
+  <bloat_engineerexpanded_msg_requires_screwdriver>Requires a Screwdriver.</bloat_engineerexpanded_msg_requires_screwdriver>
+  <bloat_engineerexpanded_msg_requires_solderingiron>Requires a Soldering Iron.</bloat_engineerexpanded_msg_requires_solderingiron>
+  <bloat_engineerexpanded_msg_requires_spray>Requires Compressed Air Spray.</bloat_engineerexpanded_msg_requires_spray>
+  <bloat_engineerexpanded_msg_requires_steelwool>Requires Steel Wool.</bloat_engineerexpanded_msg_requires_steelwool>
+  <bloat_engineerexpanded_msg_requires_tape>Requires Electrical Tape.</bloat_engineerexpanded_msg_requires_tape>
+  <bloat_engineerexpanded_msg_requires_wire>Requires Wire or Copper.</bloat_engineerexpanded_msg_requires_wire>
+  <bloat_engineerexpanded_msg_rewire_shocked>Shocked while stripping live wiring!</bloat_engineerexpanded_msg_rewire_shocked>
+  <bloat_engineerexpanded_msg_rewired>Damaged leads rewired cleanly.</bloat_engineerexpanded_msg_rewired>
+  <bloat_engineerexpanded_msg_solder_arcflash>Arc flash! Soldering a live circuit caused burns and component damage.</bloat_engineerexpanded_msg_solder_arcflash>
+  <bloat_engineerexpanded_msg_solder_cold>Cold solder joint — needs reflow.</bloat_engineerexpanded_msg_solder_cold>
+  <bloat_engineerexpanded_msg_soldered>Solder joints reflowed cleanly.</bloat_engineerexpanded_msg_soldered>
+  <bloat_engineerexpanded_msg_steelwool_live>Steel wool shorted live contacts!</bloat_engineerexpanded_msg_steelwool_live>
+  <bloat_engineerexpanded_msg_taped>Scorched wiring wrapped with Electrical Tape (PROVISIONAL).</bloat_engineerexpanded_msg_taped>
+  <bloat_engineerexpanded_msg_tighten_shocked>Shocked while tightening live terminals!</bloat_engineerexpanded_msg_tighten_shocked>
+  <bloat_engineerexpanded_msg_tightened>Terminals tightened.</bloat_engineerexpanded_msg_tightened>
+  <bloat_engineerexpanded_msg_tightened_partly>Terminal tightened, but solder joint still needs reflowing.</bloat_engineerexpanded_msg_tightened_partly>
+  <bloat_engineerexpanded_msg_tuned>Device calibrated and fine-tuned for peak efficiency.</bloat_engineerexpanded_msg_tuned>
+  <bloat_engineerexpanded_msg_tuning_needs_healthy>Repair all faults and jury-rigs before fine-tuning.</bloat_engineerexpanded_msg_tuning_needs_healthy>
+  <bloat_engineerexpanded_msg_tuning_needs_skill>Requires Electrical skill 65+ or an Overclocking talent.</bloat_engineerexpanded_msg_tuning_needs_skill>
+  <bloat_engineerexpanded_msg_tuning_needs_tools>Fine-tuning requires a Screwdriver and a Multimeter.</bloat_engineerexpanded_msg_tuning_needs_tools>
+  <bloat_engineerexpanded_msg_wiring_sound>The wiring is not scorched.</bloat_engineerexpanded_msg_wiring_sound>
 </infotexts>

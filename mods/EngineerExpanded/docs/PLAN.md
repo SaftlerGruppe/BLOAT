@@ -24,6 +24,7 @@ Status: **Version 0.2.0 (2026-12-09): milestones 1 to 4 are implemented for Junc
      ModSettings.cs              ServerAuthority balance sliders + ReleaseGameReferences()
      ElectricalTypes.cs          DeviceArchetype, FaultSeverity, FaultKind, RepairActionKind, MultimeterReadings
      NetProtocol.cs              Device state sync, client repair action requests, effect bursts
+     Texts.cs                    Lookup of the mod's English.xml keys
      ItemIds.cs                  Identifiers of the mod's and vanilla's tools, parts, skills, afflictions
      DebugCommands.cs            ee_list, ee_inspect, ee_fault, ee_clear, ee_stress, ee_action, ee_rescan, ee_persist (cheat commands)
    Simulation/
@@ -131,6 +132,7 @@ Scope is **Junction Boxes only** (`junctionbox` tag + `PowerTransfer` + `Repaira
 - **Surge buffer:** fills while the voltage is above the box's overload voltage and drains only between surges. An intact fuse blows when it is full; a bridged fuse lets the surge damage capacitor and insulation.
 - **Repairs with nothing to repair** (fuse into an intact slot, wire bridge without a blown fuse, tape or new wire on sound wiring, spray in a dry box) are refused before a part is used. Swapping a capacitor or scrubbing contacts on a guess still costs the part: those faults are not visible without measuring.
 - **Campaign:** `CampaignPersistence` holds the crew submarine's non-default devices between rounds (taken when a round ends, because the game saves after the round-end hook), writes them on every save and applies them at round start. A device is found again by prefab, submarine name and its position in the submarine, not by entity id.
+- **Texts:** every interface text and action message is a key in `English.xml` (`Core/Texts.cs`). The server sends the key of an action's result, so each client shows it in its own language.
 - **Unloading:** `Dispose()` lets every box transfer power again and rebuilds the vanilla popups.
 
 **Differences from DESIGN.md**
@@ -146,7 +148,6 @@ Scope is **Junction Boxes only** (`junctionbox` tag + `PowerTransfer` + `Repaira
 
 - Nothing on the client is tested in game: interface, Status Monitor, effects, and what a multiplayer client sees.
 - Saving in a real campaign is untested (BaroRemote starts no campaigns); the hook order was read in the game's code.
-- Interface texts and action messages are hardcoded English instead of `English.xml` keys.
 - Balance: passive wear turns every powered box yellow after about five minutes (corrosion reaches the 5 % advisory threshold); the open-housing shock only reaches 45 px.
 - Sabotaging a managed box does nothing.
 - Milestone 5 below.

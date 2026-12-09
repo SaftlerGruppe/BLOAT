@@ -69,7 +69,7 @@
     { "log": "Action=ReplaceFuse Outcome=Success" },
     { "log": "Action=ProbeMultimeter Outcome=Success" },
     { "log": "Cont=Closed R=0.2Ohm Leak=0mA" },
-    { "log": "Action=CloseHousing Outcome=Success Detail=\"Housing secured and sealed.\" Severity=Healthy FuseBlown=False" },
+    { "log": "Action=CloseHousing Outcome=Success Detail=msg_closed Text=\"Housing secured and sealed.\" Severity=Healthy FuseBlown=False" },
     { "log": "Action=ReflowSolder Outcome=ArcFlash" },
     { "property": "ConditionPercentage", "of": { "id": "$spray" }, "op": "lt", "value": 90 },
     { "property": "ConditionPercentage", "of": { "id": "$wool" }, "op": "lt", "value": 90 },

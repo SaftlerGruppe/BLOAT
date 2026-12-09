@@ -229,7 +229,8 @@ public static class DebugCommands
         }
 
         RepairActionResult result = SafetyAndRepair.TryExecuteAction(item, operatorChar, action, skipRangeCheck: true);
-        reply($"[EngineerExpanded] Action={action} Outcome={result.Outcome} Detail=\"{result.Detail}\" Severity={state.Severity} FuseBlown={state.FuseBlown}");
+        // Detail is the text key the clients get; Text is what English.xml (or the host's language) makes of it.
+        reply($"[EngineerExpanded] Action={action} Outcome={result.Outcome} Detail={result.Detail} Text=\"{Texts.Get(result.Detail)}\" Severity={state.Severity} FuseBlown={state.FuseBlown}");
         if (result.Readings is MultimeterReadings r)
         {
             reply($"  Meter: V={r.VoltagePercent:0.0}% (±{r.VoltageJitter:0.0}) Cont={r.Continuity} R={r.ResistanceOhms:0.0}Ohm Leak={r.LeakageMilliamps:0}mA Temp={r.TemperatureCelsius:0.0}C");

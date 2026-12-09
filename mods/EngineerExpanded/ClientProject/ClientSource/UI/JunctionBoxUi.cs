@@ -214,7 +214,7 @@ public static class JunctionBoxUi
         {
             MinSize = new Point(0, GUI.IntScale(20)),
             MaxSize = new Point(int.MaxValue, GUI.IntScale(22)),
-        }, "MULTIMETER", textColor: GUIStyle.TextColorBright, font: GUIStyle.SubHeadingFont, textAlignment: Alignment.CenterLeft)
+        }, Texts.Get("ui_multimeter"), textColor: GUIStyle.TextColorBright, font: GUIStyle.SubHeadingFont, textAlignment: Alignment.CenterLeft)
         {
             AutoScaleHorizontal = true,
             CanBeFocused = false,
@@ -239,13 +239,13 @@ public static class JunctionBoxUi
 
         var fuseOkLight = GUI.CreateIndicatorLight(
             new RectTransform(new Vector2(1.0f, 0.33f), fuseLightsCol.RectTransform),
-            "IndicatorLightGreen", "FUSE OK", "Fuse continuity intact.");
+            "IndicatorLightGreen", Texts.Get("ui_fuse_ok"), Texts.Get("ui_fuse_ok_tooltip"));
         var fuseBlownLight = GUI.CreateIndicatorLight(
             new RectTransform(new Vector2(1.0f, 0.33f), fuseLightsCol.RectTransform),
-            "IndicatorLightRed", "FUSE BLOWN", "Open circuit.");
+            "IndicatorLightRed", Texts.Get("ui_fuse_blown"), Texts.Get("ui_fuse_blown_tooltip"));
         var fuseBypassLight = GUI.CreateIndicatorLight(
             new RectTransform(new Vector2(1.0f, 0.33f), fuseLightsCol.RectTransform),
-            "IndicatorLightYellow", "BYPASSED", "Fuse slot bridged with wire.");
+            "IndicatorLightYellow", Texts.Get("ui_fuse_bypassed"), Texts.Get("ui_fuse_bypassed_tooltip"));
 
         var lcdCol = new GUILayoutGroup(new RectTransform(new Vector2(0.58f, 1.0f), meterBody.RectTransform, Anchor.CenterRight))
         {
@@ -256,22 +256,22 @@ public static class JunctionBoxUi
         GUITextBlock voltDisplay = GUI.CreateDigitalDisplay(
             new RectTransform(new Vector2(1.0f, 0.25f), lcdCol.RectTransform),
             out GUITextBlock voltLabel, out GUITextBlock voltUnit,
-            "VOLT", "%", "Terminal voltage (% of nominal).", GUIStyle.SubHeadingFont);
+            Texts.Get("ui_volt"), "%", Texts.Get("ui_volt_tooltip"), GUIStyle.SubHeadingFont);
 
         GUITextBlock resDisplay = GUI.CreateDigitalDisplay(
             new RectTransform(new Vector2(1.0f, 0.25f), lcdCol.RectTransform),
             out GUITextBlock resLabel, out GUITextBlock resUnit,
-            "RES", "OHM", "Contact resistance.", GUIStyle.SubHeadingFont);
+            Texts.Get("ui_res"), Texts.Get("ui_res_unit"), Texts.Get("ui_res_tooltip"), GUIStyle.SubHeadingFont);
 
         GUITextBlock leakDisplay = GUI.CreateDigitalDisplay(
             new RectTransform(new Vector2(1.0f, 0.25f), lcdCol.RectTransform),
             out GUITextBlock leakLabel, out GUITextBlock leakUnit,
-            "LEAK", "mA", "Ground leakage current.", GUIStyle.SubHeadingFont);
+            Texts.Get("ui_leak"), "mA", Texts.Get("ui_leak_tooltip"), GUIStyle.SubHeadingFont);
 
         GUITextBlock tempDisplay = GUI.CreateDigitalDisplay(
             new RectTransform(new Vector2(1.0f, 0.25f), lcdCol.RectTransform),
             out GUITextBlock tempLabel, out GUITextBlock tempUnit,
-            "TEMP", "°C", "Enclosure temperature.", GUIStyle.SubHeadingFont);
+            Texts.Get("ui_temp"), "°C", Texts.Get("ui_temp_tooltip"), GUIStyle.SubHeadingFont);
 
         int uniformUnitW = Math.Max(
             GUI.IntScale(36),
@@ -323,14 +323,14 @@ public static class JunctionBoxUi
         };
 
         new GUITextBlock(new RectTransform(new Vector2(0.55f, 1.0f), repairHeader.RectTransform),
-            "MAINTENANCE", textColor: GUIStyle.TextColorBright, font: GUIStyle.SubHeadingFont, textAlignment: Alignment.CenterLeft)
+            Texts.Get("ui_maintenance"), textColor: GUIStyle.TextColorBright, font: GUIStyle.SubHeadingFont, textAlignment: Alignment.CenterLeft)
         {
             AutoScaleHorizontal = true,
             CanBeFocused = false,
         };
 
         var headerStatusText = new GUITextBlock(new RectTransform(new Vector2(0.45f, 1.0f), repairHeader.RectTransform),
-            "LIVE", textColor: GUIStyle.Orange, font: GUIStyle.SubHeadingFont, textAlignment: Alignment.CenterRight)
+            Texts.Get("ui_live"), textColor: GUIStyle.Orange, font: GUIStyle.SubHeadingFont, textAlignment: Alignment.CenterRight)
         {
             AutoScaleHorizontal = true,
             CanBeFocused = false,
@@ -362,7 +362,7 @@ public static class JunctionBoxUi
         {
             Stretch = true,
             AbsoluteSpacing = GUI.IntScale(8),
-            ToolTip = "Local circuit breaker.",
+            ToolTip = Texts.Get("ui_breaker_tooltip"),
         };
 
         ushort targetItemId = powerTransfer.Item.ID;
@@ -371,7 +371,7 @@ public static class JunctionBoxUi
             style: "SwitchHorizontal")
         {
             ClickSound = GUISoundType.UISwitch,
-            ToolTip = "Local circuit breaker.",
+            ToolTip = Texts.Get("ui_breaker_tooltip"),
             OnClicked = (_, _) =>
             {
                 if (activeWork == null)
@@ -383,7 +383,7 @@ public static class JunctionBoxUi
         };
 
         var breakerStateText = new GUITextBlock(new RectTransform(new Vector2(0.60f, 1.0f), breakerGroup.RectTransform),
-            "BREAKER ON", textColor: GUIStyle.Orange, font: GUIStyle.SubHeadingFont, textAlignment: Alignment.CenterLeft)
+            Texts.Get("ui_breaker_on"), textColor: GUIStyle.Orange, font: GUIStyle.SubHeadingFont, textAlignment: Alignment.CenterLeft)
         {
             AutoScaleHorizontal = true,
             CanBeFocused = false,
@@ -401,7 +401,7 @@ public static class JunctionBoxUi
         var coverStatusFrame = new GUIFrame(new RectTransform(new Vector2(0.50f, 1.0f), controlsRow.RectTransform), style: null)
         {
             CanBeFocused = true,
-            ToolTip = "Junction Box cover.",
+            ToolTip = Texts.Get("ui_cover_tooltip"),
         };
         var coverOpenLight = GUI.CreateIndicatorLight(
             new RectTransform(new Vector2(1.0f, 0.0f), coverStatusFrame.RectTransform, Anchor.CenterLeft)
@@ -409,7 +409,7 @@ public static class JunctionBoxUi
                 MinSize = new Point(0, ledRowH),
                 MaxSize = new Point(int.MaxValue, ledRowH),
             },
-            "IndicatorLightYellow", "COVER SEALED", "Junction Box cover.");
+            "IndicatorLightYellow", Texts.Get("ui_cover_sealed"), Texts.Get("ui_cover_tooltip"));
 
         NormalizeAllIndicatorLights(powerTransfer, fuseOkLight, fuseBlownLight, fuseBypassLight, coverOpenLight);
 
@@ -447,7 +447,7 @@ public static class JunctionBoxUi
         var sealedHeadlineText = new GUITextBlock(new RectTransform(new Vector2(1.0f, 0.0f), sealedCavityContent.RectTransform)
         {
             MinSize = new Point(0, GUI.IntScale(24)),
-        }, "HOUSING SEALED", textColor: GUIStyle.TextColorBright, font: GUIStyle.SubHeadingFont, textAlignment: Alignment.Center)
+        }, Texts.Get("ui_housing_sealed"), textColor: GUIStyle.TextColorBright, font: GUIStyle.SubHeadingFont, textAlignment: Alignment.Center)
         {
             AutoScaleHorizontal = true,
             CanBeFocused = false,
@@ -600,7 +600,7 @@ public static class JunctionBoxUi
 
         if (activeWork != null)
         {
-            SetLocalHint("Busy...", GUIStyle.Orange);
+            SetLocalHint(Texts.Get("ui_busy"), GUIStyle.Orange);
             return true;
         }
 
@@ -616,7 +616,7 @@ public static class JunctionBoxUi
             }
             else
             {
-                SetLocalHint("Cover is sealed.", GUIStyle.Orange);
+                SetLocalHint(Texts.Get("msg_cover_sealed"), GUIStyle.Orange);
             }
             return true;
         }
@@ -669,7 +669,7 @@ public static class JunctionBoxUi
             }
             else
             {
-                SetLocalHint("No fuse or wire fault.", GUIStyle.Orange);
+                SetLocalHint(Texts.Get("ui_no_wire_fault"), GUIStyle.Orange);
             }
         }
         else if (IsScrewdriver(draggedItem))
@@ -701,7 +701,7 @@ public static class JunctionBoxUi
         }
         else
         {
-            SetLocalHint($"{draggedItem.Name}: not applicable.", GUIStyle.Orange);
+            SetLocalHint(Texts.Get("ui_item_not_applicable", "[item]", draggedItem.Name), GUIStyle.Orange);
         }
 
         return true;
@@ -711,7 +711,7 @@ public static class JunctionBoxUi
     {
         if (!SafetyAndRepair.CanStartAction(item, character, action, out string reason))
         {
-            SetLocalHint(reason, GUIStyle.Orange);
+            SetLocalHint(Texts.Get(reason), GUIStyle.Orange);
             return;
         }
 
@@ -803,22 +803,11 @@ public static class JunctionBoxUi
         activeWork = null;
     }
 
-    private static string FormatWorkLabel(RepairActionKind action) => action switch
+    private static string FormatWorkLabel(RepairActionKind action)
     {
-        RepairActionKind.OpenHousing => "Unscrewing...",
-        RepairActionKind.CloseHousing => "Sealing...",
-        RepairActionKind.DryMoisture => "Drying...",
-        RepairActionKind.CleanCorrosion => "Cleaning...",
-        RepairActionKind.ReplaceFuse => "Replacing Fuse...",
-        RepairActionKind.BypassFuse => "Wiring Bypass...",
-        RepairActionKind.TightenTerminal => "Tightening...",
-        RepairActionKind.ReflowSolder => "Soldering...",
-        RepairActionKind.ReplaceCapacitor => "Soldering Capacitor...",
-        RepairActionKind.RewireInsulation => "Rewiring...",
-        RepairActionKind.TapeInsulation => "Taping...",
-        RepairActionKind.FineTune => "Calibrating...",
-        _ => "Working...",
-    };
+        string label = Texts.Get($"work_{action.ToString().ToLowerInvariant()}");
+        return string.IsNullOrEmpty(label) ? Texts.Get("work_generic") : label;
+    }
 
     private static void NormalizeAllIndicatorLights(
         PowerTransfer pt,
@@ -929,18 +918,18 @@ public static class JunctionBoxUi
         float skill,
         bool live)
     {
-        var tags = new List<string> { live ? "LIVE" : "ISOLATED" };
-        if (item.InWater || character.InWater) { tags.Add("WET"); }
-        if (state.FineTunedBonus > 0.10f) { tags.Add("TUNED"); }
+        var tags = new List<string> { live ? Texts.Get("ui_live") : Texts.Get("ui_isolated") };
+        if (item.InWater || character.InWater) { tags.Add(Texts.Get("ui_wet")); }
+        if (state.FineTunedBonus > 0.10f) { tags.Add(Texts.Get("ui_tuned")); }
         ui.HeaderStatusText.Text = string.Join(" | ", tags);
         ui.HeaderStatusText.TextColor = live ? GUIStyle.Orange : GUIStyle.Green;
 
         ui.BreakerSwitch.Selected = !state.BreakerOff;
-        ui.BreakerStateText.Text = state.BreakerOff ? "BREAKER OFF" : "BREAKER ON";
+        ui.BreakerStateText.Text = state.BreakerOff ? Texts.Get("ui_breaker_off") : Texts.Get("ui_breaker_on");
         ui.BreakerStateText.TextColor = state.BreakerOff ? GUIStyle.Green : GUIStyle.Orange;
 
         ui.CoverOpenLight.Selected = state.HousingOpen;
-        ui.CoverOpenLight.Text = state.HousingOpen ? "COVER OPEN" : "COVER SEALED";
+        ui.CoverOpenLight.Text = state.HousingOpen ? Texts.Get("ui_cover_open") : Texts.Get("ui_cover_sealed");
         ui.CoverOpenLight.TextBlock.OverrideTextColor(state.HousingOpen ? Color.Yellow : GUIStyle.TextColorNormal);
 
         if (!state.HousingOpen)
@@ -952,17 +941,17 @@ public static class JunctionBoxUi
 
             if (state.TemperatureCelsius >= 85.0f)
             {
-                ui.SealedHeadlineText.Text = $"OVERHEATING ({state.TemperatureCelsius:0.#} °C)";
+                ui.SealedHeadlineText.Text = Texts.Get("ui_overheating", "[temp]", state.TemperatureCelsius.ToString("0.#", CultureInfo.InvariantCulture));
                 ui.SealedHeadlineText.TextColor = GUIStyle.Red;
             }
             else if (!state.IsOperational)
             {
-                ui.SealedHeadlineText.Text = state.BreakerOff ? "BREAKER ISOLATED" : "OFFLINE FAULT";
+                ui.SealedHeadlineText.Text = state.BreakerOff ? Texts.Get("ui_breaker_isolated") : Texts.Get("ui_offline_fault");
                 ui.SealedHeadlineText.TextColor = GUIStyle.Orange;
             }
             else
             {
-                ui.SealedHeadlineText.Text = "HOUSING SEALED";
+                ui.SealedHeadlineText.Text = Texts.Get("ui_housing_sealed");
                 ui.SealedHeadlineText.TextColor = GUIStyle.TextColorBright;
             }
         }
@@ -1062,38 +1051,38 @@ public static class JunctionBoxUi
 
         if (state.Moisture >= 0.05f)
         {
-            list.Add(new SymptomEntry("moisture", SymptomIcons.Kind.Moisture, "Internal Moisture",
+            list.Add(new SymptomEntry("moisture", SymptomIcons.Kind.Moisture, Texts.Get("symptom_moisture"),
                 $"{state.Moisture * 100:0}%", Math.Clamp(state.Moisture, 0.25f, 1f), Color.DeepSkyBlue));
         }
 
         if (state.FuseBlown)
         {
-            list.Add(new SymptomEntry("fuse", SymptomIcons.Kind.BlownFuse, "Blown Fuse",
-                "OPEN", 1.0f, GUIStyle.Red));
+            list.Add(new SymptomEntry("fuse", SymptomIcons.Kind.BlownFuse, Texts.Get("symptom_fuse_blown"),
+                Texts.Get("symptom_fuse_blown_metric"), 1.0f, GUIStyle.Red));
         }
         else if (state.FuseBypassed)
         {
-            list.Add(new SymptomEntry("fuse", SymptomIcons.Kind.WireBypass, "Wire Bypass",
-                "BYPASS", 0.5f, Color.Yellow));
+            list.Add(new SymptomEntry("fuse", SymptomIcons.Kind.WireBypass, Texts.Get("symptom_fuse_bypassed"),
+                Texts.Get("symptom_fuse_bypassed_metric"), 0.5f, Color.Yellow));
         }
 
         if (state.Corrosion >= corrosionThreshold)
         {
-            list.Add(new SymptomEntry("corrosion", SymptomIcons.Kind.Corrosion, "Corroded Contacts",
-                hasMultimeter ? $"{0.2f + state.Corrosion * 58f:0.#} OHM" : string.Empty,
+            list.Add(new SymptomEntry("corrosion", SymptomIcons.Kind.Corrosion, Texts.Get("symptom_corrosion"),
+                hasMultimeter ? $"{0.2f + state.Corrosion * 58f:0.#} {Texts.Get("ui_res_unit")}" : string.Empty,
                 Math.Clamp(state.Corrosion, 0.2f, 1f), state.Corrosion >= 0.45f ? GUIStyle.Orange : Color.Yellow));
         }
 
         if (state.LooseTerminal >= looseThreshold)
         {
-            list.Add(new SymptomEntry("loose", SymptomIcons.Kind.LooseTerminal, "Loose Terminal",
+            list.Add(new SymptomEntry("loose", SymptomIcons.Kind.LooseTerminal, Texts.Get("symptom_loose"),
                 $"{state.LooseTerminal * 100:0}%", Math.Clamp(state.LooseTerminal, 0.2f, 1f),
                 state.LooseTerminal >= 0.45f ? GUIStyle.Orange : Color.Yellow));
         }
 
         if (state.CapacitorDamage >= capThreshold)
         {
-            list.Add(new SymptomEntry("capacitor", SymptomIcons.Kind.CapacitorRipple, "Degraded Capacitor",
+            list.Add(new SymptomEntry("capacitor", SymptomIcons.Kind.CapacitorRipple, Texts.Get("symptom_capacitor"),
                 $"{state.CapacitorDamage * 100:0}%", Math.Clamp(state.CapacitorDamage, 0.25f, 1f), GUIStyle.Orange));
         }
 
@@ -1101,31 +1090,31 @@ public static class JunctionBoxUi
         {
             if (state.InsulationTaped)
             {
-                list.Add(new SymptomEntry("tape", SymptomIcons.Kind.TapePatch, "Electrical Tape Patch",
-                    "TEMP", 0.45f, Color.Yellow));
+                list.Add(new SymptomEntry("tape", SymptomIcons.Kind.TapePatch, Texts.Get("symptom_tape"),
+                    Texts.Get("symptom_tape_metric"), 0.45f, Color.Yellow));
             }
             else
             {
-                list.Add(new SymptomEntry("insulation", SymptomIcons.Kind.ScorchedInsulation, "Scorched Insulation",
+                list.Add(new SymptomEntry("insulation", SymptomIcons.Kind.ScorchedInsulation, Texts.Get("symptom_insulation"),
                     $"{state.InsulationDamage * 100:0}%", Math.Clamp(state.InsulationDamage, 0.35f, 1f), GUIStyle.Red));
             }
         }
 
         if (state.InsulationDamage < 0.05f && state.TemperatureCelsius >= heatThreshold)
         {
-            list.Add(new SymptomEntry("heat", SymptomIcons.Kind.ScorchedInsulation, "Overheating",
+            list.Add(new SymptomEntry("heat", SymptomIcons.Kind.ScorchedInsulation, Texts.Get("symptom_heat"),
                 $"{state.TemperatureCelsius:0.#} °C", Math.Clamp((state.TemperatureCelsius - 60f) / 60f, 0.25f, 1f), GUIStyle.Orange));
         }
 
         if (state.FineTunedBonus > 0.10f)
         {
-            list.Add(new SymptomEntry("tuned", SymptomIcons.Kind.FineTuned, "Fine-Tuned",
+            list.Add(new SymptomEntry("tuned", SymptomIcons.Kind.FineTuned, Texts.Get("symptom_tuned"),
                 $"+{state.FineTunedBonus * 100:0}%", state.FineTunedBonus, Color.LightCyan));
         }
 
         if (list.Count == 0 && state.IsHealthyForTuning)
         {
-            list.Add(new SymptomEntry("nominal", SymptomIcons.Kind.Nominal, "Internals Nominal",
+            list.Add(new SymptomEntry("nominal", SymptomIcons.Kind.Nominal, Texts.Get("symptom_nominal"),
                 string.Empty, 1.0f, GUIStyle.Green));
         }
 
@@ -1148,7 +1137,7 @@ public static class JunctionBoxUi
 
         if (recent)
         {
-            ui.FeedbackText.Text = Plugin.LastActionMessage;
+            ui.FeedbackText.Text = Texts.Get(Plugin.LastActionMessage);
             ui.FeedbackText.TextColor = Plugin.LastActionOutcome switch
             {
                 ActionOutcome.Success => GUIStyle.Green,

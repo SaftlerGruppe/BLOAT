@@ -55,7 +55,6 @@ In the game's mod settings, set by the host: passive wear rate, housing resilien
 
 - **Not tested with a game client:** the Maintenance window, the Multimeter readouts, the Status Monitor colours, particles and sounds, and what other players see in multiplayer.
 - **Not tested in a real campaign:** device state is written to and read from the campaign save by tested code, but the game's own save and load around it have only been read in its source.
-- All interface texts and action messages are hardcoded English, not yet in `English.xml`.
 - Passive wear makes every powered box turn yellow (advisory) on the Status Monitor after about five minutes of a round, all at once.
 - No `preview.jpg` and no Workshop page yet.
 
