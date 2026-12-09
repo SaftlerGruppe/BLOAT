@@ -53,6 +53,11 @@ public static class TurretSwitching
         public Item Home = null!;
         /// <summary>The turret of the order as we last saw or gave it; a different one means someone gave a new order.</summary>
         public Item Current = null!;
+        /// <summary>
+        /// The objective the game built for the order as we last saw or gave it. Every order given builds a new one,
+        /// so a different one on the same turret means someone gave the order again there.
+        /// </summary>
+        public AIObjective? Objective;
         /// <summary>The last time the current turret had something in reach.</summary>
         public double LastInReach;
         /// <summary>The last time any turret the bot could use had something in reach.</summary>
@@ -76,8 +81,16 @@ public static class TurretSwitching
         nextCheckTime = Timing.TotalTime + CheckIntervalSeconds;
 
         // The server runs the bots; a client only shows them.
-        if (GameMain.NetworkMember is { IsClient: true } || !ModSettings.Gunnery.SwitchTurrets.Value || GameMain.GameSession is not { IsRunning: true })
+        if (GameMain.NetworkMember is { IsClient: true } || GameMain.GameSession is not { IsRunning: true })
         {
+            gunners.Clear();
+            return;
+        }
+        if (!ModSettings.Gunnery.SwitchTurrets.Value)
+        {
+            // Switched off while a gunner is away from its post: it goes back, so the setting takes effect at once
+            // and the player finds every gunner where they ordered it.
+            ReturnAllToPost();
             gunners.Clear();
             return;
         }
@@ -112,17 +125,20 @@ public static class TurretSwitching
     private static void Check(Character character, Order order, Turret turret)
     {
         double now = Timing.TotalTime;
+        AIObjective? objective = OrderObjective(character, turret.Item);
         if (!gunners.TryGetValue(character, out Gunner? gunner))
         {
             gunners[character] = gunner = new Gunner { Home = turret.Item, Current = turret.Item, LastInReach = now, LastThreat = now };
         }
-        else if (gunner.Current != turret.Item)
+        else if (GivenAnew(gunner, turret.Item, objective))
         {
             // Not our doing: a player (or a tool) ordered the bot to this turret, which is its post from now on.
+            // That includes the turret the bot had changed to by itself: the order was given again there.
             gunner.Home = gunner.Current = turret.Item;
             gunner.LastInReach = gunner.LastThreat = now;
             gunner.LastSwitch = double.NegativeInfinity;
         }
+        if (objective != null) { gunner.Objective = objective; }
 
         float current = ThreatValue(turret, character);
         if (current > 0f) { gunner.LastThreat = now; }
@@ -168,6 +184,58 @@ public static class TurretSwitching
         }
     }
 
+    /// <summary>
+    /// Whether the order the bot follows is one somebody else gave since we last looked: on another turret than the one
+    /// we know, or on the same turret with a new objective.
+    /// </summary>
+    private static bool GivenAnew(Gunner gunner, Item turretItem, AIObjective? objective)
+    {
+        return gunner.Current != turretItem || (objective != null && gunner.Objective != null && objective != gunner.Objective);
+    }
+
+    /// <summary>The objective the game built for the bot's Operate Weapons order on <paramref name="turretItem"/>, if it has one yet.</summary>
+    private static AIObjective? OrderObjective(Character character, Item turretItem)
+    {
+        if (character.AIController is not HumanAIController { ObjectiveManager: { } manager }) { return null; }
+        foreach (Order order in manager.CurrentOrders)
+        {
+            if (order.Identifier == OrderIdentifier && order.TargetEntity == turretItem) { return order.Objective; }
+        }
+        return null;
+    }
+
+    /// <summary>Sends every gunner that is away from its post back to it; for when turret switching is switched off.</summary>
+    private static void ReturnAllToPost()
+    {
+        foreach (var (character, gunner) in gunners.ToList())
+        {
+            if (gunner.Current == gunner.Home || character.Removed || character.IsDead) { continue; }
+            if (FindOrder(character) is not { TargetItemComponent: Turret turret } order) { continue; }
+            // An order somebody gave meanwhile stays as it is.
+            if (GivenAnew(gunner, turret.Item, OrderObjective(character, turret.Item))) { continue; }
+            if (gunner.Home.Removed || gunner.Home.GetComponent<Turret>() is not Turret home || !IsUsable(home, character, order)) { continue; }
+            Switch(character, order, home, gunner, announce: false);
+        }
+    }
+
+    /// <summary>
+    /// For the test command: makes <paramref name="character"/> change to <paramref name="turret"/> as if that turret
+    /// had something in reach, so what follows a change can be tested where no creature is active (a server without
+    /// players). Returns what happened.
+    /// </summary>
+    public static string ForceSwitch(Character character, Turret turret)
+    {
+        if (FindOrder(character) is not { TargetItemComponent: Turret current } order) { return $"{character.Name} is not following an Operate Weapons order."; }
+        if (!gunners.TryGetValue(character, out Gunner? gunner)) { return $"{character.Name} is not watched yet (or turret switching is off); try again in a second."; }
+        if (current == turret) { return $"{character.Name} is already at {turret.Item.Name} ({turret.Item.ID})."; }
+        if (!IsUsable(turret, character, order)) { return $"{turret.Item.Name} ({turret.Item.ID}) is not usable for {character.Name}."; }
+        gunner.LastThreat = Timing.TotalTime;
+        Switch(character, order, turret, gunner, announce: true);
+        return gunner.Current == turret.Item
+            ? $"{character.Name} changes to {turret.Item.Name} ({turret.Item.ID})."
+            : $"{character.Name} could not be ordered to {turret.Item.Name} ({turret.Item.ID}).";
+    }
+
     /// <summary>The same order on another turret, as if the order's giver had given it there.</summary>
     private static void Switch(Character character, Order order, Turret turret, Gunner gunner, bool announce)
     {
@@ -178,6 +246,8 @@ public static class TurretSwitching
         gunner.Current = turret.Item;
         gunner.LastSwitch = gunner.LastInReach = Timing.TotalTime;
         character.SetOrder(newOrder, isNewOrder: true, speak: false, force: true);
+        // Our own order: its objective is the one to compare later ones with.
+        gunner.Objective = OrderObjective(character, turret.Item);
 
         if (GameMain.NetworkMember is { IsServer: true })
         {

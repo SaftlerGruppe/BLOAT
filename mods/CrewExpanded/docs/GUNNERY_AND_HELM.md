@@ -49,12 +49,14 @@ objective of the mod's to clean up. Both run from the plugin's post-update hook 
 - **G4 Staying.** After a change the bot stays at least 8 s, so a creature circling the sub doesn't keep it walking.
 - **G5 Going back.** The turret the order was given on is the bot's **post**. Once no usable turret has had anything in
   reach for *Return to the ordered turret after* (20 s), the bot goes back to it. If the post is gone or taken, the
-  turret the bot is at becomes its post. An Operate Weapons order from anyone else (a player, a tool) on another turret
-  makes that one the post.
+  turret the bot is at becomes its post. An Operate Weapons order from anyone else (a player, a tool) makes the turret
+  it names the post, also when that is the turret the bot had changed to by itself (the mod tells such an order from
+  its own by the objective the game builds for every order given).
 - **G6 Telling the players.** When it changes turrets the bot says vanilla's own line for taking an order by itself.
   On a server the order is sent to the clients with the bot as its speaker, so their crew lists show the new turret
   (the game sends an order only when it has a speaker). Going back to the post is silent.
-- **Off** (*Switch turrets*): gunners stay at their turret, as in the unmodded game.
+- **Off** (*Switch turrets*): gunners stay at their turret, as in the unmodded game. Switched off while a gunner is
+  away from its post, the gunner goes back to it at once (if the post is still usable).
 
 Not covered: enemies **inside** another submarine (vanilla decides those with rules about outposts and enemy subs that
 are not repeated here), and targets that are items. The gunner then stays where it is, as in vanilla.
@@ -82,6 +84,8 @@ are not repeated here), and targets that are items. The gunner then stays where 
   30 s, or *Give up an approach after* (300 s) without docking end the approach. On the time limit the bot says so and
   holds position; the order stays *maintain position*.
 - **H7 Off** (*Dock at the destination*): nothing changes, the autopilot circles at the level's end as in vanilla.
+  Switched off during an approach, the approach ends: the bot gets its *navigate* order back and the autopilot is set
+  to its route again. A sub that has already docked stays docked.
 - **H8 Campaigns.** In a campaign, docking with an outpost leaves the level (`CampaignMode.ShouldLoadNextLocation`);
   a player at the terminal is asked first. That stays the players' decision: with *Dock in campaigns too* off (the
   default) the bot brings the sub into position, says "We're in position below …" and holds there, where the
@@ -99,15 +103,21 @@ Under the headings *Operate Weapons* and *Steer* ([SETTINGS.md](SETTINGS.md)): `
 ## Tests
 
 - Helm, on a dedicated server and in the game client: `tests/helm_docks_at_destination.json`,
-  `tests/helm_approach_starts_in_range.json`, `tests/helm_dock_switched_off.json`.
+  `tests/helm_approach_starts_in_range.json`, `tests/helm_dock_switched_off.json`,
+  `tests/helm_dock_switched_off_midway.json`.
 - Gunnery, in the game client only: `tests/client/gunnery_switches_turret.json`,
   `tests/client/gunnery_switch_off.json`. A server without players switches every creature off
   (`Character.UpdateAll`), and neither vanilla's turret code nor G2 counts those, so there is nothing to shoot at on
   the headless test server.
+- Gunnery, on a dedicated server: `tests/gunnery_setting_off_returns.json` and
+  `tests/gunnery_reorder_at_away_turret.json` check what follows a change of turrets. The change itself is made by the
+  test command `bloat_crewexpanded_gunnerswitch`, in place of the creature a server without players can't have.
 - Hand runs (2026-12-09, bots only, watched from the free camera): two whole trips on the level `bloatmodded1`, at
   difficulty 0 and 30, ended docked by the captain; see the pull request.
 
-Test commands: `bloat_crewexpanded_gunners` (each watched gunner with its turret and its post) and
+Test commands: `bloat_crewexpanded_gunners` (each watched gunner with its turret and its post),
+`bloat_crewexpanded_gunnerswitch [character id] [turret item id]` (makes a gunner change to that turret as if it had
+something in reach) and
 `bloat_crewexpanded_docking` (approaches under way with phase and port distance, how the last one ended, and for a
 pilot that is navigating why no approach has started yet).
 

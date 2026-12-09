@@ -191,6 +191,7 @@ Cheat commands (enable cheats first) for repeatable tests:
 - `bloat_crewexpanded_sorttrace [on|off]`: prints what Sort Storage bots decide (which item goes where, what they give up on) to the console.
 - `bloat_crewexpanded_hold [item id] [character id]`: puts an item into a character's hands, for scenarios that need a held item (such as the held-weapon rule).
 - `bloat_crewexpanded_gunners`: lists the bots on Operate Weapons the mod watches, with the turret each is at and the one it was ordered to.
+- `bloat_crewexpanded_gunnerswitch [character id] [turret item id]`: makes a bot on Operate Weapons change to that turret as if it had something in reach, for testing what follows a change on a server without players (no active creatures there).
 - `bloat_crewexpanded_docking`: lists the docking approaches under way (bot, phase, distance between the ports), how the last one ended, and why a navigating bot hasn't started one yet.
 
 Automated scenarios for [BaroRemote](../BaroRemote/README.md) are in [tests/](tests/README.md).

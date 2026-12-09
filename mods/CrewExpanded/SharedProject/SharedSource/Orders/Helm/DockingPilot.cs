@@ -58,6 +58,8 @@ public static class DockingPilot
         public Character Pilot = null!;
         public DockingPort Source = null!;
         public DockingPort Target = null!;
+        /// <summary>The option of the order the approach replaced (navigate to the destination, or back).</summary>
+        public Identifier Option;
         public Phase Phase;
         public double Started;
         /// <summary>When the current try began: the start, or the last time the sub was pushed out of its waiting place.</summary>
@@ -79,7 +81,7 @@ public static class DockingPilot
         nextCheckTime = Timing.TotalTime + CheckIntervalSeconds;
 
         // The server steers; a client only shows it.
-        if (GameMain.NetworkMember is { IsClient: true } || !ModSettings.Helm.Dock.Value
+        if (GameMain.NetworkMember is { IsClient: true }
             || GameMain.GameSession is not { IsRunning: true } || Level.Loaded == null || Level.IsLoadedOutpost)
         {
             approaches.Clear();
@@ -94,6 +96,9 @@ public static class DockingPilot
                 approaches.Remove(steering);
             }
         }
+
+        // Switched off: the approaches under way have just ended (Continue), and none starts.
+        if (!ModSettings.Helm.Dock.Value) { return; }
 
         foreach (Character character in Character.CharacterList)
         {
@@ -111,7 +116,7 @@ public static class DockingPilot
         if (WhyNot(pilot, order, steering, out DockingPort source, out DockingPort target, out Vector2 lineUpPosition) != null) { return; }
 
         double now = Timing.TotalTime;
-        approaches[steering] = new Approach { Pilot = pilot, Source = source, Target = target, Phase = Phase.LineUp, Started = now, TryStarted = now, LastAtHelm = now };
+        approaches[steering] = new Approach { Pilot = pilot, Source = source, Target = target, Option = order.Option, Phase = Phase.LineUp, Started = now, TryStarted = now, LastAtHelm = now };
 
         // From here the bot holds positions we name. Its order says so; "navigate" would also undock the sub again.
         Order holdOrder = order.WithOption(MaintainPosition).WithManualPriority(order.ManualPriority);
@@ -181,6 +186,13 @@ public static class DockingPilot
         // A new order, or the autopilot switched off or sent elsewhere at the terminal: the players have taken over.
         Order? order = pilot.GetCurrentOrderWithTopPriority();
         if (order == null || order.Identifier != OrderIdentifier || order.Option != MaintainPosition || order.TargetItemComponent != steering) { return "the pilot has another order"; }
+        if (!ModSettings.Helm.Dock.Value)
+        {
+            // Switched off in the middle of an approach: the bot gets back the order the approach replaced, and the
+            // trip goes on as in the unmodded game. Left on "maintain position", the sub would stay where it is.
+            Resume(pilot, order, steering, approach);
+            return "switched off";
+        }
         if (!steering.AutoPilot || !steering.MaintainPos)
         {
             // The bot's AI changes objectives on its own clock: for a moment after the order changed, the old
@@ -190,8 +202,6 @@ public static class DockingPilot
             Hold(steering, approach.Phase == Phase.LineUp ? LineUpPosition(source, target) : DockingPort.GetSubPositionForDockingFromBelow(source, target));
             return null;
         }
-        if (!ModSettings.Helm.Dock.Value) { return "switched off"; }
-
         if (pilot.SelectedItem == steering.Item)
         {
             approach.LastAtHelm = now;
@@ -257,6 +267,18 @@ public static class DockingPilot
             steering.Item.SendSignal(new Signal { value = "1", sender = pilot, strength = 1f }, "toggle_docking");
         }
         return null;
+    }
+
+    /// <summary>Undoes what starting the approach did: the order and the autopilot navigate again.</summary>
+    private static void Resume(Character pilot, Order order, Steering steering, Approach approach)
+    {
+        Order navigate = order.WithOption(approach.Option).WithManualPriority(order.ManualPriority);
+        pilot.SetOrder(navigate, isNewOrder: true, speak: false, force: true);
+        SendToClients(navigate, pilot);
+        // The approach set the autopilot to hold a position, so it also sets it back. (Vanilla's objective only
+        // does that for an order a player gave.)
+        if (approach.Option == Back) { steering.SetDestinationLevelStart(); } else { steering.SetDestinationLevelEnd(); }
+        SendToClients(steering);
     }
 
     /// <summary>

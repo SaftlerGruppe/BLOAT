@@ -18,6 +18,9 @@ Most scenarios run several phases in one round, each phase checking one behaviou
 | `helm_docks_at_destination.json` | Helm H1 to H5: the captain ordered to navigate to the destination takes over near the outpost (order becomes *maintain position*), lines the sub up below the port, docks, and stays docked |
 | `helm_approach_starts_in_range.json` | Helm H2: with a 30 m range the bot keeps to vanilla's route until that has brought the sub below the outpost, then docks |
 | `helm_dock_switched_off.json` | Helm H7: with `helmdock` off the order stays *navigate to destination*, the autopilot stays on its route and nothing docks |
+| `helm_dock_switched_off_midway.json` | Helm H7: `helmdock` switched off during an approach: the order is *navigate to destination* again, the autopilot is back on its route and nothing docks |
+| `gunnery_setting_off_returns.json` | Gunnery, Off: `gunneryswitchturrets` switched off while a gunner is away from its post (sent there by the test command `bloat_crewexpanded_gunnerswitch`): it goes back to the turret it was ordered to |
+| `gunnery_reorder_at_away_turret.json` | Gunnery G5: Operate Weapons given again on the turret a gunner changed to makes that turret its post; it doesn't walk back |
 | `client/gunnery_switches_turret.json` | Gunnery G1 to G5, **game client only**: a gunner ordered to the lower coilgun changes to the upper one for a crawler above the sub, kills it, and returns to the lower one |
 | `client/gunnery_switch_off.json` | Gunnery G6, **game client only**: with `gunneryswitchturrets` off the gunner stays at the turret it was ordered to |
 | `core_storage_ranking.json` | `Destinations.FindStorage` / `StorageRank`: cabinets before crates, player restrictions rank 4, crates only as a last resort and never for items that prefer other storage |
