@@ -99,7 +99,9 @@ public static class WorldTools
             "identifier (e.g. repairsystems, operatereactor, follow, wait; options and targets as in the game's command " +
             "interface). action=dismiss clears its orders. action=move_to sends a bot to a hull or position and makes " +
             "it wait there. action=interact makes the character select or use an item directly. action=teleport " +
-            "moves any character instantly. Check the outcome with world_get (ai.order, ai.objective) after game_tick.",
+            "moves any character instantly. An order counts like a player's order: the bot may change what a device " +
+            "is set to (steer with navigatetodestination sets the autopilot's destination). Check the outcome with " +
+            "world_get (ai.order, ai.objective) after game_tick.",
             """
             {"type":"object","properties":{
               "character":{"type":"integer","description":"Entity id of the character."},
@@ -733,6 +735,33 @@ public static class WorldTools
         };
     }
 
+    private static readonly System.Reflection.PropertyInfo OverrideProperty =
+        typeof(AIObjectiveOperateItem).GetProperty(nameof(AIObjectiveOperateItem.Override))!;
+
+    /// <summary>
+    /// Makes an order given through this tool count like a player's order.
+    /// </summary>
+    /// <remarks>
+    /// A bot that operates a device only changes what the device is set to when its objective has
+    /// <c>Override</c>, and the game sets that from the order's giver: "Don't override unless it's an order by a
+    /// player" (<c>AIObjectiveManager.CreateObjective</c>: steer, pump, and the default for operating an item).
+    /// An order from this tool has no giver, so "steer, navigate to destination" was accepted and carried out,
+    /// and the autopilot stayed on "maintain position". A dedicated server has no player to name as the giver,
+    /// and a client in the free camera has none either, so the flag is set on the objective the order created.
+    /// <c>Override</c> is init-only, which is why this one assignment goes through reflection.
+    /// </remarks>
+    private static void LetOrderOverride(Character character, Order order)
+    {
+        if (order.IsDismissal || character.AIController is not HumanAIController { ObjectiveManager: { } manager }) { return; }
+        foreach (Order current in manager.CurrentOrders)
+        {
+            if (current.Identifier == order.Identifier && current.Objective is AIObjectiveOperateItem { Override: false } operate)
+            {
+                OverrideProperty.SetValue(operate, true);
+            }
+        }
+    }
+
     private static void RequireBot(Character character)
     {
         if (character.AIController is not HumanAIController)
@@ -745,6 +774,7 @@ public static class WorldTools
     {
         order = order.WithManualPriority(CharacterInfo.HighestManualOrderPriority);
         character.SetOrder(order, isNewOrder: true, speak: false, force: true);
+        LetOrderOverride(character, order);
 #if SERVER
         // Tells the clients, so their crew list shows the order.
         GameMain.Server?.SendOrderChatMessage(new OrderChatMessage(order, character, sender: null));

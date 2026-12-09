@@ -88,7 +88,7 @@ Runs in this order. The first failure stops the scenario; the assertions are the
 | Key | Meaning |
 | --- | --- |
 | `mods` | Package names that must be enabled. The scenario does not enable them: start the server with them (`barotest.sh --mod Name`) or call `mods_set_enabled` first. Their plugin settings are set to their defaults for the scenario (and put back afterwards), so a test never depends on what the host's settings file holds: the game client on the same machine shares it. A `mods_reload` step makes a plugin read that file again, so after one the defaults and the scenario's `settings` are applied again; a setting changed by an earlier step is not. |
-| `round` | Arguments of `round_start`, among them `bots`, `jobs` (job identifiers for the bots, in crew order), `lock_sub` (hold the submarine in place) and `level_data`, `mirror`, `sub_position` (a given level; see [A level from a campaign](#a-level-from-a-campaign)). A round that is still running is ended first. Without `round` nothing is started or ended: the scenario runs in the round that is running, or in the lobby (for mod tools, or when the steps start rounds themselves). |
+| `round` | Arguments of `round_start`, among them `bots`, `jobs` (job identifiers for the bots, in crew order), `lock_sub` (hold the submarine in place), `control` (client only: `first` makes the first crew member the player's character; by default the whole crew are bots, as on a server) and `level_data`, `mirror`, `sub_position` (a given level; see [A level from a campaign](#a-level-from-a-campaign)). A round that is still running is ended first. Without `round` nothing is started or ended: the scenario runs in the round that is running, or in the lobby (for mod tools, or when the steps start rounds themselves). |
 | `spawns` | A list of `world_spawn` argument objects. `ref` names the spawned entity. |
 | `refs` | Names for entities that already exist: name → filter as in `world_list`. The first match is taken; no match is a failure. |
 | `set` | A list of `world_set` argument objects: one `id`, or a `filter` with `"match": "all"`. |
@@ -276,6 +276,10 @@ it runs, `steps_done` shows how far it is. Only one scenario runs at a time.
 - `tests/vanilla_bot_repairs.json`: refs, an order, waiting for an AI to finish a job.
 - `tests/vanilla_refs_in_strings.json`: `${name}` in a console command, a red line that is no error.
 - `tests/vanilla_round_jobs_and_lock.json`: chosen bot jobs, a submarine held in place.
+- `tests/vanilla_steer_order_sets_destination.json`: an order that changes what a device is set to.
+- `tests/vanilla_unknown_argument.json`: calls that are expected to fail (`expect_error`).
+- `tests/client_read_player_character.json`: a scenario for the game client only. Files named
+  `client_*` are left out by `tests/vanilla_*.json` and fail on a dedicated server.
 - `tests/vanilla_batch_set_and_remove.json`: `filter` with `match: "all"`, and the cap.
 - `tests/vanilla_objective_inspection.json`: telling an order from an autonomous objective.
 - `tests/vanilla_time_scale.json`: a time scale for the whole scenario, changed by a step.

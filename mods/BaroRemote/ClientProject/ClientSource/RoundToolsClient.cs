@@ -32,7 +32,12 @@ public static partial class RoundTools
         SubmarineInfo sub = FindSubmarine(Args.Str(args, "submarine") ?? "Dugong");
         string seed = Args.Str(args, "level_seed") is { Length: > 0 } s ? s : ToolBox.RandomSeed(8);
         float? difficulty = (float?)Args.Num(args, "difficulty");
-        int bots = Math.Clamp(Args.Int(args, "bots", DefaultBots), 1, 16);    // singleplayer needs one character to control
+        int bots = Math.Clamp(Args.Int(args, "bots", DefaultBots), 1, 16);    // the crew manager needs a crew
+        string control = (Args.Str(args, "control") ?? "none").ToLowerInvariant();
+        if (control is not ("none" or "first"))
+        {
+            throw new ToolException($"Unknown control \"{control}\". Use none or first.");
+        }
 
         var session = new GameSession(sub, GameModePreset.DevSandbox, missionPrefabs: null);
         if (requestedLevel is { } level)
@@ -54,6 +59,16 @@ public static partial class RoundTools
             info.SetNameBasedOnJob();
         }
         session.CrewManager!.InitSinglePlayerRound();
+
+        if (control == "none")
+        {
+            // The game hands the first crew member to the player. A player's character has no AI, so a test
+            // that expects it to work, or a round that is only watched, stood still with it. This is what the
+            // console command "freecam" does, without needing cheats: nobody is controlled, the camera is free.
+            Character.Controlled = null;
+            GameMain.GameScreen.Cam.TargetPos = Microsoft.Xna.Framework.Vector2.Zero;
+            if (Submarine.MainSub is { } mainSub) { GameMain.GameScreen.Cam.Position = mainSub.WorldPosition; }
+        }
     }
 
     // The singleplayer round is loaded synchronously inside BeginStart.

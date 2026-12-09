@@ -6,7 +6,7 @@ public static class Instructions
     public const string Text = """
         BaroRemote runs inside a Barotrauma game instance (a 2D co-op submarine simulator) and lets you inspect, control and test it. It exists to test mods: change a mod, run a scenario, read the result and the logs, repeat.
 
-        The instance is either a headless dedicated server (target "server", the main use) or a singleplayer client. Call game_state first. A server waits in the lobby; a client waits in the main menu. Most tools need a running round: start one with round_start (5 to 30 s), end it with round_end. To test in a level found elsewhere (a campaign on a client, a cave), call level_snapshot there and pass its level_data, mirror and sub_position to round_start on the server.
+        The instance is either a headless dedicated server (target "server", the main use) or a singleplayer client. Call game_state first. A server waits in the lobby; a client waits in the main menu. Most tools need a running round: start one with round_start (5 to 30 s), end it with round_end. The crew are bots on both; on a client the camera is free and a person can watch. To test in a level found elsewhere (a campaign on a client, a cave), call level_snapshot there and pass its level_data, mirror and sub_position to round_start on the server.
 
         Tools
         - State and world: game_state, level_snapshot, world_list, world_get, world_set, world_spawn, world_remove, character_order, console_exec.
@@ -26,6 +26,8 @@ public static class Instructions
         - In the logs, "error" means the game flagged the line as an error. A line that is only printed in red is a warning.
         - A submarine without a helmsman drifts. Pass lock_sub to round_start when positions matter. Pass jobs to round_start to choose the bots' jobs.
         - Positions are world units, 100 units = 1 m. Hulls are the rooms of a submarine.
+        - An unknown argument fails the call and lists the tool's arguments.
+        - Bots do what character_order tells them, as if a player had ordered it (steer with navigatetodestination sets the autopilot). Nobody steers unless you order it.
         - A failed tool call returns isError with a message that says what to do. "game not ready" means the game loop is loading or paused: call game_state for the reason.
         - Mutating tools are logged in the game console with the [BaroRemote] prefix and are disabled while real players are connected, unless the host allowed them.
 

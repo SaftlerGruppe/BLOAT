@@ -24,7 +24,7 @@ Configured in [code]ModData/BaroRemote/BaroRemoteSettings.xml[/code]: localhost 
 [*]This is a [b]C# plugin[/b] (Barotrauma's official plugin system, no LuaCs) intended for [b]development machines[/b], not public servers.
 [*]Opens a [b]local-only[/b] HTTP server bound strictly to [code]127.0.0.1[/code] (localhost). Rejects browser cross-origin requests and refuses mutating calls while real players are connected unless explicitly enabled.
 [*]No telemetry, no external network calls, no process launching and no arbitrary file access.
-[*]Tested on Linux and Windows dedicated servers; the client build compiles as well.
+[*]Tested on Linux and Windows dedicated servers, and in the game client in singleplayer (a round started by the agent, played by bots and watched from the free camera).
 [/list]
 
 [h2]Source[/h2]

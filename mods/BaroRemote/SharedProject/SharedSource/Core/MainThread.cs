@@ -67,6 +67,22 @@ public static class MainThread
         }
     }
 
+    private static volatile string? busyWith;
+
+    /// <summary>
+    /// What the main thread is doing when a tool is about to block it for many seconds, or null. Cleared at
+    /// the end of an update that has picked up every queued call. Readable from any thread.
+    /// </summary>
+    /// <remarks>
+    /// A singleplayer round loads inside one game update, so the loop stands still for 5 to 30 s. Calls that
+    /// arrive meanwhile wait for it instead of being refused as "game not ready": a scenario that had just
+    /// started its round looked like a broken game to whoever polled scenario_status.
+    /// </remarks>
+    public static string? BusyWith => busyWith;
+
+    /// <summary>Announces work that blocks the main thread until the next update. Main thread only.</summary>
+    public static void BlockingUntilNextUpdate(string what) => busyWith = what;
+
     /// <summary>The latest <c>game_state</c> as JSON text, refreshed by the main thread. Readable from any thread.</summary>
     public static string StateSnapshot => stateSnapshot;
 
@@ -129,6 +145,10 @@ public static class MainThread
             if (Stopwatch.GetElapsedTime(start).TotalMilliseconds > StartBudgetMs) { break; }
         }
 
+        // Only once every call that queued up meanwhile has been picked up: a waiting HTTP thread
+        // must never see "not busy" and "not started" together.
+        if (Incoming.IsEmpty) { busyWith = null; }
+
         Interlocked.Exchange(ref lastPumpTimestamp, Stopwatch.GetTimestamp());
     }
 
@@ -181,5 +201,6 @@ public static class MainThread
         Running.Clear();
         Interlocked.Exchange(ref lastPumpTimestamp, 0);
         speedWindowStart = 0;
+        busyWith = null;
     }
 }

@@ -48,8 +48,18 @@ public static class Entities
     };
 
     /// <summary>All entities that pass the filter, in the game's own order.</summary>
+    /// <summary>What a filter may hold; "offset" and "limit" belong to world_list, which passes its arguments as the filter.</summary>
+    private static readonly string[] FilterKeys =
+        ["id", "kind", "prefab", "tag", "name", "team", "job", "alive", "hull", "container", "near", "radius", "offset", "limit"];
+
     public static List<Entity> Select(JsonObject filter)
     {
+        // A misspelt key would be skipped and the filter would match more than it says.
+        if (filter.Select(p => p.Key).FirstOrDefault(k => !FilterKeys.Contains(k)) is { } unknown)
+        {
+            throw new ToolException($"Unknown filter key \"{unknown}\". Keys: {string.Join(", ", FilterKeys.Take(FilterKeys.Length - 2))}.");
+        }
+
         if (Args.Has(filter, "id"))
         {
             return [Require(Args.Int(filter, "id", 0))];
@@ -241,7 +251,36 @@ public static class Entities
         }
 
         ISerializableEntity owner = PropertyOwner(entity, component);
-        return ValueToJson(RequireProperty(owner, property).GetValue(owner));
+        SerializableProperty found = RequireProperty(owner, property);
+        try
+        {
+            return ValueToJson(GetValueQuietly(found, owner));
+        }
+        catch (Exception e)
+        {
+            throw new ToolException($"Property {found.Name} of \"{owner.Name}\" cannot be read: {e.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Reads a property the way <c>SerializableProperty.GetValue</c> does, but lets a throwing getter throw.
+    /// </summary>
+    /// <remarks>
+    /// The game's GetValue reports a throwing getter with <c>DebugConsole.ThrowError</c> and returns false. Some
+    /// getters throw on purpose: <c>Character.Wallet</c> does in singleplayer. Listing a character's properties
+    /// there logged an error for a value nobody asked for, which fails a scenario and, on a client, opened the
+    /// console and paused the game.
+    /// </remarks>
+    private static object? GetValueQuietly(SerializableProperty property, object owner)
+    {
+        try
+        {
+            return property.PropertyInfo.GetValue(owner);
+        }
+        catch (System.Reflection.TargetInvocationException e) when (e.InnerException != null)
+        {
+            throw e.InnerException;
+        }
     }
 
     private static bool TryReadComputed(Entity entity, string property, out JsonNode? value)
@@ -407,12 +446,13 @@ public static class Entities
             if (editableOnly && property.GetAttribute<Editable>() == null) { continue; }
             try
             {
-                json[property.Name] = ValueToJson(property.GetValue(owner));
+                json[property.Name] = ValueToJson(GetValueQuietly(property, owner));
             }
-            catch (Exception)
+            catch (Exception e)
             {
-                // A getter of a half-initialized component may throw. One bad property must not hide the rest.
-                json[property.Name] = "<unreadable>";
+                // A getter of a half-initialized component may throw, and some throw on purpose
+                // (Character.Wallet in singleplayer). One bad property must not hide the rest.
+                json[property.Name] = $"<unreadable: {e.Message}>";
             }
         }
         return json;

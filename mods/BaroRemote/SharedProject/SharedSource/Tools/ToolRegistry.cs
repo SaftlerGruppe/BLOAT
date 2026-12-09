@@ -38,6 +38,7 @@ public static class ToolRegistry
     public static IEnumerator<ToolResult?> Begin(ToolDef tool, JsonObject args)
     {
         MainThread.Assert();
+        tool.RejectUnknownArgs(args);
 
         if (tool.Mutating)
         {

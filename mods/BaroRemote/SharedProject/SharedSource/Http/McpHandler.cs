@@ -45,6 +45,9 @@ public static class McpHandler
     /// <summary>How long a call may wait for the main thread to pick it up before "game not ready" is reported.</summary>
     private const double StartTimeoutSeconds = 5.0;
 
+    /// <summary>How long a call waits for a main thread that announced blocking work, e.g. loading a round.</summary>
+    private const double BusyWaitSeconds = 45.0;
+
     /// <summary>Largest tool result sent back. Lists are paginated, this is the last line of defence.</summary>
     private const int MaxResultChars = 120_000;
 
@@ -325,6 +328,17 @@ public static class McpHandler
         MainThread.Enqueue(job);
 
         Task finished = await Task.WhenAny(job.Completion.Task, Task.Delay(TimeSpan.FromSeconds(StartTimeoutSeconds)));
+
+        // The main thread said it would be away for a while (a singleplayer round is loading): the call
+        // stays queued. game_state is answered from the snapshot as before, so there is always a way to ask.
+        double waited = StartTimeoutSeconds;
+        while (finished != job.Completion.Task && !job.Started && MainThread.BusyWith != null
+               && tool.Name != "game_state" && waited < BusyWaitSeconds)
+        {
+            finished = await Task.WhenAny(job.Completion.Task, Task.Delay(TimeSpan.FromSeconds(0.25)));
+            waited += 0.25;
+        }
+
         if (finished != job.Completion.Task && !job.Started)
         {
             job.Abandoned = true;
@@ -365,6 +379,10 @@ public static class McpHandler
             return "the game loop has not started yet (still loading content, or blocked by a prompt such as the code-mod approval dialog)";
         }
         double seconds = MainThread.SecondsSinceLastUpdate;
+        if (MainThread.BusyWith is { } busy)
+        {
+            return $"{busy} (the game loop has not updated for {seconds:0.0} s); call again in a few seconds";
+        }
         return seconds > 1.0
             ? $"the game loop has not updated for {seconds:0.0} s (loading a round, generating a level, or frozen)"
             : "the main thread is busy";

@@ -24,9 +24,15 @@ public static class RemoteSettings
     private static readonly StringSetting AutoApproveCodePackagesSetting =
         new("bloat_baroremote_auto_approve_code_packages".ToIdentifier(), "", "BaroRemote (dev only): LocalMods code packages to approve automatically, comma-separated");
 
+    private static readonly BooleanSetting KeepConsoleClosedSetting =
+        new("bloat_baroremote_keep_console_closed".ToIdentifier(), true, "BaroRemote: errors do not open the debug console (an open console pauses singleplayer)");
+
     public static int Port { get; private set; } = DefaultPort;
     public static string Token { get; private set; } = "";
     public static bool AllowMutationsWithPlayers { get; private set; }
+
+    /// <summary>Client only: an error must not open the debug console. Read from any thread.</summary>
+    public static bool KeepConsoleClosed { get; private set; } = true;
     public static IReadOnlyList<string> AutoApproveCodePackages { get; private set; } = [];
 
     /// <summary>
@@ -43,11 +49,13 @@ public static class RemoteSettings
         TokenSetting.ShowInUI = false;
         AllowMutationsWithPlayersSetting.ShowInUI = true;
         AutoApproveCodePackagesSetting.ShowInUI = false;
+        KeepConsoleClosedSetting.ShowInUI = true;
 
         Services.Settings.RegisterSetting(PortSetting);
         Services.Settings.RegisterSetting(TokenSetting);
         Services.Settings.RegisterSetting(AllowMutationsWithPlayersSetting);
         Services.Settings.RegisterSetting(AutoApproveCodePackagesSetting);
+        Services.Settings.RegisterSetting(KeepConsoleClosedSetting);
 
         try
         {
@@ -61,6 +69,7 @@ public static class RemoteSettings
         Port = PortSetting.Value is > 0 and < 65536 ? PortSetting.Value : DefaultPort;
         Token = TokenSetting.Value.Trim();
         AllowMutationsWithPlayers = AllowMutationsWithPlayersSetting.Value;
+        KeepConsoleClosed = KeepConsoleClosedSetting.Value;
         AutoApproveCodePackages = AutoApproveCodePackagesSetting.Value
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     }

@@ -47,12 +47,42 @@ public sealed record ToolDef(
     }
 
     private static JsonObject ParseSchema(string schema) => JsonNode.Parse(schema)!.AsObject();
+
+    /// <summary>
+    /// Refuses arguments the tool's schema does not name.
+    /// </summary>
+    /// <remarks>
+    /// The tools read their arguments by name, so a misspelt one would simply be skipped and the
+    /// call would run with the default: <c>events_poll</c> with "cursor" instead of "since_cursor"
+    /// returns the first page again and again, <c>world_list</c> with a nested "filter" lists
+    /// everything. Objects the schema leaves open (no "properties") are checked by their readers.
+    /// </remarks>
+    public void RejectUnknownArgs(JsonObject args) => RejectUnknown(Name, InputSchema, args);
+
+    private static void RejectUnknown(string owner, JsonObject schema, JsonObject args)
+    {
+        if (schema["properties"] is not JsonObject known) { return; }
+        foreach (KeyValuePair<string, JsonNode?> arg in args)
+        {
+            if (!known.TryGetPropertyValue(arg.Key, out JsonNode? argSchema))
+            {
+                throw new ToolException($"Unknown argument \"{arg.Key}\" for {owner}. Arguments: {Args.NameList(known.Select(p => p.Key))}.");
+            }
+            if (arg.Value is JsonObject nested && argSchema is JsonObject nestedSchema)
+            {
+                RejectUnknown($"{owner}.{arg.Key}", nestedSchema, nested);
+            }
+        }
+    }
 }
 
 /// <summary>Reads tool arguments with error messages that name the argument.</summary>
 public static class Args
 {
     public static bool Has(JsonObject args, string name) => args.TryGetPropertyValue(name, out JsonNode? node) && node is not null;
+
+    /// <summary>Names for an error message: "a, b, c", or "none".</summary>
+    public static string NameList(IEnumerable<string> names) => string.Join(", ", names) is { Length: > 0 } list ? list : "none";
 
     public static string? Str(JsonObject args, string name)
     {
