@@ -169,4 +169,13 @@
   <bloat_engineerexpanded_msg_tuning_needs_skill>Requires Electrical skill 65+ or an Overclocking talent.</bloat_engineerexpanded_msg_tuning_needs_skill>
   <bloat_engineerexpanded_msg_tuning_needs_tools>Fine-tuning requires a Screwdriver and a Multimeter.</bloat_engineerexpanded_msg_tuning_needs_tools>
   <bloat_engineerexpanded_msg_wiring_sound>The wiring is not scorched.</bloat_engineerexpanded_msg_wiring_sound>
+
+  <!-- Sabotage (traitors only) -->
+  <bloat_engineerexpanded_ui_sabotage>SABOTAGE</bloat_engineerexpanded_ui_sabotage>
+  <bloat_engineerexpanded_ui_sabotage_tooltip>Work the terminals loose and nick the insulation. Needs a Screwdriver.</bloat_engineerexpanded_ui_sabotage_tooltip>
+  <bloat_engineerexpanded_work_sabotage>Sabotaging...</bloat_engineerexpanded_work_sabotage>
+  <bloat_engineerexpanded_msg_not_traitor>Only a traitor would do that.</bloat_engineerexpanded_msg_not_traitor>
+  <bloat_engineerexpanded_msg_already_sabotaged>There is nothing left to loosen.</bloat_engineerexpanded_msg_already_sabotaged>
+  <bloat_engineerexpanded_msg_sabotage_shocked>Shocked while tampering with live terminals!</bloat_engineerexpanded_msg_sabotage_shocked>
+  <bloat_engineerexpanded_msg_sabotaged>Terminals loosened, insulation nicked.</bloat_engineerexpanded_msg_sabotaged>
 </infotexts>

@@ -84,6 +84,7 @@ public static class SafetyAndRepair
             RepairActionKind.ReflowSolder => (5.5f, 2.4f),
             RepairActionKind.ReplaceCapacitor or RepairActionKind.RewireInsulation => (8.0f, 3.6f),
             RepairActionKind.FineTune => (5.0f, 2.5f),
+            RepairActionKind.Sabotage => (8.0f, 3.6f),
             _ => (2.5f, 1.2f),
         };
 
@@ -191,6 +192,11 @@ public static class SafetyAndRepair
                     reason = "msg_tuning_needs_skill";
                     return false;
                 }
+                return true;
+            case RepairActionKind.Sabotage:
+                if (!character.IsTraitor) { reason = "msg_not_traitor"; return false; }
+                if (!TryFindScrewdriver(character, out _, out _)) { reason = "msg_requires_screwdriver"; return false; }
+                if (IsSabotaged(state)) { reason = "msg_already_sabotaged"; return false; }
                 return true;
             default:
                 return false;
@@ -621,10 +627,49 @@ public static class SafetyAndRepair
                 return new RepairActionResult(ActionOutcome.Success, "msg_tuned");
             }
 
+            case RepairActionKind.Sabotage:
+            {
+                // Checked here and not only in the interface: the server runs whatever action a client asks for.
+                if (!character.IsTraitor)
+                {
+                    return new RepairActionResult(ActionOutcome.NotApplicable, "msg_not_traitor");
+                }
+                if (!state.HousingOpen)
+                {
+                    return new RepairActionResult(ActionOutcome.HousingMustBeOpen, "msg_open_first");
+                }
+                if (!TryFindScrewdriver(character, out _, out bool isVde))
+                {
+                    return new RepairActionResult(ActionOutcome.MissingToolOrPart, "msg_requires_screwdriver");
+                }
+                if (IsSabotaged(state))
+                {
+                    return new RepairActionResult(ActionOutcome.NotApplicable, "msg_already_sabotaged");
+                }
+                if (live && MaybeShockOnLiveWork(character, item, isVde, skill01, state.Archetype))
+                {
+                    return new RepairActionResult(ActionOutcome.Shocked, "msg_sabotage_shocked");
+                }
+
+                // Nothing breaks on the spot: the box starts cutting out and runs hot, and looks worn rather
+                // than tampered with. Both faults are repaired the usual way.
+                state.LooseTerminal = Math.Max(state.LooseTerminal, SabotageLooseTerminal);
+                state.InsulationDamage = Math.Max(state.InsulationDamage, SabotageInsulationDamage);
+                state.FineTunedBonus = 0f;
+                state.MarkDirty();
+                return new RepairActionResult(ActionOutcome.Success, "msg_sabotaged");
+            }
+
             default:
                 return new RepairActionResult(ActionOutcome.NotApplicable, "msg_cannot_act");
         }
     }
+
+    private const float SabotageLooseTerminal = 0.80f;
+    private const float SabotageInsulationDamage = 0.30f;
+
+    private static bool IsSabotaged(ElectricalDeviceState state) =>
+        state.LooseTerminal >= SabotageLooseTerminal && state.InsulationDamage >= SabotageInsulationDamage;
 
     // A repair with nothing to repair is refused before it uses up a part. Only for faults that are plain to
     // see in the open housing: swapping a capacitor or scrubbing contacts on a guess still costs the part.

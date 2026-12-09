@@ -32,6 +32,7 @@ Sealed housings have buffers: a short flood, a small hit or a brief voltage spik
 - Drag a tool or part from your inventory onto the Maintenance window to use it. Each action takes a few seconds, less with a higher Electrical skill.
 - Working on a live box can shock you. Steel Wool or a Soldering Iron on a live box always goes wrong. The breaker makes work safe; an Insulated Screwdriver, Engineer clothing and dry feet lower the risk.
 - An open housing floods at once. While it is live it shocks anyone wading or swimming in the same room within about 150 px of it, at most once every 5 seconds.
+- A **traitor** gets a SABOTAGE button in the open housing (Screwdriver needed). It works the terminals loose and nicks the insulation: the box starts cutting out and runs hot, and both faults are repaired the usual way. The game's own sabotage does not apply to managed boxes.
 - A healthy box can be **fine-tuned** (Electrical 65+, Screwdriver and Multimeter): it wears half as fast and takes surges better until the tuning fades.
 - The Status Monitor's electrical view shows green / yellow / orange / red per box, not the fault itself.
 
@@ -59,7 +60,7 @@ In the game's mod settings, set by the host: passive wear rate, housing resilien
 
 ## Console commands
 
-Cheat commands for testing (`enablecheats` first): `ee_list`, `ee_inspect <id>`, `ee_fault <id> <fault> [0..1]`, `ee_clear <id>`, `ee_stress <id> <kind> <amount>`, `ee_action <id> <action> [characterId]`, `ee_rescan`, `ee_persist <save|load>`, `ee_wear <seconds>`, `ee_bystander <id> <characterId> <dx> [waterDepth]`. `help <command>` shows the details.
+Cheat commands for testing (`enablecheats` first): `ee_list`, `ee_inspect <id>`, `ee_fault <id> <fault> [0..1]`, `ee_clear <id>`, `ee_stress <id> <kind> <amount>`, `ee_action <id> <action> [characterId]`, `ee_rescan`, `ee_traitor <characterId> <0|1>`, `ee_persist <save|load>`, `ee_wear <seconds>`, `ee_bystander <id> <characterId> <dx> [waterDepth]`. `help <command>` shows the details.
 
 ## Building and testing
 

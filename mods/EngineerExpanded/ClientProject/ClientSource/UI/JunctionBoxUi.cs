@@ -73,6 +73,7 @@ public static class JunctionBoxUi
         public required GUIButton BreakerSwitch { get; init; }
         public required GUITextBlock BreakerStateText { get; init; }
         public required GUIFrame CoverStatusFrame { get; init; }
+        public required GUIButton SabotageButton { get; init; }
         public required GUITickBox CoverOpenLight { get; init; }
         public required GUIFrame CavityFrame { get; init; }
         public required GUILayoutGroup SealedCavityContent { get; init; }
@@ -460,6 +461,29 @@ public static class JunctionBoxUi
             Visible = false,
         };
 
+        // Traitors only, and only with the housing open. It takes the place of the game's own sabotage
+        // button, which sits in the repair interface that is hidden on managed boxes.
+        var sabotageButton = new GUIButton(
+            new RectTransform(new Vector2(0.34f, 0.0f), cavityFrame.RectTransform, Anchor.BottomRight)
+            {
+                MinSize = new Point(0, GUI.IntScale(22)),
+                AbsoluteOffset = new Point(GUI.IntScale(6), GUI.IntScale(6)),
+            },
+            Texts.Get("ui_sabotage"), style: "GUIButtonSmall")
+        {
+            ToolTip = Texts.Get("ui_sabotage_tooltip"),
+            Visible = false,
+            OnClicked = (_, _) =>
+            {
+                if (activeWork == null && Character.Controlled is Character saboteur
+                    && ElectricalDeviceRegistry.TryGet(targetItem, out ElectricalDeviceState targetState))
+                {
+                    BeginAction(targetItem, targetState, saboteur, RepairActionKind.Sabotage);
+                }
+                return true;
+            },
+        };
+
         // Repair Row 4: Footer slot holding FeedbackText OR active timed DeviceProgressBar
         int footerH = GUI.IntScale(24);
         var footerSlot = new GUIFrame(new RectTransform(new Vector2(1.0f, 0.0f), repairContent.RectTransform)
@@ -518,6 +542,7 @@ public static class JunctionBoxUi
             RepairWindow = repairWindow,
             HeaderStatusText = headerStatusText,
             BreakerSwitch = breakerSwitch,
+            SabotageButton = sabotageButton,
             BreakerStateText = breakerStateText,
             CoverStatusFrame = coverStatusFrame,
             CoverOpenLight = coverOpenLight,
@@ -927,6 +952,9 @@ public static class JunctionBoxUi
         ui.BreakerSwitch.Selected = !state.BreakerOff;
         ui.BreakerStateText.Text = state.BreakerOff ? Texts.Get("ui_breaker_off") : Texts.Get("ui_breaker_on");
         ui.BreakerStateText.TextColor = state.BreakerOff ? GUIStyle.Green : GUIStyle.Orange;
+
+        ui.SabotageButton.Visible = state.HousingOpen && Character.Controlled is { IsTraitor: true };
+        ui.SabotageButton.Enabled = activeWork == null;
 
         ui.CoverOpenLight.Selected = state.HousingOpen;
         ui.CoverOpenLight.Text = state.HousingOpen ? Texts.Get("ui_cover_open") : Texts.Get("ui_cover_sealed");

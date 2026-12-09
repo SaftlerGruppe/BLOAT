@@ -48,6 +48,19 @@ public static class DebugCommands
             "ee_bystander <itemId> <characterId> <dx> [waterDepth]: Puts a character on the floor dx pixels beside a managed device, and sets the water in that room to a depth in pixels.",
             PlaceBystander);
 
+        Register("ee_traitor",
+            "ee_traitor <characterId> <0|1>: Marks a character as a traitor or clears the mark, to test sabotage.",
+            static (args, reply) =>
+            {
+                if (args.Length < 2 || !ushort.TryParse(args[0], out ushort id) || Entity.FindEntityByID(id) is not Character character)
+                {
+                    reply("Usage: ee_traitor <characterId> <0|1>");
+                    return;
+                }
+                character.IsTraitor = args[1] == "1";
+                reply($"[EngineerExpanded] {character.Name}: traitor={character.IsTraitor}");
+            });
+
         Register("ee_rescan",
             "ee_rescan: Starts managing Junction Boxes that appeared after the round started.",
             static (_, reply) => reply($"[EngineerExpanded] Rescan: {ElectricalDeviceRegistry.RegisterMissing()} new device(s)."));

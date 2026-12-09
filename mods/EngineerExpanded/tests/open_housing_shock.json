@@ -107,6 +107,18 @@
       "tick": 2
     },
     {
+      "comment": "Checked at once: a burn this small heals within half a minute.",
+      "wait_until": {
+        "property": "affliction.burn",
+        "of": {
+          "id": "$crew1"
+        },
+        "op": "gt",
+        "value": 5
+      },
+      "timeout": 2
+    },
+    {
       "call": "console_exec",
       "args": {
         "command": "ee_inspect ${jb}"
@@ -132,14 +144,6 @@
     },
     {
       "log": "Moisture=0.00 Corrosion=0.00 FuseBlown=False"
-    },
-    {
-      "property": "affliction.burn",
-      "of": {
-        "id": "$crew1"
-      },
-      "op": "gt",
-      "value": 1
     },
     {
       "property": "vitality",

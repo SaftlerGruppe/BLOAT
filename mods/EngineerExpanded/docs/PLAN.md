@@ -134,6 +134,7 @@ Scope is **Junction Boxes only** (`junctionbox` tag + `PowerTransfer` + `Repaira
 - **Campaign:** `CampaignPersistence` holds the crew submarine's non-default devices between rounds (taken when a round ends, because the game saves after the round-end hook), writes them on every save and applies them at round start. A device is found again by prefab, submarine name and its position in the submarine, not by entity id.
 - **Passive wear:** a powered box under way (not at a friendly outpost) reaches the advisory threshold after about 55 minutes at wear rate 1. Each box has its own pace, 0.5 to 1.5 times that, fixed by its place in the submarine, so boxes turn yellow one by one (37 to 111 minutes). Loose terminals take about twice as long. Wear below the threshold is saved with the campaign.
 - **Open-housing shock:** an open, live box shocks a character in the same room whose feet are in water at least 8 px deep and who is within 150 px along the floor, with a 5 s pause between shocks (stun 1.5 s).
+- **Sabotage:** `RepairActionKind.Sabotage`, for characters with `IsTraitor` only (checked on the server), with the housing open and a Screwdriver: loose terminal to 80 %, insulation damage to 30 %, fine-tuning lost; live work can shock. Vanilla `StartRepairing` is refused for sabotage as for repair, because both work on the condition.
 - **Texts:** every interface text and action message is a key in `English.xml` (`Core/Texts.cs`). The server sends the key of an action's result, so each client shows it in its own language.
 - **Unloading:** `Dispose()` lets every box transfer power again and rebuilds the vanilla popups.
 
@@ -150,7 +151,6 @@ Scope is **Junction Boxes only** (`junctionbox` tag + `PowerTransfer` + `Repaira
 
 - Nothing on the client is tested in game: interface, Status Monitor, effects, and what a multiplayer client sees.
 - Saving in a real campaign is untested (BaroRemote starts no campaigns); the hook order was read in the game's code.
-- Sabotaging a managed box does nothing.
 - Milestone 5 below.
 
 ---
