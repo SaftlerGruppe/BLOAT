@@ -1,0 +1,22 @@
+{
+  "name": "CrewExpanded core: after a tracked bot was removed, the round ends cleanly and the plugin unloads",
+  "ignore_log_errors": ["Plugin unloaded."],
+  "description": "Phase 1: every player bot gets the autonomous Restock objective, so ObjectiveTracker knows its manager. One bot is removed mid-round (as a despawned body would be), then the round ends: the cleanup must reset that bot's objectives without creating a network event for the removed character. The round is ended as a step, so errors logged during the cleanup fail the scenario. Phase 2: the package is reloaded. Smoke check for the removed-bot path of ObjectiveTracker on unload: the game must not warn that the old plugin could not be fully unloaded. A server reports only that failure, so the scenario waits and checks for its absence. Headless, nothing keeps a removed bot reachable, so this can't prove that no reference remains (plan Q11's leak went through client-side statics). The plugin's red 'Plugin unloaded.' console line counts as an error for BaroRemote and is ignored.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": {"mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 2, "difficulty": 0}
+  },
+  "steps": [
+    {"comment": "Phase 1: a tracked bot is removed, then the round ends without errors.", "tick": 2},
+    {"call": "world_remove", "args": {"id": "$crew2"}},
+    {"tick": 1},
+    {"call": "round_end", "args": {}},
+    {"tick": 1},
+    {"wait_until": {"round_running": false}, "timeout": 1},
+    {"comment": "Phase 2: the plugin reloads. The game checks the old plugin in the background within a few seconds. On a server it only reports a failure (the 'successfully unloaded' line is client-only).", "call": "mods_reload", "args": {"package": "CrewExpanded"}},
+    {"tick": 20}
+  ],
+  "assert": [
+    {"not": {"log": "could not be fully unloaded"}}
+  ]
+}

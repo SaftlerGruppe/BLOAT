@@ -1,6 +1,6 @@
 {
   "name": "CrewExpanded settings: with minimum health 50 %, a bot at about 70 % health goes mining",
-  "description": "docs/SETTINGS.md, mineminhealth 0.5. Same setup as mine_turnback_health: the bot has 30 internal damage (below the default 75 %, above 50 %). It must go out (leave every hull) within 180 s. Fails without the setting: mine_turnback_health shows the bot stays in at that health.",
+  "description": "docs/SETTINGS.md, mineminhealth 0.5. Same setup as mine_turnback_rules: the bot has 30 internal damage (below the default 75 %, above 50 %). It must go out (leave every hull) within 180 s. Fails without the setting: mine_turnback_rules shows the bot stays in at that health.",
   "setup": {
     "mods": ["CrewExpanded"],
     "round": {"mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 0, "difficulty": 0, "lock_sub": true},

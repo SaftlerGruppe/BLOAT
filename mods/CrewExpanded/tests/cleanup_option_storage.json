@@ -1,6 +1,6 @@
 {
   "name": "CrewExpanded Cleanup Items: the Storage option runs Sort Storage",
-  "description": "Since 1.9.0 Sort Storage is the Storage option of Cleanup Items in the order menu. As sort_moves_to_primary, but the assistant gets Cleanup Items with the option storage: it must carry the welding fuel tank from the medical cabinet to the engineering cabinet and the bandage the other way, then say the storage is sorted. Fails without the routing in Plugin.CreateCleanupObjective: the option is ignored and vanilla's loose-item cleanup never moves items between containers.",
+  "description": "Since 1.9.0 Sort Storage is the Storage option of Cleanup Items in the order menu. As sort_basics, but the assistant gets Cleanup Items with the option storage: it must carry the welding fuel tank from the medical cabinet to the engineering cabinet and the bandage the other way, then say the storage is sorted. Fails without the routing in Plugin.CreateCleanupObjective: the option is ignored and vanilla's loose-item cleanup never moves items between containers.",
   "setup": {
     "mods": ["CrewExpanded"],
     "round": {"mode": "sandbox", "submarine": "Humpback", "level_seed": "baroremote", "bots": 1, "jobs": ["assistant"], "difficulty": 0},

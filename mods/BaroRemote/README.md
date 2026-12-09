@@ -133,7 +133,7 @@ A rebuilt DLL only takes effect in a new process (see the design note), so the l
 server every time:
 
 ```bash
-tools/barotest.sh --mod CrewExpanded ../CrewExpanded/tests/loaditems_refills_oxygen_tank.json
+tools/barotest.sh --mod CrewExpanded ../CrewExpanded/tests/loaditems_options.json
 ```
 
 This builds BaroRemote and the mod (Linux server, Debug), deploys both, starts the server with

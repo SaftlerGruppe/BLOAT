@@ -1,6 +1,6 @@
 {
   "name": "CrewExpanded settings: with human enemies not looted, the dead pirate keeps everything",
-  "description": "docs/SETTINGS.md, loothumans off. Same setup as loot_pirate. The ordered assistant must leave every item on the body for 60 s, and the lootables command must report why. Fails without the setting: loot_pirate shows the bot loots it all.",
+  "description": "docs/SETTINGS.md, loothumans off. Same setup as loot_order. The ordered assistant must leave every item on the body for 60 s, and the lootables command must report why. Fails without the setting: loot_order shows the bot loots it all.",
   "setup": {
     "mods": ["CrewExpanded"],
     "round": {"mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "jobs": ["assistant"], "lock_sub": true, "difficulty": 0},

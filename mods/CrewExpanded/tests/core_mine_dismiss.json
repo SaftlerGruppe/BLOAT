@@ -1,0 +1,32 @@
+{
+  "name": "CrewExpanded core: a dismissed Mine Nearby bot puts its haul into storage, and puts back the plasma cutter it fetched",
+  "description": "OrderWatcher + AIObjectivePutAway (moved to Core). The sub is locked in place (a free sandbox sub drifts, and Mine Nearby waits for it to stop). Phase 1: test plants are attached next to the sub; plants rather than minerals, because test minerals spawned on a dedicated server can't be cut free (see tests/README.md). Once the bot carries a plant, the order is dismissed: the watcher notices, and the plant ends up in a container, not in the bot's inventory; nothing is taken over by another order. Phase 2: the same with a tool instead of a haul. A spawned captain carries no plasma cutter, so the order (minerals) fetches one from storage first. Right after that the order is dismissed: the cutter goes back into a container.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": {"mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 1, "difficulty": 0, "lock_sub": true}
+  },
+  "steps": [
+    {"comment": "Phase 1: dismissed while carrying a plant, the bot stores it.", "call": "console_exec", "args": {"command": "enablecheats"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_minetrace on"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_spawnresources plants 3"}},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "bloat_crewexpanded_minenearby", "option": "plants"}},
+    {"wait_until": {"exists": {"kind": "item", "tag": "plant", "container": "$crew1"}}, "timeout": 240},
+    {"comment": "The plant is in the inventory one AI update before the order counts it as its haul: wait for that.", "tick": 0.5},
+    {"call": "world_list", "args": {"kind": "item", "tag": "plant", "container": "$crew1"}, "ref": "haul"},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "dismiss"}},
+    {"wait_until": {"log": "order dismissed"}, "timeout": 5},
+    {"wait_until": {"all": [{"property": "Container", "of": {"id": "$haul"}, "op": "ne", "value": 0}, {"property": "Container", "of": {"id": "$haul"}, "op": "ne", "value": "$crew1"}]}, "timeout": 240},
+    {"wait_until": {"all": [{"exists": {"kind": "item", "tag": "plant", "container": "$crew1"}, "max": 0}, {"property": "Hull", "of": {"id": "$crew1"}, "op": "ne", "value": 0}, {"log": "took over", "max": 0}]}, "timeout": 1},
+    {"comment": "Phase 2: dismissed right after fetching a plasma cutter, the bot puts it back. Bot jobs are random; a captain is spawned so there's surely one without a cutter.", "call": "world_spawn", "args": {"kind": "character", "prefab": "human", "job": "captain"}, "ref": "captain"},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_spawnresources minerals 3"}},
+    {"call": "character_order", "args": {"character": "$captain", "action": "order", "order": "bloat_crewexpanded_minenearby", "option": "minerals"}},
+    {"wait_until": {"log": "got a plasma cutter"}, "timeout": 120},
+    {"call": "world_list", "args": {"kind": "item", "prefab": "plasmacutter", "container": "$captain"}, "ref": "cutter"},
+    {"call": "character_order", "args": {"character": "$captain", "action": "dismiss"}},
+    {"wait_until": {"log": "and the cutter"}, "timeout": 5},
+    {"wait_until": {"all": [{"property": "Container", "of": {"id": "$cutter"}, "op": "ne", "value": 0}, {"property": "Container", "of": {"id": "$cutter"}, "op": "ne", "value": "$captain"}]}, "timeout": 180}
+  ],
+  "assert": [
+    {"exists": {"kind": "item", "prefab": "plasmacutter", "container": "$captain"}, "max": 0}
+  ]
+}

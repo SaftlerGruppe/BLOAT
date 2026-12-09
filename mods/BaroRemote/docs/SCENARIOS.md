@@ -282,4 +282,4 @@ it runs, `steps_done` shows how far it is. Only one scenario runs at a time.
 - `tests/vanilla_events_list.json`: a mission round, listing the random events and their hidden monsters.
 - `tests/vanilla_level_data.json`: a campaign level rebuilt from its level data, the submarine placed above a cave.
 - `tests/failing_on_purpose.json`: fails by design; used to check that the test loop reports failures.
-- `../CrewExpanded/tests/loaditems_refills_oxygen_tank.json`: a test for a code mod of this repository.
+- `../CrewExpanded/tests/loaditems_options.json`: a test for a code mod of this repository.

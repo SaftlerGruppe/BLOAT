@@ -1,0 +1,40 @@
+{
+  "name": "CrewExpanded idle modes: Mine Nearby's idle mode is off by default and collects plants when on; an order during an idle trip brings the bot in and the haul is stored after dismissal",
+  "description": "docs/SETTINGS.md, mineautonomousenabled and idle modes. The Dugong is held in place and test plants are attached to the wall nearest it. Phase 1: with the defaults the idle assistant stays in. Switched on, it puts on a suit, goes out without an order, comes back with plants (FindSafety must let an idle bot on a trip stay outside) and stores them. Fails without the change: Mine Nearby had no idle entry. Phase 2: idle mining stays on; once the assistant is outside again with a plant it is ordered to Cleanup Items. Idle mining never runs under an order, even one with nothing to do right now (Cleanup Items with nothing loose, whose priority vanilla drops to 0, which would let idle work run): the trip turns back and the bot comes in. After the order is dismissed, the idle entry unloads the plants it collected into storage. Fails without the change (no idle mining), and if the idle trip carried on under the order (it did in 2 of 10 runs before the turn-back rule).",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": {"mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 1, "jobs": ["assistant"], "difficulty": 0, "lock_sub": true}
+  },
+  "steps": [
+    {"comment": "Phase 1: idle mining is off by default; switched on, the bot makes a full trip and stores the haul.", "call": "console_exec", "args": {"command": "enablecheats"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_minetrace on"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_spawnresources plants 3"}},
+    {"comment": "Off by default: the bot stays in.", "tick": 60},
+    {"wait_until": {"property": "Hull", "of": {"id": "$crew1"}, "op": "ne", "value": 0}, "timeout": 1},
+    {"call": "mods_settings_set", "args": {"package": "CrewExpanded", "setting": "mineautonomousenabled", "value": true}},
+    {"wait_until": {"property": "Hull", "of": {"id": "$crew1"}, "value": 0}, "timeout": 180},
+    {"wait_until": {"exists": {"kind": "item", "tag": "plant", "container": "$crew1"}, "min": 2}, "timeout": 240},
+    {"call": "world_list", "args": {"kind": "item", "tag": "plant", "container": "$crew1"}, "ref": "haul"},
+    {"wait_until": {"log": "Trip -> Return"}, "timeout": 240},
+    {"wait_until": {"property": "Hull", "of": {"id": "$crew1"}, "op": "ne", "value": 0}, "timeout": 120},
+    {"wait_until": {"all": [{"property": "Container", "of": {"id": "$haul"}, "op": "ne", "value": 0}, {"property": "Container", "of": {"id": "$haul"}, "op": "ne", "value": "$crew1"}]}, "timeout": 180},
+    {"wait_until": {"all": [{"property": "Order", "of": {"id": "$crew1"}, "op": "ne", "value": "bloat_crewexpanded_minenearby"}, {"log": "collected", "min": 2}, {"log": "turning back: health", "max": 0}, {"log": "turning back: tank", "max": 0}, {"log": "turning back: no diving suit", "max": 0}]}, "timeout": 1},
+    {"comment": "Phase 2: an order during the next idle trip. First the bot unloads everything of phase 1, so the plant it carries outside is a new one.", "wait_until": {"all": [{"exists": {"kind": "item", "tag": "plant", "container": "$crew1"}, "max": 0}, {"property": "Hull", "of": {"id": "$crew1"}, "op": "ne", "value": 0}]}, "timeout": 120},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_spawnresources plants 6"}},
+    {"wait_until": {"property": "Hull", "of": {"id": "$crew1"}, "value": 0}, "timeout": 180},
+    {"wait_until": {"exists": {"kind": "item", "tag": "plant", "container": "$crew1"}, "min": 1}, "timeout": 240},
+    {"comment": "The plant is in the inventory one AI update before the order counts it as its haul: wait for that.", "tick": 0.5},
+    {"call": "world_list", "args": {"kind": "item", "tag": "plant", "container": "$crew1"}, "ref": "haul2"},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "cleanupitems"}},
+    {"wait_until": {"log": "turning back: the bot got an order"}, "timeout": 30},
+    {"wait_until": {"property": "Hull", "of": {"id": "$crew1"}, "op": "ne", "value": 0}, "timeout": 120},
+    {"tick": 10},
+    {"wait_until": {"property": "Hull", "of": {"id": "$crew1"}, "op": "ne", "value": 0}, "timeout": 1},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "dismiss"}},
+    {"wait_until": {"all": [{"property": "Container", "of": {"id": "$haul2"}, "op": "ne", "value": 0}, {"property": "Container", "of": {"id": "$haul2"}, "op": "ne", "value": "$crew1"}]}, "timeout": 240},
+    {"comment": "Back to the default.", "call": "mods_settings_set", "args": {"package": "CrewExpanded", "setting": "mineautonomousenabled", "value": false}}
+  ],
+  "assert": [
+    {"property": "Container", "of": {"id": "$haul2"}, "op": "ne", "value": "$crew1"}
+  ]
+}
