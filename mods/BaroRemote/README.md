@@ -288,6 +288,11 @@ server it has no effect, because the server never asks.
   would build the level from the seed and see a different one; tools that change the game are
   disabled while players are connected anyway. The client path (singleplayer) compiles but has
   not been run.
+- Scenarios start with the plugin settings of the mods in `setup.mods` at their defaults, and put
+  the previous values back afterwards. Before, a scenario ran with whatever the host's settings
+  file held, and that file in `ModData` is shared with the game client on the same machine: idle
+  modes a player had switched on in their own game made `idle_mine_no_fallback` (CrewExpanded)
+  run out of time now and then.
 
 ## What changed in 0.5.0
 

@@ -313,6 +313,13 @@ public static class ScenarioRunner
             bool enabled = ContentPackageManager.EnabledPackages.Regular.Any(pkg => pkg.Name.Equals(modName, StringComparison.OrdinalIgnoreCase));
             state.Record("setup", $"mod {modName} enabled", enabled,
                 enabled ? null : $"The package \"{modName}\" is not enabled. Start the server with it (barotest.sh --mod {modName}) or call mods_set_enabled.");
+            if (!enabled) { continue; }
+            // Its plugin settings start at their defaults, not at what the host's settings file holds (put back in teardown).
+            List<string> reset = ModSettingsTools.ResetToDefaults(modName);
+            if (reset.Count > 0)
+            {
+                state.Record("setup", $"mod {modName} settings at their defaults ({string.Join(", ", reset)} reset)", true, null);
+            }
         }
 
         // --- setup: round ---
