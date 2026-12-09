@@ -197,6 +197,7 @@ public static class ScenarioRunner
                 {
                     ToolDef def = ToolRegistry.Find(tool) ?? throw new ToolException($"Unknown tool \"{tool}\".");
                     if (def.Name.StartsWith("scenario_", StringComparison.Ordinal)) { throw new ToolException("A scenario cannot run or start another scenario."); }
+                    def.RejectUnknownArgs(args);
                     steps = def.Run(args);
                 }
                 if (!steps.MoveNext())

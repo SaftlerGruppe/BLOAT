@@ -8,13 +8,16 @@ changed, built, started and tested without a human clicking through menus.
 > Built exclusively with Barotrauma's official C# Plugin API (`IBarotraumaPlugin`). **No LuaCs
 > required.** Nothing but the mod is installed: the plugin itself is the server.
 
-**Status:** version 0.6.0. Tested on a Linux dedicated server (game 1.15.34.1); 0.4.0 was also run
-on a Windows dedicated server, started by hand (`tools/barotest.sh` is Linux only). The client build
-(0.5.0) was run in a singleplayer campaign on Linux, to debug a CrewExpanded bot live: `game_state`,
-`world_list`, `world_get`, `logs_tail`, `console_exec`, `character_order`, `game_tick` and
-`mods_list` worked there; the other tools are not tested on a client. On the Steam Workshop as item
+**Status:** version 0.7.0. Tested on a Linux dedicated server (game 1.15.34.1); 0.4.0, 0.6.0 and
+0.7.0 were also run on a Windows dedicated server, started by hand (`tools/barotest.sh` is Linux
+only). The client build was run in singleplayer on Linux (0.5.0, a campaign) and on Windows (0.6.0
+and 0.7.0, sandbox rounds started with `round_start` and watched from the free camera): the example
+scenarios pass in the client except the one that needs mission mode; the mod tools
+(`mods_set_enabled`, `mods_reload`, `mods_settings_*`) are not tested on a client. On the Steam
+Workshop as item
 [3852524446](https://steamcommunity.com/sharedfiles/filedetails/?id=3852524446) (0.5.0 published so
-far). Version 0.6.0 rebuilds a given level
+far). Version 0.7.0 makes a round in the game client run without a person at the keyboard; see
+[What changed in 0.7.0](#what-changed-in-070). Version 0.6.0 rebuilds a given level
 (`round_start` `level_data`, `mirror`, `sub_position`, and the new `level_snapshot`) and starts
 scenarios with the tested mods' settings at their defaults; see
 [What changed in 0.6.0](#what-changed-in-060). Version 0.5.0 added the `OrderObjectiveTypes`
@@ -194,6 +197,7 @@ The settings file is `ModData/BaroRemote/BaroRemoteSettings.xml` in the game's s
   <Setting identifier="bloat_baroremote_token" value="" />
   <Setting identifier="bloat_baroremote_allow_mutations_with_players" value="false" />
   <Setting identifier="bloat_baroremote_auto_approve_code_packages" value="" />
+  <Setting identifier="bloat_baroremote_keep_console_closed" value="true" />
 </Settings>
 ```
 
@@ -203,6 +207,7 @@ The settings file is `ModData/BaroRemote/BaroRemoteSettings.xml` in the game's s
 | `bloat_baroremote_token` | empty | If set, every request except `/health` needs `Authorization: Bearer <token>`. |
 | `bloat_baroremote_allow_mutations_with_players` | off | Allows tools that change the game while real players are connected. Also in the game's mod settings. |
 | `bloat_baroremote_auto_approve_code_packages` | empty | **Development only, client only.** See below. |
+| `bloat_baroremote_keep_console_closed` | on | Client only. A logged error does not open the debug console, because an open console pauses singleplayer. The error is still in the console, in `logs_tail` and in scenario reports. Also in the game's mod settings. |
 
 ### Code-mod approval
 
@@ -270,10 +275,56 @@ server it has no effect, because the server never asks.
   - The scale goes back to 1 when a player connects (not tested with a real client) and when
     the plugin unloads. When a scenario ends, the scale from before the scenario is put back.
 - **Client:** the simulation stops while the console is open, in the pause menu, or when the
-  window is not focused (`pauseonfocuslost`). The time tools report that instead of hanging.
+  window is not focused (`pauseonfocuslost` in `config_player.xml`; set it to `false` for a round
+  that runs while you work in other windows). The time tools report that instead of hanging.
+  Errors no longer open the console (0.7.0). BaroRemote does not start the game and cannot click:
+  a person, or an agent with screen control, starts it and answers the code-mod prompt.
+- **Watching a round in the client:** `round_start` starts it with the whole crew as bots and
+  the camera free (WASD moves it). Give the bots their orders with `character_order`; they count
+  like a player's orders. A client round has a player point (the submarine and the camera), so
+  monsters near the submarine are awake and monster events take place, which an empty dedicated
+  server cannot show.
+- **A call with an unknown argument fails** and names the arguments the tool has.
 - Mod changes made through the tools last until the game exits. They are not written to the
   game's config.
 - There is no screenshot tool.
+
+## What changed in 0.7.0
+
+Found by running the client build on Windows: one round played by an agent, one played by bots and
+only watched. Each point below stopped or falsified such a round.
+
+- **`character_order` orders count like a player's.** The game lets a bot change what a device is
+  set to only when the order comes from a player ("Don't override unless it's an order by a
+  player": steer, pumps, and operating an item in general). BaroRemote's orders have no sender, so
+  the captain accepted "steer, navigate to destination", operated the helm, and the autopilot
+  stayed on "maintain position": the submarine did not move for 26 minutes and nothing reported an
+  error. In a watched round orders are the only way to tell the crew what to do, so they have to
+  act. (`tests/vanilla_steer_order_sets_destination.json`)
+- **A client round starts with the whole crew as bots**, camera free, like a round on a server.
+  Before, the first crew member was the player's character, which has no AI: it stood still and
+  ignored orders, so a watched round had no captain (or whoever came first), and two example
+  scenarios failed in the client. `"control": "first"` gives the old behaviour.
+- **An error no longer opens the debug console on a client.** An open console pauses singleplayer.
+  With nobody at the keyboard that is a dead stop: time stands still, every later scenario fails
+  with "simulated time is not passing", and only F3 in the game window helps. New setting
+  `bloat_baroremote_keep_console_closed` (on). A console that a person opens stays open.
+  (`tests/vanilla_error_does_not_stop_time.json`)
+- **Reading an entity logs no error.** `world_get` lists every property, and
+  `Character.Wallet` throws for the player's character in singleplayer; the game's property reader
+  reported that as an error, which failed the scenario and opened the console. Looking must not
+  change the round. An unreadable property now shows as `<unreadable: reason>`.
+  (`tests/client_read_player_character.json`, client only)
+- **A call with an unknown argument fails** and lists the tool's arguments; so does an unknown
+  filter key. Before, `events_poll` with `cursor` (the argument is `since_cursor`) returned the
+  first page for ever, and a script that waited for "no more events" never ended: the watched
+  round ran 95 minutes instead of 25. A misspelt filter key matched more than it said.
+  (`tests/vanilla_unknown_argument.json`; the 141 scenario files in this repository use no
+  unknown argument)
+- **Calls wait while a client round loads.** A singleplayer round loads inside one game update, so
+  for 5 to 30 s the game loop stands still. Calls in that time were refused as "game not ready",
+  which looked like a broken game to whoever polled `scenario_status`. They now wait up to 45 s;
+  `game_state` still answers at once from the last known state and says what is loading.
 
 ## What changed in 0.6.0
 
@@ -370,7 +421,7 @@ BaroRemote/
 │   └── Testing/           # log capture, events, conditions, scenario runner
 ├── ClientProject/, ServerProject/   # per-target parts
 ├── ContentPackageBuilder/           # filelist.xml, PluginInfo.xml
-├── tests/                 # example scenarios
+├── tests/                 # example scenarios (vanilla_*: server and client, client_*: client only)
 ├── tools/                 # barotest.sh, report.py
 └── docs/                  # DESIGN.md, SCENARIOS.md
 ```

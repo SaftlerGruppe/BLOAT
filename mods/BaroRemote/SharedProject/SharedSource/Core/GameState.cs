@@ -40,7 +40,12 @@ public static class GameState
                 {
                     return "the pause menu is open (singleplayer pauses when the window loses focus if pauseonfocuslost is true in config_player.xml)";
                 }
-                if (DebugConsole.IsOpen) { return "the debug console is open (errors open it automatically; close it with F3)"; }
+                if (DebugConsole.IsOpen)
+                {
+                    return RemoteSettings.KeepConsoleClosed
+                        ? "the debug console is open (someone opened it, or an error did before BaroRemote loaded; close it with F3 in the game window)"
+                        : "the debug console is open (errors open it because bloat_baroremote_keep_console_closed is off; close it with F3 in the game window)";
+                }
                 if (DebugConsole.Paused) { return "paused from the debug console"; }
                 if (GUI.SettingsMenuOpen) { return "the settings menu is open"; }
                 return "paused";

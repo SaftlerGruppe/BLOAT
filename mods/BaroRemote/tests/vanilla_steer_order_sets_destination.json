@@ -1,0 +1,20 @@
+{
+  "name": "vanilla: a steer order sets the autopilot's destination",
+  "description": "The game lets only a player's order change what a device is set to. An order given with character_order counts like one: the captain ordered to steer with navigatetodestination switches the autopilot from maintaining position to the level's end. Without that the order was accepted and carried out, and the submarine stayed where it was.",
+  "setup": {
+    "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "difficulty": 0, "jobs": ["captain"] },
+    "refs": {
+      "helm": { "kind": "item", "prefab": "navterminal" }
+    }
+  },
+  "steps": [
+    { "call": "character_order", "args": { "character": "$crew1", "action": "order", "order": "steer", "option": "navigatetodestination" } },
+    { "wait_until": { "property": "MaintainPos", "of": { "id": "$helm" }, "component": "Steering", "value": false }, "timeout": 60,
+      "comment": "The helm starts on 'maintain position'. MaintainPos is the value to watch: LevelEndSelected already reads true on a server while the position is maintained." }
+  ],
+  "assert": [
+    { "property": "ObjectiveIsOrder", "of": { "id": "$crew1" }, "value": true },
+    { "property": "AutoPilot", "of": { "id": "$helm" }, "component": "Steering", "value": true },
+    { "property": "LevelEndSelected", "of": { "id": "$helm" }, "component": "Steering", "value": true }
+  ]
+}

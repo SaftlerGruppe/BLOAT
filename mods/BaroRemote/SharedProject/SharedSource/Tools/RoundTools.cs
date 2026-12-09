@@ -26,6 +26,7 @@ public static partial class RoundTools
             "On a dedicated server this starts a multiplayer round from the lobby with AI crew, no players needed; on a " +
             "client it starts a singleplayer sandbox round from the main menu. Supported modes: sandbox (default) and, " +
             "on a server, mission and pvp. Campaigns are not supported. Loading takes 5 to 30 s. " +
+            "On both, the whole crew are bots unless a client is asked for \"control\": \"first\". " +
             "Bot jobs are random unless \"jobs\" names them. A submarine nobody steers drifts (the Dugong rose about " +
             "100 m in a minute), which breaks tests that depend on positions or on paths outside the hull: pass lock_sub " +
             "for those. Fails if a round is already running: call round_end first.",
@@ -40,6 +41,7 @@ public static partial class RoundTools
               "difficulty":{"type":"number","minimum":0,"maximum":100,"description":"Level difficulty. 0 keeps monsters away from most tests."},
               "level_data":{"type":"string","description":"Sandbox only. A <Level .../> element as level_snapshot returns it or a campaign save stores it (seed, biome, type, difficulty, size, generationparams, initialdepth): builds that exact level instead of a random one from level_seed. Not with level_seed or difficulty."},
               "mirror":{"type":"boolean","default":false,"description":"With level_data: build the level mirrored, as a campaign does when it travels a connection backwards (level_snapshot reports it)."},
+              "control":{"type":"string","enum":["none","first"],"default":"none","description":"Client only. none: nobody is player-controlled, the whole crew are bots and the camera is free (what the console command freecam does), like a round on a server. first: the first crew member is the player's character, as in the game's own quick start; it does not act by itself and ignores orders."},
               "sub_position":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"}},"required":["x","y"],"description":"World position to move the main submarine to once the round is loaded, e.g. the one level_snapshot reported. Combine with lock_sub to keep it there."}
             },"additionalProperties":false}
             """,
@@ -81,6 +83,8 @@ public static partial class RoundTools
         requestedMirror = level != null && (Args.Bool(args, "mirror") ?? false);
         try
         {
+            // On a client the whole round loads inside this call; on a server it only starts the loading.
+            MainThread.BlockingUntilNextUpdate("round_start is loading a round");
             BeginStart(args, jobs);
         }
         catch
@@ -150,6 +154,7 @@ public static partial class RoundTools
 
         long started = Stopwatch.GetTimestamp();
         SetSubLock(false);
+        MainThread.BlockingUntilNextUpdate("round_end is ending the round");
         BeginEnd();
         while (!EndFinished())
         {

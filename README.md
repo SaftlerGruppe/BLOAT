@@ -27,7 +27,7 @@ BLOAT/
 | [DeathSyncFix](mods/DeathSyncFix/README.md) | C# Plugin (.NET 8) | Untested in live play | Stops creatures in multiplayer from standing back up with a sliver of health right after being killed: the server reports the exact result of every hit, and clients stop guessing damage by themselves. |
 | [SonarExpanded](mods/SonarExpanded/README.md) | C# Plugin (.NET 8) + XML | In Development (0.1.0) | Makes passive sonar a real tool: hydrophones with a waterfall display, single pings that reveal you and blind your listening, creatures the crew learns to recognise, and walls kept on screen by dead reckoning. Runs alongside Real Sonar. |
 | [CreaturesExpanded](mods/CreaturesExpanded/README.md) | C# Plugin (.NET 8) | Planning (no mod yet) | Turns a level into a living environment: the creatures the level's events hold are placed from the start, attacks arrive from afar instead of appearing, and creatures deal with each other. Works with any creature mod. |
-| [BaroRemote](mods/BaroRemote/README.md) | C# Plugin (.NET 8) | Developer tool, tested on a Linux dedicated server | An MCP server inside the game: lets an AI agent or a script inspect, control and test the running game, with scenario files and a headless test loop for the mods in this repository. |
+| [BaroRemote](mods/BaroRemote/README.md) | C# Plugin (.NET 8) | Developer tool, tested on dedicated servers and in the singleplayer client | An MCP server inside the game: lets an AI agent or a script inspect, control and test the running game, with scenario files and a headless test loop for the mods in this repository. |
 
 ## Official Barotrauma Resources
 

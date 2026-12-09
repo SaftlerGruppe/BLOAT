@@ -1,0 +1,14 @@
+{
+  "name": "client: reading the player's character logs no error",
+  "description": "Client only (\"control\": \"first\" is refused on a server, so this file is not named vanilla_*). world_get lists every property of an entity. Character.Wallet throws in singleplayer for the player's character, and the game's own property reader reports a throwing getter as an error: one look at the captain logged an error, which failed the scenario and opened the console. The properties are now read without that report, and an unreadable one says why in its value.",
+  "setup": {
+    "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 2, "difficulty": 0, "control": "first" }
+  },
+  "steps": [
+    { "call": "world_get", "args": { "id": "$crew1" } },
+    { "tick": 1 }
+  ],
+  "assert": [
+    { "log": "SerializableProperty.GetValue", "level": "error", "count": 0 }
+  ]
+}

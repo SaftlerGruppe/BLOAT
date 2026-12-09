@@ -1,0 +1,19 @@
+{
+  "name": "vanilla: an unknown argument fails the call",
+  "description": "Tools read their arguments by name, so a misspelt one used to be skipped and the call ran with the default: events_poll with \"cursor\" (the argument is since_cursor) returned the first page again, world_list with a nested \"filter\" listed everything. Now such a call fails and names the arguments the tool has.",
+  "setup": {
+    "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 1, "difficulty": 0 }
+  },
+  "steps": [
+    { "call": "events_poll", "args": { "cursor": 1 }, "expect_error": true },
+    { "call": "world_list", "args": { "kind": "item", "filter": { "prefab": "oxygentank" } }, "expect_error": true },
+    { "call": "character_order", "args": { "character": "$crew1", "action": "teleport", "at": { "x": 0, "y": 0, "z": 0 } }, "expect_error": true,
+      "comment": "Nested objects with named properties are checked too." },
+    { "call": "world_remove", "args": { "filter": { "kind": "item", "prefabs": "oxygentank" }, "match": "all" }, "expect_error": true,
+      "comment": "A misspelt filter key would match every item; the cap would have refused it here, but not a smaller set." },
+    { "call": "events_poll", "args": { "since_cursor": 0, "limit": 1 } }
+  ],
+  "assert": [
+    { "exists": { "kind": "character", "team": "Team1" } }
+  ]
+}

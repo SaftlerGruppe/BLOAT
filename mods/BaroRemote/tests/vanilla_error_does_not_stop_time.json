@@ -1,0 +1,16 @@
+{
+  "name": "vanilla: a logged error does not stop the game",
+  "description": "On a client every logged error opens the debug console, and an open console pauses singleplayer until someone presses F3 in the game window: a round that is only watched stood still, and every later scenario failed with 'simulated time is not passing'. BaroRemote now keeps an error from opening the console. On a dedicated server this passes without the fix: there is no console.",
+  "setup": {
+    "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 1, "difficulty": 0 }
+  },
+  "steps": [
+    { "call": "console_exec", "args": { "command": "thiscommanddoesnotexist" }, "expect_error": true,
+      "comment": "The game logs this as an error." },
+    { "tick": 2, "comment": "Fails with 'simulated time is not passing' if the error opened the console." }
+  ],
+  "ignore_log_errors": ["thiscommanddoesnotexist"],
+  "assert": [
+    { "log": "thiscommanddoesnotexist", "level": "error" }
+  ]
+}

@@ -72,6 +72,11 @@ public static partial class RoundTools
             throw new ToolException("A round is already running or starting. Call round_end first.");
         }
 
+        if (Args.Str(args, "control") is { } control && !control.Equals("none", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ToolException($"\"control\": \"{control}\" applies to a client only. On a server the whole crew are bots.");
+        }
+
         Identifier mode = (Args.Str(args, "mode") ?? "sandbox").ToIdentifier();
         if (mode == GameModePreset.MultiPlayerCampaign.Identifier)
         {

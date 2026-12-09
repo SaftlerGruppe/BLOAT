@@ -62,10 +62,15 @@ process, started by `tools/barotest.sh`.
 - A round on a server without clients ends itself after 120 s, because "the whole crew is down"
   is true for an empty crew. While a round started by BaroRemote has no clients, BaroRemote keeps
   the server's end-of-round timer from running out. Verified: round still alive after 141 s.
-- **Client (read in source, not run):** the hook also runs while the game is paused, but the
-  simulation stops when the console is open (an error opens it), in the pause menu, and when the
-  window loses focus with `pauseonfocuslost` on. `game_tick` and `wait_until` detect that time
-  stands still and fail after 5 s with the reason instead of hanging.
+- **Client (run on Windows, 0.6.0 and 0.7.0):** the hook also runs while the game is paused, but
+  the simulation stops when the console is open, in the pause menu, and when the window loses
+  focus with `pauseonfocuslost` on. `game_tick` and `wait_until` detect that time stands still and
+  fail after 5 s with the reason instead of hanging. `DebugConsole.ThrowError` opens the console
+  on a client; since 0.7.0 a Harmony prefix and postfix on it put the console back to closed when
+  the error was what opened it (setting `bloat_baroremote_keep_console_closed`).
+- **Client:** a singleplayer round loads inside `GameSession.StartRound`, in one update. The
+  HTTP side cannot tell that from a frozen game, so `round_start` and `round_end` announce the
+  blocking work and queued calls wait for it (up to 45 s) instead of failing after 5 s.
 
 ### 5. Multiplayer sync of `world_set`
 
@@ -195,6 +200,24 @@ Read in `BarotraumaServer/ServerSource/GameMain.cs` (`Run`) and
   happens at 1x. Three runs per speed do not show whether the scale makes it more likely. No "Running slowly" warning in any log. Loading a round (3 to 6 s) is
   not shortened, so short scenarios gain little.
 
+### 11. Orders without a sender
+
+- `AIObjectiveManager.CreateObjective` sets `Override` on the objective of an order that operates
+  a device from the order's giver: `Override = order.OrderGiver != null && order.OrderGiver.IsCommanding`
+  (steer, and operating an item in general; pumps likewise), with the comment "Don't override
+  unless it's an order by a player". `Steering.CrewAIOperate` only switches the autopilot's mode
+  when `objective.Override` is set.
+- `character_order` builds its order without a giver, and neither a dedicated server without
+  players nor a client in the free camera has a character that `IsCommanding`. **Measured** (0.6.0,
+  client): the captain carried out "steer, navigatetodestination" as his order and the helm stayed
+  on "maintain position" for 26 simulated minutes.
+- Since 0.7.0 the tool sets `Override` on the `AIObjectiveOperateItem` the order created.
+  `Override` is init-only, so that one assignment uses `PropertyInfo.SetValue`. **Measured:** with
+  it `MaintainPos` turns false within a second on a server and on a client, and the submarine
+  drives; without it the scenario `vanilla_steer_order_sets_destination` runs into its 60 s limit.
+- On a server `LevelEndSelected` reads true from the start, also while the position is
+  maintained. `MaintainPos` is the value that tells the two apart.
+
 ## Architecture
 
 ```text
@@ -253,9 +276,9 @@ agent ── HTTP ──> HttpListener (127.0.0.1) ──> McpHandler ──> jo
 ## Not built, not verified
 
 - **Screenshot tool:** not built.
-- **Client target:** compiles for all platforms, never run. Everything client-specific in this
-  note is from reading the source.
+- **Client target:** run on Windows in singleplayer sandbox rounds (0.6.0, 0.7.0) and on Linux in
+  a campaign (0.5.0). Not run: the mod tools on a client, a client connected to a server, macOS.
 - **Real players:** the guard for mutating tools was not tested with a connected client, and
   neither was the sync of `mods_settings_set` to clients, nor the time scale falling back to 1
   when a player connects.
-- Windows and macOS builds compile but were not run.
+- The macOS builds compile but were not run.
