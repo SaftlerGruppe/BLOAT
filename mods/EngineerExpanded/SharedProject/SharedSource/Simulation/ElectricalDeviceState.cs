@@ -10,6 +10,8 @@ public sealed class ElectricalDeviceState
 {
     public const float AmbientTemperatureCelsius = 40.0f;
 
+    /// <summary>The device itself. Entity ids are reused, so the id alone does not identify it.</summary>
+    public Item Item { get; }
     public ushort ItemId { get; }
     public DeviceArchetype Archetype { get; }
     public bool HasControlBoard { get; }
@@ -42,13 +44,24 @@ public sealed class ElectricalDeviceState
     public float IntermittentCutoutTimer { get; set; }
     public float IntermittentCooldownTimer { get; set; }
     public float FireHeatTimer { get; set; }
+
+    /// <summary>An overvoltage fed the surge buffer since the last simulation step, so the buffer must not drain.</summary>
+    public bool SurgeApplied { get; set; }
+
+    /// <summary>How many intermittent cutouts this device has had this round (shown by ee_inspect).</summary>
+    public int IntermittentCutoutCount { get; set; }
+
+    // Sustained synthetic overvoltage from "ee_stress <id> surge", for deterministic tests.
+    public float DebugSurgeExcess { get; set; }
+    public float DebugSurgeTimer { get; set; }
     public bool IsDirty { get; set; }
 
     public MultimeterReadings? LastReadings { get; set; }
 
-    public ElectricalDeviceState(ushort itemId, DeviceArchetype archetype, bool hasControlBoard)
+    public ElectricalDeviceState(Item item, DeviceArchetype archetype, bool hasControlBoard)
     {
-        ItemId = itemId;
+        Item = item;
+        ItemId = item.ID;
         Archetype = archetype;
         HasControlBoard = hasControlBoard;
     }
@@ -119,6 +132,10 @@ public sealed class ElectricalDeviceState
         IntermittentCutoutTimer = 0f;
         IntermittentCooldownTimer = 0f;
         FireHeatTimer = 0f;
+        SurgeApplied = false;
+        IntermittentCutoutCount = 0;
+        DebugSurgeExcess = 0f;
+        DebugSurgeTimer = 0f;
         LastReadings = null;
         IsDirty = true;
     }

@@ -142,12 +142,14 @@ public static class SafetyAndRepair
                 return true;
             case RepairActionKind.DryMoisture:
                 if (FindInventoryItem(character, ItemIds.DryingSpray) == null) { reason = "Requires Compressed Air Spray."; return false; }
+                if (!NeedsDrying(state)) { reason = NothingToDry; return false; }
                 return true;
             case RepairActionKind.CleanCorrosion:
                 if (FindInventoryItem(character, ItemIds.SteelWool) == null) { reason = "Requires Steel Wool."; return false; }
                 return true;
             case RepairActionKind.ReplaceFuse:
                 if (FindInventoryItem(character, ItemIds.Fuse) == null) { reason = "Requires an Electrical Fuse."; return false; }
+                if (!NeedsFuse(state)) { reason = FuseIntact; return false; }
                 return true;
             case RepairActionKind.BypassFuse:
             case RepairActionKind.RewireInsulation:
@@ -157,6 +159,8 @@ public static class SafetyAndRepair
                     return false;
                 }
                 if (FindInventoryItem(character, ItemIds.Wire, ItemIds.Copper) == null) { reason = "Requires Copper Wire or Wire."; return false; }
+                if (action == RepairActionKind.BypassFuse && !state.FuseBlown) { reason = NoBlownFuse; return false; }
+                if (action == RepairActionKind.RewireInsulation && !NeedsRewiring(state)) { reason = WiringSound; return false; }
                 return true;
             case RepairActionKind.TightenTerminal:
                 if (!TryFindScrewdriver(character, out _, out _)) { reason = "Requires a Screwdriver."; return false; }
@@ -170,6 +174,7 @@ public static class SafetyAndRepair
                 return true;
             case RepairActionKind.TapeInsulation:
                 if (FindInventoryItem(character, ItemIds.ElectricalTape) == null) { reason = "Requires Electrical Tape."; return false; }
+                if (!NeedsTape(state)) { reason = state.InsulationTaped ? AlreadyTaped : WiringSound; return false; }
                 return true;
             case RepairActionKind.FineTune:
                 if (!state.IsHealthyForTuning) { reason = "Repair all faults first."; return false; }
@@ -304,6 +309,10 @@ public static class SafetyAndRepair
                 {
                     return new RepairActionResult(ActionOutcome.MissingToolOrPart, "Requires Compressed Air Spray.");
                 }
+                if (!NeedsDrying(state))
+                {
+                    return new RepairActionResult(ActionOutcome.NotApplicable, NothingToDry);
+                }
                 state.Moisture = 0f;
                 state.MoistureStress = 0f;
                 ConsumeUse(spray, 20.0f);
@@ -360,12 +369,18 @@ public static class SafetyAndRepair
                 {
                     return new RepairActionResult(ActionOutcome.MissingToolOrPart, "Requires an Electrical Fuse.");
                 }
+                if (!NeedsFuse(state))
+                {
+                    return new RepairActionResult(ActionOutcome.NotApplicable, FuseIntact);
+                }
                 ConsumeSingle(fuse);
                 state.FuseBlown = false;
                 state.FuseBypassed = false;
                 state.OverloadStress = 0f;
 
-                if (IsLive(item, state) && state.Moisture >= 0.25f)
+                // Decided by the breaker like closing it on wet internals: a box whose fuse was out is cut off
+                // from the grid and reads 0 V, so it never counts as live at this moment.
+                if (!state.BreakerOff && state.Moisture >= 0.25f)
                 {
                     state.FuseBlown = true;
                     state.MarkDirty();
@@ -388,6 +403,10 @@ public static class SafetyAndRepair
                 if (wire == null)
                 {
                     return new RepairActionResult(ActionOutcome.MissingToolOrPart, "Requires Copper Wire or Wire.");
+                }
+                if (!state.FuseBlown)
+                {
+                    return new RepairActionResult(ActionOutcome.NotApplicable, NoBlownFuse);
                 }
                 ConsumeSingle(wire);
                 state.FuseBlown = false;
@@ -502,6 +521,10 @@ public static class SafetyAndRepair
                 {
                     return new RepairActionResult(ActionOutcome.MissingToolOrPart, "Requires Copper Wire or Wire.");
                 }
+                if (!NeedsRewiring(state))
+                {
+                    return new RepairActionResult(ActionOutcome.NotApplicable, WiringSound);
+                }
                 if (live && MaybeShockOnLiveWork(character, item, isVde, skill01, state.Archetype))
                 {
                     return new RepairActionResult(ActionOutcome.Shocked, "Shocked while stripping live wiring!");
@@ -526,6 +549,10 @@ public static class SafetyAndRepair
                 if (tape == null)
                 {
                     return new RepairActionResult(ActionOutcome.MissingToolOrPart, "Requires Electrical Tape.");
+                }
+                if (!NeedsTape(state))
+                {
+                    return new RepairActionResult(ActionOutcome.NotApplicable, state.InsulationTaped ? AlreadyTaped : WiringSound);
                 }
                 ConsumeUse(tape, 25.0f);
                 state.InsulationTaped = true;
@@ -596,6 +623,23 @@ public static class SafetyAndRepair
                 return new RepairActionResult(ActionOutcome.NotApplicable, "Unknown maintenance action.");
         }
     }
+
+    // A repair with nothing to repair is refused before it uses up a part. Only for faults that are plain to
+    // see in the open housing: swapping a capacitor or scrubbing contacts on a guess still costs the part.
+    private const string NothingToDry = "The housing is dry.";
+    private const string FuseIntact = "The fuse is intact.";
+    private const string NoBlownFuse = "No blown fuse to bridge.";
+    private const string WiringSound = "The wiring is not scorched.";
+    private const string AlreadyTaped = "Already taped.";
+
+    private static bool NeedsDrying(ElectricalDeviceState state) => state.Moisture >= 0.01f;
+
+    /// <summary>A fuse goes into a blown slot or replaces a wire bridge.</summary>
+    private static bool NeedsFuse(ElectricalDeviceState state) => state.FuseBlown || state.FuseBypassed;
+
+    private static bool NeedsRewiring(ElectricalDeviceState state) => state.InsulationDamage >= 0.01f || state.InsulationTaped;
+
+    private static bool NeedsTape(ElectricalDeviceState state) => state.InsulationDamage >= 0.05f && !state.InsulationTaped;
 
     private static bool MaybeShockOnLiveWork(Character character, Item item, bool usingVde, float skill01, DeviceArchetype archetype)
     {

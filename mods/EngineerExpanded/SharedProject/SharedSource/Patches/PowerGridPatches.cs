@@ -37,32 +37,6 @@ internal static class PowerGridPatches
         return false;
     }
 
-    [HarmonyPatch(typeof(Powered), nameof(Powered.Voltage), MethodType.Getter)]
-    [HarmonyPostfix]
-    private static void ApplyDeviceVoltageEffects(Powered __instance, ref float __result)
-    {
-        if (__instance is PowerTransfer) { return; }
-        if (!ElectricalDeviceRegistry.TryGet(__instance.Item, out ElectricalDeviceState state)) { return; }
-
-        if (!state.IsOperational || state.InIntermittentCutout)
-        {
-            __result = 0f;
-            return;
-        }
-
-        float factor = 1.0f
-            - state.Corrosion * 0.25f
-            - state.LooseTerminal * 0.12f
-            + state.FineTunedBonus * 0.08f;
-
-        if (state.CapacitorDamage > 0.1f)
-        {
-            factor += MathF.Sin((float)Timing.TotalTime * 11.0f + state.ItemId) * state.CapacitorDamage * 0.22f;
-        }
-
-        __result = Math.Max(0f, __result * factor);
-    }
-
     [HarmonyPatch(typeof(PowerContainer), nameof(PowerContainer.MinMaxPowerOut))]
     [HarmonyPostfix]
     private static void ApplyBatteryOutputEffects(PowerContainer __instance, ref PowerRange __result)

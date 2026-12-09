@@ -38,6 +38,7 @@ public readonly record struct DeviceStatePacket(
     byte CapacitorDamage,
     byte InsulationDamage,
     byte FineTunedBonus,
+    byte CutoutTenths,
     float TemperatureCelsius) : INetSerializableStruct
 {
     public static DeviceStatePacket FromState(ElectricalDeviceState s)
@@ -59,6 +60,7 @@ public readonly record struct DeviceStatePacket(
             Quantize(s.CapacitorDamage),
             Quantize(s.InsulationDamage),
             Quantize(s.FineTunedBonus),
+            (byte)Math.Clamp(MathF.Ceiling(s.IntermittentCutoutTimer * 10.0f), 0f, 255f),
             s.TemperatureCelsius);
     }
 
@@ -77,6 +79,8 @@ public readonly record struct DeviceStatePacket(
         s.InsulationDamage = Unquantize(InsulationDamage);
         s.FineTunedBonus = Unquantize(FineTunedBonus);
         s.TemperatureCelsius = TemperatureCelsius;
+        // The remaining time of a loose-terminal cutout; the client counts it down itself.
+        s.IntermittentCutoutTimer = CutoutTenths / 10.0f;
         s.IsDirty = false;
     }
 

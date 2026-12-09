@@ -1,0 +1,41 @@
+{
+  "name": "a box that is already damaged when the mod takes it over becomes repairable faults",
+  "description": "Beacon stations, wrecks and saves from before the mod hold boxes below full condition. Vanilla repair is switched off for managed boxes, so the damage is turned into faults and the condition restored.",
+  "setup": {
+    "mods": [
+      "EngineerExpanded"
+    ],
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Humpback",
+      "level_seed": "baroremote",
+      "jobs": [
+        "engineer"
+      ],
+      "lock_sub": true,
+      "difficulty": 0
+    },
+    "refs": {
+      "room": {
+        "kind": "hull"
+      }
+    }
+  },
+  "steps": [
+    {"call": "console_exec", "args": {"command": "enablecheats"}},
+    {"call": "world_spawn", "ref": "worn", "args": {"kind": "item", "prefab": "junctionbox", "hull": "$room", "condition": 70}},
+    {"call": "world_spawn", "ref": "dead", "args": {"kind": "item", "prefab": "junctionbox", "hull": "$room", "condition": 0}},
+    {"tick": 1},
+    {"call": "console_exec", "args": {"command": "ee_rescan"}},
+    {"tick": 1},
+    {"call": "console_exec", "args": {"command": "ee_inspect ${worn}"}},
+    {"call": "console_exec", "args": {"command": "ee_inspect ${dead}"}}
+  ],
+  "assert": [
+    {"log": "Rescan: 2 new device(s)."},
+    {"property": "ConditionPercentage", "of": {"id": "$worn"}, "value": 100, "tolerance": 0.5},
+    {"property": "ConditionPercentage", "of": {"id": "$dead"}, "value": 100, "tolerance": 0.5},
+    {"log": "Faults: Moisture=0.00 Corrosion=0.30 FuseBlown=False"},
+    {"log": "Faults: Moisture=0.00 Corrosion=0.60 FuseBlown=True"}
+  ]
+}

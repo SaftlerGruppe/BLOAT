@@ -75,7 +75,8 @@ internal static class OpenHousingRenderer
         foreach (ElectricalDeviceState state in ElectricalDeviceRegistry.AllStates.Values)
         {
             if (!state.HousingOpen) { continue; }
-            if (Entity.FindEntityByID(state.ItemId) is not Item item || item.Removed || item.IsHidden) { continue; }
+            Item item = state.Item;
+            if (item.Removed || item.IsHidden) { continue; }
             if (item.Submarine != character.Submarine) { continue; }
             if (Vector2.DistanceSquared(character.WorldPosition, item.WorldPosition) > maxDistSq) { continue; }
 

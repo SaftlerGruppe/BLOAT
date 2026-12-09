@@ -98,6 +98,8 @@ public static class JunctionBoxUi
     private static Color localHintColor = GUIStyle.Orange;
     private static double localHintTime = double.NegativeInfinity;
 
+    private static bool detached;
+
     public static void Clear()
     {
         StopActiveWork();
@@ -105,8 +107,33 @@ public static class JunctionBoxUi
         localHintTime = double.NegativeInfinity;
     }
 
+    /// <summary>
+    /// Gives every Junction Box its vanilla popup back when the plugin unloads: the frames belong to the game
+    /// and would otherwise keep the mod's panels, whose callbacks point into the unloaded assembly.
+    /// </summary>
+    public static void DetachAll()
+    {
+        // The CreateGUI postfix may still be in place while the frames are rebuilt below.
+        detached = true;
+        Clear();
+
+        foreach (KeyValuePair<PowerTransfer, UiInstance> pair in Instances.ToList())
+        {
+            PowerTransfer powerTransfer = pair.Key;
+            if (powerTransfer.Item == null || powerTransfer.Item.Removed || powerTransfer.GuiFrame != pair.Value.GuiFrame)
+            {
+                continue;
+            }
+
+            powerTransfer.ReloadGuiFrame();
+            powerTransfer.CreateGUI();
+        }
+        Instances.Clear();
+    }
+
     public static void AttachToPowerTransfer(PowerTransfer? powerTransfer)
     {
+        if (detached) { return; }
         if (powerTransfer?.GuiFrame == null || powerTransfer.guiContent == null) { return; }
         if (!ElectricalDeviceRegistry.IsManagedElectricalItem(powerTransfer.Item)) { return; }
 
@@ -517,7 +544,7 @@ public static class JunctionBoxUi
 
     public static void UpdatePowerTransferHud(PowerTransfer? powerTransfer, Character? character, float deltaTime)
     {
-        if (powerTransfer?.GuiFrame == null || character == null) { return; }
+        if (detached || powerTransfer?.GuiFrame == null || character == null) { return; }
         if (!ElectricalDeviceRegistry.TryGet(powerTransfer.Item, out ElectricalDeviceState state)) { return; }
 
         if (!Instances.TryGetValue(powerTransfer, out UiInstance? ui) || ui.GuiFrame != powerTransfer.GuiFrame)

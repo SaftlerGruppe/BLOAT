@@ -1,7 +1,6 @@
 {
   "name": "m3: safety rules, repair workflow, and mistake consequences",
   "description": "Verifies live Steel Wool short/shock, wet fuse re-blow, full dry->clean->replace->probe->close repair sequence, and live Soldering Iron arc flash.",
-  "time_scale": 4,
   "setup": {
     "mods": ["EngineerExpanded"],
     "round": { "mode": "sandbox", "submarine": "Humpback", "level_seed": "baroremote", "jobs": ["engineer"], "lock_sub": true, "difficulty": 0 },

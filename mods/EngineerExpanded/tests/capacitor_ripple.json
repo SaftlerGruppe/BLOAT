@@ -1,0 +1,38 @@
+{
+  "name": "a failed capacitor makes the box draw an unsteady extra load",
+  "description": "Capacitor damage had no effect on a Junction Box. It now shows as a fluctuating load on the grid.",
+  "setup": {
+    "mods": [
+      "EngineerExpanded"
+    ],
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Humpback",
+      "level_seed": "baroremote",
+      "jobs": [
+        "engineer"
+      ],
+      "lock_sub": true,
+      "difficulty": 0
+    },
+    "refs": {
+      "jb": {
+        "kind": "item",
+        "tag": "junctionbox"
+      }
+    }
+  },
+  "steps": [
+    {"call": "console_exec", "args": {"command": "enablecheats"}},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "operatereactor"}},
+    {"wait_until": {"property": "Voltage", "component": "PowerTransfer", "of": {"id": "$jb"}, "op": "gt", "value": 0.5}, "timeout": 60},
+    {"tick": 2},
+    {"call": "console_exec", "args": {"command": "ee_fault ${jb} capacitor 1"}},
+    {"wait_until": {"property": "ExtraLoad", "component": "PowerTransfer", "of": {"id": "$jb"}, "op": "gt", "value": 1}, "timeout": 10},
+    {"call": "console_exec", "args": {"command": "ee_action ${jb} ToggleBreaker ${crew1}"}},
+    {"tick": 3}
+  ],
+  "assert": [
+    {"property": "ExtraLoad", "component": "PowerTransfer", "of": {"id": "$jb"}, "op": "lt", "value": 0.5}
+  ]
+}

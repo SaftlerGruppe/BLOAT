@@ -1,0 +1,48 @@
+{
+  "name": "a fuse put into a wet box with the breaker on blows at once",
+  "description": "A box with a blown fuse is cut off and reads 0 V, so 'is it live' cannot decide this: the breaker position does.",
+  "setup": {
+    "mods": [
+      "EngineerExpanded"
+    ],
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Humpback",
+      "level_seed": "baroremote",
+      "jobs": [
+        "engineer"
+      ],
+      "lock_sub": true,
+      "difficulty": 0
+    },
+    "spawns": [
+      {
+        "ref": "fuse",
+        "kind": "item",
+        "prefab": "bloat_engineerexpanded_fuse",
+        "inventory": "$crew1"
+      }
+    ],
+    "refs": {
+      "jb": {
+        "kind": "item",
+        "tag": "junctionbox"
+      }
+    }
+  },
+  "steps": [
+    {"call": "console_exec", "args": {"command": "enablecheats"}},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "operatereactor"}},
+    {"wait_until": {"property": "Voltage", "component": "PowerTransfer", "of": {"id": "$jb"}, "op": "gt", "value": 0.5}, "timeout": 60},
+    {"call": "console_exec", "args": {"command": "ee_fault ${jb} open 1"}},
+    {"call": "console_exec", "args": {"command": "ee_fault ${jb} fuse 1"}},
+    {"call": "console_exec", "args": {"command": "ee_fault ${jb} moisture 0.6"}},
+    {"wait_until": {"property": "Voltage", "component": "PowerTransfer", "of": {"id": "$jb"}, "op": "lt", "value": 0.1}, "timeout": 10},
+    {"call": "console_exec", "args": {"command": "ee_action ${jb} ReplaceFuse ${crew1}"}},
+    {"tick": 1}
+  ],
+  "assert": [
+    {"log": "Action=ReplaceFuse Outcome=WetFuseReblew"},
+    {"not": {"exists": {"id": "$fuse"}}}
+  ]
+}

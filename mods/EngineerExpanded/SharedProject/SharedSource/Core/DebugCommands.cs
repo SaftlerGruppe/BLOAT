@@ -17,7 +17,7 @@ public static class DebugCommands
     public static void RegisterAll()
     {
         Register("ee_list",
-            "ee_list: Lists all managed Screwdriver-repaired electrical devices grouped by archetype.",
+            "ee_list: Lists the Junction Boxes the mod manages, grouped by archetype.",
             ListDevices);
 
         Register("ee_inspect",
@@ -33,8 +33,32 @@ public static class DebugCommands
             ClearDevice);
 
         Register("ee_stress",
-            "ee_stress <itemId> <moisture|impact|overload|emp> <amount>: Injects tolerance stress into a managed device.",
+            "ee_stress <itemId> <moisture|impact|overload|emp> <amount>: Injects tolerance stress into a managed device. "
+            + "ee_stress <itemId> surge <excessVoltage> <seconds>: holds an overvoltage on it. "
+            + "ee_stress <itemId> explosion <itemDamage>: sets off a real explosion at it.",
             InjectStress);
+
+        Register("ee_rescan",
+            "ee_rescan: Starts managing Junction Boxes that appeared after the round started.",
+            static (_, reply) => reply($"[EngineerExpanded] Rescan: {ElectricalDeviceRegistry.RegisterMissing()} new device(s)."));
+
+        Register("ee_persist",
+            "ee_persist <save|load>: Keeps the state of the crew submarine's devices as a campaign save would, or applies what was kept (also in a later round).",
+            static (args, reply) =>
+            {
+                switch (args.Length > 0 ? args[0].ToLowerInvariant() : string.Empty)
+                {
+                    case "save":
+                        reply($"[EngineerExpanded] Persist: kept {CampaignPersistence.DebugSave()} device(s).");
+                        break;
+                    case "load":
+                        reply($"[EngineerExpanded] Persist: restored {CampaignPersistence.DebugLoad()} device(s).");
+                        break;
+                    default:
+                        reply("Usage: ee_persist <save|load>");
+                        break;
+                }
+            });
 
         Register("ee_action",
             "ee_action <itemId> <action> [characterId]: Executes a RepairActionKind on a managed device.",
@@ -72,9 +96,9 @@ public static class DebugCommands
 
         foreach (ElectricalDeviceState state in states.Take(15))
         {
-            Item? item = Entity.FindEntityByID(state.ItemId) as Item;
-            string name = item?.Name ?? "<missing>";
-            string hull = item?.CurrentHull?.DisplayName.Value ?? "outside";
+            Item item = state.Item;
+            string name = item.Name;
+            string hull = item.CurrentHull?.DisplayName.Value ?? "outside";
             reply($"  #{state.ItemId} {name} [{state.Archetype}] ({hull}) -> {state.Severity}");
         }
     }
@@ -89,7 +113,7 @@ public static class DebugCommands
 
         reply($"[EngineerExpanded] #{item.ID} {item.Name} [{state.Archetype}] Severity={state.Severity} Open={state.HousingOpen} BreakerOff={state.BreakerOff} Cond={item.Condition:0.#}/{item.MaxCondition:0.#} CanTransfer={(canTransfer?.ToString() ?? "N/A")}");
         reply($"  Faults: Moisture={state.Moisture:0.00} Corrosion={state.Corrosion:0.00} FuseBlown={state.FuseBlown} FuseBypassed={state.FuseBypassed} Loose={state.LooseTerminal:0.00} Cap={state.CapacitorDamage:0.00} Insul={state.InsulationDamage:0.00} Taped={state.InsulationTaped} BoardFried={state.ControlBoardFried} FineTuned={state.FineTunedBonus:0.00}");
-        reply($"  Stress: M={state.MoistureStress:0.00} I={state.ImpactStress:0.00} O={state.OverloadStress:0.00} E={state.EmpStress:0.00}");
+        reply($"  Stress: M={state.MoistureStress:0.00} I={state.ImpactStress:0.00} O={state.OverloadStress:0.00} E={state.EmpStress:0.00} Cutouts={state.IntermittentCutoutCount}");
         reply($"  Meter: V={r.VoltagePercent:0.0}% (±{r.VoltageJitter:0.0}) Cont={r.Continuity} R={r.ResistanceOhms:0.0}Ohm Leak={r.LeakageMilliamps:0}mA Temp={r.TemperatureCelsius:0.0}C Ctrl={(r.HasControlBoard ? (r.ControlSignalOk ? "OK" : "FAULT") : "N/A")}");
     }
 
@@ -153,7 +177,28 @@ public static class DebugCommands
             return;
         }
 
-        ElectricalSimulator.InjectStress(item, state, args[1], amount);
+        string kind = args[1].ToLowerInvariant();
+        if (kind == "surge")
+        {
+            if (args.Length < 4 || !float.TryParse(args[3], NumberStyles.Float, CultureInfo.InvariantCulture, out float seconds) || seconds <= 0f)
+            {
+                reply("Usage: ee_stress <itemId> surge <excessVoltage> <seconds>");
+                return;
+            }
+            state.DebugSurgeExcess = amount;
+            state.DebugSurgeTimer = seconds;
+            reply($"[EngineerExpanded] Surge on #{item.ID}: +{amount:0.00} over the overload voltage for {seconds:0.#} s.");
+            return;
+        }
+        if (kind == "explosion")
+        {
+            // The game's own damage path (Explosion -> Item.Condition), unlike the direct injections above.
+            new Explosion(range: 300f, force: 0f, damage: 0f, structureDamage: 0f, itemDamage: amount).Explode(item.WorldPosition, damageSource: null);
+            reply($"[EngineerExpanded] Explosion at #{item.ID} (item damage {amount:0.#}): Cond={item.Condition:0.#}/{item.MaxCondition:0.#} Loose={state.LooseTerminal:0.00} Stress I={state.ImpactStress:0.00}");
+            return;
+        }
+
+        ElectricalSimulator.InjectStress(item, state, kind, amount);
         reply($"[EngineerExpanded] Stressed #{item.ID} ({args[1]}={amount:0.00}): Severity={state.Severity} FuseBlown={state.FuseBlown} Cap={state.CapacitorDamage:0.00} Insul={state.InsulationDamage:0.00} Loose={state.LooseTerminal:0.00}");
     }
 
@@ -211,7 +256,7 @@ public static class DebugCommands
         {
             if (!ElectricalDeviceRegistry.IsManagedElectricalItem(found))
             {
-                reply($"Item #{id} ({found.Name}) is not a managed Screwdriver-repaired electrical device.");
+                reply($"Item #{id} ({found.Name}) is not a Junction Box the mod manages.");
                 return false;
             }
             state = ElectricalDeviceRegistry.GetOrRegister(found);

@@ -40,7 +40,7 @@ public partial class Plugin : IBarotraumaPlugin
     {
         ElectricalSimulator.Reset();
         ElectricalDeviceRegistry.RefreshAll();
-        CampaignPersistence.ApplyPendingAfterRoundStart();
+        CampaignPersistence.ApplyAfterRoundStart(gameSession);
 #if SERVER
         BroadcastDirtyStates();
 #endif
@@ -53,6 +53,8 @@ public partial class Plugin : IBarotraumaPlugin
 
     private static void OnRoundEnded(GameSession gameSession)
     {
+        // The game saves a campaign after this hook, when the registry below is already empty.
+        CampaignPersistence.OnRoundEnded(gameSession);
         ElectricalSimulator.Reset();
         ElectricalDeviceRegistry.Clear();
     }
@@ -60,6 +62,8 @@ public partial class Plugin : IBarotraumaPlugin
     public void Dispose()
     {
         DisposeProjectSpecific();
+        // A blown fuse or an open breaker must not stay a dead box once nothing can repair it any more.
+        ElectricalSimulator.RestoreVanillaPower();
         ElectricalSimulator.Reset();
         ElectricalDeviceRegistry.Clear();
         CampaignPersistence.Clear();

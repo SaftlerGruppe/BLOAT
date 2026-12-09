@@ -1,0 +1,40 @@
+{
+  "name": "a short overvoltage is absorbed, a sustained one blows the fuse",
+  "description": "0.3 over the overload voltage fills the surge buffer in about 10 s. The buffer must not drain while the surge lasts.",
+  "setup": {
+    "mods": [
+      "EngineerExpanded"
+    ],
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Humpback",
+      "level_seed": "baroremote",
+      "jobs": [
+        "engineer"
+      ],
+      "lock_sub": true,
+      "difficulty": 0
+    },
+    "refs": {
+      "jb": {
+        "kind": "item",
+        "tag": "junctionbox"
+      }
+    }
+  },
+  "steps": [
+    {"call": "console_exec", "args": {"command": "enablecheats"}},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "operatereactor"}},
+    {"wait_until": {"property": "Voltage", "component": "PowerTransfer", "of": {"id": "$jb"}, "op": "gt", "value": 0.5}, "timeout": 60},
+    {"call": "console_exec", "args": {"command": "ee_stress ${jb} surge 0.3 3"}},
+    {"tick": 6},
+    {"call": "console_exec", "args": {"command": "ee_inspect ${jb}"}},
+    {"call": "console_exec", "args": {"command": "ee_stress ${jb} surge 0.3 30"}},
+    {"wait_until": {"property": "CanTransfer", "component": "PowerTransfer", "of": {"id": "$jb"}, "value": false}, "timeout": 20},
+    {"call": "console_exec", "args": {"command": "ee_inspect ${jb}"}}
+  ],
+  "assert": [
+    {"log": "FuseBlown=False FuseBypassed=False"},
+    {"log": "FuseBlown=True FuseBypassed=False Loose=0.00 Cap=0.00 Insul=0.00"}
+  ]
+}

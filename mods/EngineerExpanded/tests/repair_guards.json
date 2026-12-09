@@ -1,0 +1,85 @@
+{
+  "name": "repairs that have nothing to fix use up no parts",
+  "description": "A fuse into an intact slot, a wire bridge over an intact fuse, tape on sound wiring, spray in a dry box and new wire on sound leads are refused. A fuse over a wire bridge is a repair.",
+  "setup": {
+    "mods": [
+      "EngineerExpanded"
+    ],
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Humpback",
+      "level_seed": "baroremote",
+      "jobs": [
+        "engineer"
+      ],
+      "lock_sub": true,
+      "difficulty": 0
+    },
+    "spawns": [
+      {
+        "ref": "driver",
+        "kind": "item",
+        "prefab": "screwdriver",
+        "inventory": "$crew1"
+      },
+      {
+        "ref": "fuse",
+        "kind": "item",
+        "prefab": "bloat_engineerexpanded_fuse",
+        "inventory": "$crew1"
+      },
+      {
+        "ref": "wire",
+        "kind": "item",
+        "prefab": "wire",
+        "inventory": "$crew1"
+      },
+      {
+        "ref": "tape",
+        "kind": "item",
+        "prefab": "bloat_engineerexpanded_electricaltape",
+        "inventory": "$crew1"
+      },
+      {
+        "ref": "spray",
+        "kind": "item",
+        "prefab": "bloat_engineerexpanded_dryingspray",
+        "inventory": "$crew1"
+      }
+    ],
+    "refs": {
+      "jb": {
+        "kind": "item",
+        "tag": "junctionbox"
+      }
+    }
+  },
+  "steps": [
+    {"call": "console_exec", "args": {"command": "enablecheats"}},
+    {"call": "console_exec", "args": {"command": "ee_fault ${jb} open 1"}},
+    {"call": "console_exec", "args": {"command": "ee_action ${jb} ReplaceFuse ${crew1}"}},
+    {"call": "console_exec", "args": {"command": "ee_action ${jb} BypassFuse ${crew1}"}},
+    {"call": "console_exec", "args": {"command": "ee_action ${jb} TapeInsulation ${crew1}"}},
+    {"call": "console_exec", "args": {"command": "ee_action ${jb} DryMoisture ${crew1}"}},
+    {"call": "console_exec", "args": {"command": "ee_action ${jb} RewireInsulation ${crew1}"}},
+    {"tick": 1},
+    {"call": "console_exec", "args": {"command": "ee_inspect ${jb}"}},
+    {"call": "console_exec", "args": {"command": "ee_fault ${jb} bypass 1"}},
+    {"call": "console_exec", "args": {"command": "ee_action ${jb} BypassFuse ${crew1}"}},
+    {"call": "console_exec", "args": {"command": "ee_action ${jb} ReplaceFuse ${crew1}"}},
+    {"tick": 1}
+  ],
+  "assert": [
+    {"log": "Action=ReplaceFuse Outcome=NotApplicable"},
+    {"log": "Action=BypassFuse Outcome=NotApplicable", "min": 2},
+    {"log": "Action=TapeInsulation Outcome=NotApplicable"},
+    {"log": "Action=DryMoisture Outcome=NotApplicable"},
+    {"log": "Action=RewireInsulation Outcome=NotApplicable"},
+    {"log": "FuseBypassed=False Loose=0.00 Cap=0.00 Insul=0.00 Taped=False"},
+    {"exists": {"id": "$wire"}},
+    {"property": "ConditionPercentage", "of": {"id": "$spray"}, "value": 100, "tolerance": 0.5},
+    {"property": "ConditionPercentage", "of": {"id": "$tape"}, "value": 100, "tolerance": 0.5},
+    {"log": "Action=ReplaceFuse Outcome=Success"},
+    {"not": {"exists": {"id": "$fuse"}}}
+  ]
+}
