@@ -20,12 +20,17 @@ public static class ElectricalSimulator
     {
         stepAccumulator = 0f;
         openShockCooldown = 0f;
+        SimulatedTime = 0.0;
     }
+
+    /// <summary>Seconds of simulation this round. Timing.TotalTime does not keep up when the game runs faster.</summary>
+    public static double SimulatedTime { get; private set; }
 
     public static void Update(float deltaTime)
     {
         if (GameMain.GameSession == null || !GameMain.GameSession.IsRunning) { return; }
         bool isClient = GameMain.NetworkMember is { IsClient: true };
+        SimulatedTime += deltaTime;
 
         // Per-frame cutout timer decay so loose-terminal flickers feel responsive.
         foreach (ElectricalDeviceState state in ElectricalDeviceRegistry.AllStates.Values)
@@ -83,8 +88,10 @@ public static class ElectricalSimulator
             float liveVoltage = GetLiveVoltage(item, state);
             bool energized = state.IsOperational && liveVoltage > 0.1f;
 
-            UpdateFloodExposure(item, state, resilience, dt);
-            UpdateWearAndCascades(item, state, energized, inFriendlyOutpost, wearRate, dt);
+            // An invulnerable box only decays its buffers and cools down: no water, wear, heat damage or fire.
+            bool immune = IsImmune(item);
+            if (!immune) { UpdateFloodExposure(item, state, resilience, dt); }
+            UpdateWearAndCascades(item, state, energized && !immune, inFriendlyOutpost, wearRate, dt);
             UpdateIntermittentCutouts(state, energized, dt);
             ApplyPowerTransferEffects(item, state);
             CheckOpenHousingHazard(item, state, energized);
@@ -99,6 +106,13 @@ public static class ElectricalSimulator
         Plugin.BroadcastDirtyStates();
 #endif
     }
+
+    /// <summary>
+    /// The game protects some devices from damage in the middle of a round: those of a beacon station once
+    /// it is active, so that it stays active. Such a box takes no new faults; the ones it has can be repaired.
+    /// Only the server knows this flag, which is enough: the server alone creates faults.
+    /// </summary>
+    public static bool IsImmune(Item item) => item.InvulnerableToDamage || item.Indestructible;
 
     private static float GetLiveVoltage(Item item, ElectricalDeviceState state)
     {
@@ -398,6 +412,8 @@ public static class ElectricalSimulator
     /// </summary>
     public static void ApplyOvervoltageStress(Item item, ElectricalDeviceState state, float excessVoltageRatio, float dt)
     {
+        if (IsImmune(item)) { return; }
+
         float resilience = Math.Max(0.25f, ModSettings.HousingResilience);
         float tunedMult = state.FineTunedBonus > 0.05f ? 0.70f : 1.0f;
         state.SurgeApplied = true;
@@ -436,7 +452,7 @@ public static class ElectricalSimulator
     /// </summary>
     public static void HandleConditionDamage(Item item, ElectricalDeviceState state, float damageDelta)
     {
-        if (damageDelta <= 0f) { return; }
+        if (damageDelta <= 0f || IsImmune(item)) { return; }
         if (item.InWater && damageDelta <= 2.5f) { return; }
 
         float resilience = Math.Max(0.25f, ModSettings.HousingResilience);

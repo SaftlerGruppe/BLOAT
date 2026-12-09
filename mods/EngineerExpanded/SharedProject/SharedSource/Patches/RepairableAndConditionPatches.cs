@@ -1,5 +1,6 @@
 using Barotrauma;
 using Barotrauma.Items.Components;
+using EngineerExpanded.Core;
 using EngineerExpanded.Simulation;
 using HarmonyLib;
 
@@ -32,6 +33,28 @@ internal static class RepairableAndConditionPatches
             return false;
         }
         return true;
+    }
+
+    // What a circuit on "condition_out" reads for each severity, as text because that is what a signal carries.
+    private static readonly string[] ConditionSignals = { "100", "80", "40", "0" };
+
+    public static string ConditionSignalFor(FaultSeverity severity) => ConditionSignals[(int)severity];
+
+    /// <summary>
+    /// A managed box stays at full condition, so its "condition_out" pin always read 100 and an alarm circuit
+    /// wired to it never went off. The pin now carries the box's health: 100 healthy, 80 advisory, 40 degraded,
+    /// 0 critical. Repairable.Update only renews its signal text when the condition changes, so setting the
+    /// text and the value it was made from keeps ours in place.
+    /// </summary>
+    [HarmonyPatch(typeof(Repairable), nameof(Repairable.Update))]
+    [HarmonyPrefix]
+    private static void SendHealthAsCondition(Repairable __instance)
+    {
+        Item item = __instance.Item;
+        if (!ElectricalDeviceRegistry.TryGet(item, out ElectricalDeviceState state)) { return; }
+
+        __instance.prevSentConditionValue = (int)(item.Condition / (item.MaxCondition / item.MaxRepairConditionMultiplier) * 100f);
+        __instance.conditionSignal = ConditionSignalFor(state.Severity);
     }
 
     [HarmonyPatch(typeof(Item), nameof(Item.Condition), MethodType.Setter)]

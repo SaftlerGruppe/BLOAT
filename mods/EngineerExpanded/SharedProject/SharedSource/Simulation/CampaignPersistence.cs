@@ -71,21 +71,22 @@ public static class CampaignPersistence
         }
 
         saveElement.Element(RootElementName)?.Remove();
-        if (StoredEntries.Count > 0)
+        if (StoredEntries.Count > 0 || StarterKit.Supplied.Count > 0)
         {
-            saveElement.Add(Write(StoredEntries));
+            saveElement.Add(WriteAll(StoredEntries));
         }
     }
 
     public static void OnCampaignLoad(CampaignMode mode, Option<XElement> loadElement, CampaignSettings settings)
     {
         StoredEntries.Clear();
+        StarterKit.Supplied.Clear();
         if (!loadElement.TryUnwrap(out XElement? modeElement)) { return; }
 
         XElement? root = modeElement.Element(RootElementName);
         if (root != null)
         {
-            StoredEntries.AddRange(Read(root));
+            StoredEntries.AddRange(ReadAll(root));
         }
     }
 
@@ -105,20 +106,42 @@ public static class CampaignPersistence
     public static void Clear()
     {
         StoredEntries.Clear();
+        StarterKit.Supplied.Clear();
         debugSnapshot = null;
     }
 
     /// <summary>"ee_persist save": keeps the current state as the save file would hold it. Returns the device count.</summary>
     public static int DebugSave()
     {
-        debugSnapshot = Write(Capture());
-        return debugSnapshot.Elements().Count();
+        debugSnapshot = WriteAll(Capture());
+        return debugSnapshot.Elements("Device").Count();
     }
 
     /// <summary>"ee_persist load": applies what "ee_persist save" kept. Returns how many devices were found again.</summary>
     public static int DebugLoad()
     {
-        return debugSnapshot == null ? 0 : Apply(Read(debugSnapshot));
+        return debugSnapshot == null ? 0 : Apply(ReadAll(debugSnapshot));
+    }
+
+    /// <summary>The devices plus which submarines have had their starter kit: everything the mod saves.</summary>
+    private static XElement WriteAll(IEnumerable<SavedDeviceEntry> entries)
+    {
+        XElement root = Write(entries);
+        foreach (string submarineName in StarterKit.Supplied)
+        {
+            root.Add(new XElement("StarterKit", new XAttribute("sub", submarineName)));
+        }
+        return root;
+    }
+
+    private static List<SavedDeviceEntry> ReadAll(XElement root)
+    {
+        StarterKit.Supplied.Clear();
+        foreach (XElement kit in root.Elements("StarterKit"))
+        {
+            StarterKit.Supplied.Add(kit.GetAttributeString("sub", string.Empty));
+        }
+        return Read(root);
     }
 
     /// <summary>The non-default devices of the crew's submarine and the submarines docked to it.</summary>

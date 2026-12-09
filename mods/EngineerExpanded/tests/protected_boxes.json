@@ -1,0 +1,111 @@
+{
+  "name": "boxes the game protects take no faults",
+  "description": "An active beacon station's devices are invulnerable, an outpost's are indestructible (multiplayer). The mod used to blow their fuses and loosen their terminals all the same, with nobody there to repair them. An invulnerable box now shrugs off a sustained surge and an explosion; an indestructible box is not managed at all and keeps passing power.",
+  "setup": {
+    "mods": [
+      "EngineerExpanded"
+    ],
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Humpback",
+      "level_seed": "baroremote",
+      "jobs": [
+        "engineer"
+      ],
+      "lock_sub": true,
+      "difficulty": 0
+    },
+    "refs": {
+      "jb": {
+        "kind": "item",
+        "tag": "junctionbox"
+      }
+    }
+  },
+  "steps": [
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "enablecheats"
+      }
+    },
+    {
+      "call": "world_list",
+      "ref": "outpostbox",
+      "args": {
+        "kind": "item",
+        "tag": "junctionbox",
+        "limit": 1,
+        "offset": 1
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_fault ${jb} invulnerable 1"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_stress ${jb} surge 2 30"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_stress ${jb} explosion 80"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_stress ${jb} explosion 80"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_fault ${outpostbox} fuse 1"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_fault ${outpostbox} indestructible 1"
+      }
+    },
+    {
+      "tick": 20
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_inspect ${jb}"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_inspect ${outpostbox}"
+      }
+    }
+  ],
+  "assert": [
+    {
+      "log": "Faults: Moisture=0.00 Corrosion=0.00 FuseBlown=False FuseBypassed=False Loose=0.00"
+    },
+    {
+      "log": "is not a Junction Box the mod manages"
+    },
+    {
+      "property": "CanTransfer",
+      "component": "PowerTransfer",
+      "of": {
+        "id": "$outpostbox"
+      },
+      "op": "eq",
+      "value": true
+    }
+  ]
+}

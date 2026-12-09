@@ -30,6 +30,14 @@ public static class ElectricalDeviceRegistry
             return false;
         }
 
+        // The game makes the devices of an outpost indestructible (in multiplayer, unless the server allows
+        // destructible outposts). Nobody there repairs them, so they stay plain vanilla boxes. Server and
+        // clients both work this out when the outpost loads, before devices are registered.
+        if (item.Indestructible)
+        {
+            return false;
+        }
+
         return item.GetComponent<PowerTransfer>() != null && item.GetComponent<Repairable>() != null;
     }
 
@@ -124,13 +132,24 @@ public static class ElectricalDeviceRegistry
         return created;
     }
 
-    /// <summary>Forgets devices whose item is gone, so a reused entity id never inherits their state.</summary>
+    /// <summary>
+    /// Forgets devices whose item is gone, so a reused entity id never inherits their state, and devices
+    /// that are no longer to be managed, which get their power back.
+    /// </summary>
     public static void RemoveStale()
     {
         List<ushort>? stale = null;
         foreach ((ushort id, ElectricalDeviceState state) in States)
         {
-            if (state.Item.Removed) { (stale ??= new List<ushort>()).Add(id); }
+            if (state.Item.Removed)
+            {
+                (stale ??= new List<ushort>()).Add(id);
+            }
+            else if (!IsManagedElectricalItem(state.Item))
+            {
+                (stale ??= new List<ushort>()).Add(id);
+                if (state.Item.GetComponent<PowerTransfer>() is { CanTransfer: false } pt) { pt.CanTransfer = true; }
+            }
         }
         if (stale == null) { return; }
         foreach (ushort id in stale) { States.Remove(id); }

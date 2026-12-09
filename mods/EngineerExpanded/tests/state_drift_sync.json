@@ -1,0 +1,132 @@
+{
+  "name": "clients are told about values that drift",
+  "description": "A powered box with corroded contacts settles at a temperature its severity does not show. Clients display the temperature and work out the box's extra load themselves, so the state has to be sent again as it drifts, not only when it is marked dirty (which gave one send here).",
+  "setup": {
+    "mods": [
+      "EngineerExpanded"
+    ],
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Humpback",
+      "level_seed": "baroremote",
+      "jobs": [
+        "engineer"
+      ],
+      "lock_sub": true,
+      "difficulty": 0
+    },
+    "refs": {
+      "jb": {
+        "kind": "item",
+        "tag": "junctionbox"
+      }
+    }
+  },
+  "steps": [
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "enablecheats"
+      }
+    },
+    {
+      "call": "character_order",
+      "args": {
+        "character": "$crew1",
+        "action": "order",
+        "order": "operatereactor"
+      }
+    },
+    {
+      "comment": "The grid reads full voltage for a moment at round start and then dips until the reactor is up.",
+      "tick": 15
+    },
+    {
+      "wait_until": {
+        "property": "Voltage",
+        "component": "PowerTransfer",
+        "of": {
+          "id": "$jb"
+        },
+        "op": "gt",
+        "value": 0.5
+      },
+      "timeout": 60
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_fault ${jb} corrosion 0.3"
+      }
+    },
+    {
+      "tick": 12
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_inspect ${jb}"
+      }
+    }
+  ],
+  "assert": [
+    {
+      "any": [
+        {
+          "log": "Shocks=0 Syncs=2"
+        },
+        {
+          "log": "Shocks=0 Syncs=3"
+        },
+        {
+          "log": "Shocks=0 Syncs=4"
+        },
+        {
+          "log": "Shocks=0 Syncs=5"
+        },
+        {
+          "log": "Shocks=0 Syncs=6"
+        },
+        {
+          "log": "Shocks=0 Syncs=7"
+        },
+        {
+          "log": "Shocks=0 Syncs=8"
+        },
+        {
+          "log": "Shocks=0 Syncs=9"
+        },
+        {
+          "log": "Shocks=0 Syncs=10"
+        },
+        {
+          "log": "Shocks=0 Syncs=11"
+        },
+        {
+          "log": "Shocks=0 Syncs=12"
+        },
+        {
+          "log": "Shocks=0 Syncs=13"
+        },
+        {
+          "log": "Shocks=0 Syncs=14"
+        },
+        {
+          "log": "Shocks=0 Syncs=15"
+        },
+        {
+          "log": "Shocks=0 Syncs=16"
+        },
+        {
+          "log": "Shocks=0 Syncs=17"
+        },
+        {
+          "log": "Shocks=0 Syncs=18"
+        },
+        {
+          "log": "Shocks=0 Syncs=19"
+        }
+      ]
+    }
+  ]
+}

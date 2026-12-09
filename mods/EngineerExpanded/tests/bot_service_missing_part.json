@@ -1,0 +1,99 @@
+{
+  "name": "a bot without the part leaves the box safe and says so",
+  "description": "No fuse on board: the bot cleans the contacts, leaves the blown fuse, closes the housing again and reports the box as still faulty. The box is then left alone for a while instead of being visited over and over.",
+  "setup": {
+    "mods": [
+      "EngineerExpanded"
+    ],
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Humpback",
+      "level_seed": "baroremote",
+      "jobs": [
+        "mechanic"
+      ],
+      "lock_sub": true,
+      "difficulty": 0
+    },
+    "refs": {
+      "jb": {
+        "kind": "item",
+        "tag": "junctionbox"
+      }
+    }
+  },
+  "steps": [
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "enablecheats"
+      }
+    },
+    {
+      "call": "world_remove",
+      "args": {
+        "filter": {
+          "kind": "item",
+          "prefab": "bloat_engineerexpanded_fuse"
+        },
+        "match": "all",
+        "max": 50
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_fault ${jb} corrosion 0.5"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_fault ${jb} fuse 1"
+      }
+    },
+    {
+      "call": "character_order",
+      "args": {
+        "character": "$crew1",
+        "action": "order",
+        "order": "repairsystems"
+      }
+    },
+    {
+      "wait_until": {
+        "log": "serviced #"
+      },
+      "timeout": 240
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_inspect ${jb}"
+      }
+    },
+    {
+      "tick": 30
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_inspect ${jb}"
+      }
+    }
+  ],
+  "assert": [
+    {
+      "log": "(faults left)",
+      "max": 1
+    },
+    {
+      "log": "Severity=Critical Open=False",
+      "min": 2
+    },
+    {
+      "log": "Corrosion=0.00 FuseBlown=True",
+      "min": 2
+    }
+  ]
+}

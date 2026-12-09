@@ -1,0 +1,99 @@
+{
+  "name": "a part in a carried toolbox counts",
+  "description": "Parts and tools are also found inside a container the character carries, such as a toolbox or a toolbelt. Before, a fuse had to sit directly in the inventory.",
+  "setup": {
+    "mods": [
+      "EngineerExpanded"
+    ],
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Humpback",
+      "level_seed": "baroremote",
+      "jobs": [
+        "captain"
+      ],
+      "lock_sub": true,
+      "difficulty": 0
+    },
+    "refs": {
+      "jb": {
+        "kind": "item",
+        "tag": "junctionbox"
+      }
+    }
+  },
+  "steps": [
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "enablecheats"
+      }
+    },
+    {
+      "call": "world_spawn",
+      "ref": "box",
+      "args": {
+        "kind": "item",
+        "prefab": "toolbox",
+        "inventory": "$crew1"
+      }
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "bloat_engineerexpanded_fuse",
+        "inventory": "$box"
+      }
+    },
+    {
+      "call": "world_spawn",
+      "args": {
+        "kind": "item",
+        "prefab": "screwdriver",
+        "inventory": "$box"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_fault ${jb} fuse 1"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_fault ${jb} breaker 1"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_action ${jb} OpenHousing $crew1"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_action ${jb} ReplaceFuse $crew1"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_inspect ${jb}"
+      }
+    }
+  ],
+  "assert": [
+    {
+      "log": "Action=OpenHousing Outcome=Success"
+    },
+    {
+      "log": "Action=ReplaceFuse Outcome=Success"
+    },
+    {
+      "log": "FuseBlown=False"
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "name": "a bot on repair duty services a faulty box",
+  "description": "The game's repair objective never sees a managed box (its condition stays full), so bots left every fault to the players. A bot with a repair order now walks to a box with a blown fuse, corroded contacts and loose terminals, fetches the parts from the cabinets, and leaves it healthy, closed and switched on.",
+  "setup": {
+    "mods": [
+      "EngineerExpanded"
+    ],
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Humpback",
+      "level_seed": "baroremote",
+      "jobs": [
+        "mechanic"
+      ],
+      "lock_sub": true,
+      "difficulty": 0
+    },
+    "refs": {
+      "jb": {
+        "kind": "item",
+        "tag": "junctionbox"
+      }
+    }
+  },
+  "steps": [
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "enablecheats"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_fault ${jb} corrosion 0.5"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_fault ${jb} loose 0.6"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_fault ${jb} fuse 1"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_inspect ${jb}"
+      }
+    },
+    {
+      "call": "character_order",
+      "args": {
+        "character": "$crew1",
+        "action": "order",
+        "order": "repairsystems"
+      }
+    },
+    {
+      "wait_until": {
+        "log": "serviced #"
+      },
+      "timeout": 240
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_inspect ${jb}"
+      }
+    }
+  ],
+  "assert": [
+    {
+      "log": "Severity=Critical Open=False BreakerOff=False"
+    },
+    {
+      "log": "Severity=Healthy Open=False BreakerOff=False"
+    },
+    {
+      "log": "Corrosion=0.00 FuseBlown=False FuseBypassed=False Loose=0.00"
+    },
+    {
+      "not": {
+        "log": "(faults left)"
+      }
+    }
+  ]
+}

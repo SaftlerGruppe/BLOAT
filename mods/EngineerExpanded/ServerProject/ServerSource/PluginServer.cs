@@ -42,13 +42,34 @@ public partial class Plugin
         }
     }
 
+    private const double DriftCheckInterval = 1.0;
+    private static double nextDriftCheck;
+
+    /// <summary>
+    /// Sends the states that were marked dirty, and once a second those whose values have drifted from what
+    /// the clients know. Corrosion, moisture and temperature creep without an event, and clients work out
+    /// the extra load on their own grid and the Multimeter readouts from their copy.
+    /// </summary>
     public static void BroadcastDirtyStates()
     {
+        // A new round starts the simulated time over.
+        double now = ElectricalSimulator.SimulatedTime;
+        bool checkDrift = now >= nextDriftCheck || now < nextDriftCheck - DriftCheckInterval;
+        if (checkDrift) { nextDriftCheck = now + DriftCheckInterval; }
+
         foreach (ElectricalDeviceState state in ElectricalDeviceRegistry.AllStates.Values)
         {
-            if (!state.IsDirty) { continue; }
+            if (!state.IsDirty && !checkDrift) { continue; }
+
+            DeviceStatePacket packet = DeviceStatePacket.FromState(state);
+            // The cutout time counts down on the client as well, and a tenth of a degree is no news.
+            DeviceStatePacket comparable = packet with { CutoutTenths = 0, TemperatureCelsius = MathF.Round(packet.TemperatureCelsius) };
+            if (!state.IsDirty && comparable == state.LastSyncedPacket) { continue; }
+
             state.IsDirty = false;
-            Services.GameNetwork.Broadcast(NetHeader.DeviceStateUpdate, DeviceStatePacket.FromState(state));
+            state.LastSyncedPacket = comparable;
+            state.SyncCount++;
+            Services.GameNetwork.Broadcast(NetHeader.DeviceStateUpdate, packet);
         }
     }
 }

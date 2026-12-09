@@ -26,13 +26,17 @@ Status: **Version 0.2.0 (2026-12-09): milestones 1 to 4 are implemented for Junc
      NetProtocol.cs              Device state sync, client repair action requests, effect bursts
      Texts.cs                    Lookup of the mod's English.xml keys
      ItemIds.cs                  Identifiers of the mod's and vanilla's tools, parts, skills, afflictions
-     DebugCommands.cs            ee_list, ee_inspect, ee_fault, ee_clear, ee_stress, ee_action, ee_rescan, ee_persist (cheat commands)
+     DebugCommands.cs            ee_list, ee_inspect, ee_fault, ee_clear, ee_stress, ee_action, ee_rescan, ee_persist, ee_wear, ee_bystander, ee_traitor (cheat commands)
+   Bots/
+     BotMaintenance.cs           Assigns faulty boxes to bots that are on repair duty
+     AIObjectiveServiceBox.cs    A bot services one box step by step, with real tools and parts
    Simulation/
      ElectricalDeviceState.cs    Per-device internal faults, stress buffers, thermal & tuning state
      ElectricalDeviceRegistry.cs Finds the Junction Boxes of the round (vanilla + modded), no XML overrides
      ElectricalSimulator.cs      Wear, tolerance buffers, cascades, overheat & fire, power cut and extra load
      SafetyAndRepair.cs          Breaker lockout, VDE/suit insulation, repair actions & their consequences
      CampaignPersistence.cs      Device state across campaign rounds, saves and loads
+     StarterKit.cs               First supply of spare parts for the crew's submarine
    Patches/
      RepairableAndConditionPatches.cs  Disables vanilla deterioration and repairing, turns condition damage into stress
      PowerGridPatches.cs         Replaces PowerTransfer overvoltage damage; PowerContainer/Reactor hooks for later archetypes
@@ -135,6 +139,11 @@ Scope is **Junction Boxes only** (`junctionbox` tag + `PowerTransfer` + `Repaira
 - **Passive wear:** a powered box under way (not at a friendly outpost) reaches the advisory threshold after about 55 minutes at wear rate 1. Each box has its own pace, 0.5 to 1.5 times that, fixed by its place in the submarine, so boxes turn yellow one by one (37 to 111 minutes). Loose terminals take about twice as long. Wear below the threshold is saved with the campaign.
 - **Open-housing shock:** an open, live box shocks a character in the same room whose feet are in water at least 8 px deep and who is within 150 px along the floor, with a 5 s pause between shocks (stun 1.5 s).
 - **Sabotage:** `RepairActionKind.Sabotage`, for characters with `IsTraitor` only (checked on the server), with the housing open and a Screwdriver: loose terminal to 80 %, insulation damage to 30 %, fine-tuning lost; live work can shock. Vanilla `StartRepairing` is refused for sabotage as for repair, because both work on the condition.
+- **Bots:** `Bots/BotMaintenance.cs` assigns every box with a degraded or critical fault to the nearest bot of the players' crew that repairs electrical devices in vanilla terms (an `AIObjectiveRepairItems` order or own-accord objective with no skill or the electrical skill). `Bots/AIObjectiveServiceBox.cs` works out each next step from the box's state and runs it through `TryExecuteAction`: breaker off, open, dry, fuse, clean, tighten, capacitor, rewire, close, breaker on (not on wet internals). Missing tools and parts are fetched with `AIObjectiveGetItem`; what cannot be found is skipped and the box is left alone for 120 s. A box a bot switched off or opened is remembered until it is closed and on again: it goes to another bot on repair duty, or back to the same bot for closing up only.
+- **Protected boxes:** an `Indestructible` box (outposts in multiplayer) is not managed; an `InvulnerableToDamage` box (an active beacon station, known to the server only) takes no flood, wear, surge, impact, heat damage or fire.
+- **Drift sync:** besides states marked dirty, the server once a simulated second sends every state whose packet differs from the last one sent (temperature rounded to a degree).
+- **`condition_out`:** a prefix on `Repairable.Update` puts the severity (100/80/40/0) into the signal the component sends.
+- **Starting parts:** `Simulation/StarterKit.cs` queues a kit into the crew submarine's cabinets at round start, once per submarine name and campaign (kept in the campaign save next to the device states). The game's own cabinet stocking was not used for this: it runs only for a submarine's first outfitting and drops an item when the cabinet is full. `PreferredContainer` only adds loot to wrecks, outposts and beacon stations.
 - **Texts:** every interface text and action message is a key in `English.xml` (`Core/Texts.cs`). The server sends the key of an action's result, so each client shows it in its own language.
 - **Unloading:** `Dispose()` lets every box transfer power again and rebuilds the vanilla popups.
 
@@ -145,7 +154,7 @@ Scope is **Junction Boxes only** (`junctionbox` tag + `PowerTransfer` + `Repaira
 - Fine-tuning a box halves its wear and makes it take surges better; it gives no output bonus.
 - A breaker trips by itself at 105 °C or 70 % moisture unless the fuse is bridged.
 
-**Tests** (`tests/`, BaroRemote scenarios, run at `--time-scale 16`): items and registry, condition interception by a written property and by a real explosion, flood buffer, overvoltage with intact and bridged fuse, surge buffer, loose-terminal cutouts, capacitor ripple, repair workflow and mistakes, repair guards, wet fuse, pre-damaged boxes, and the campaign state written and read back in a new round.
+**Tests** (`tests/`, BaroRemote scenarios, run at `--time-scale 16`): items and registry, condition interception by a written property and by a real explosion, flood buffer, overvoltage with intact and bridged fuse, surge buffer, loose-terminal cutouts, capacitor ripple, repair workflow and mistakes, repair guards, wet fuse, pre-damaged boxes, the campaign state written and read back in a new round, passive wear, the open-housing shock, sabotage, protected boxes, starting parts, drift sync, the condition signal, parts in a carried toolbox, and bots servicing a box: on an order, of their own accord, without the part, interrupted, and rewiring.
 
 **Open**
 

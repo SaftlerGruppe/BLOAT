@@ -812,7 +812,7 @@ public static class SafetyAndRepair
         Plugin.EmitElectricalEffect(sourceItem, character, isArcFlash ? ElectricalEffectKind.ArcFlash : ElectricalEffectKind.Shock);
     }
 
-    private static bool TryFindScrewdriver(Character character, out Item? screwdriver, out bool isVde)
+    internal static bool TryFindScrewdriver(Character character, out Item? screwdriver, out bool isVde)
     {
         Item? vde = FindInventoryItem(character, ItemIds.VdeScrewdriver);
         if (vde != null)
@@ -835,7 +835,7 @@ public static class SafetyAndRepair
         return false;
     }
 
-    private static Item? FindInventoryItem(Character character, params Identifier[] idsOrTags)
+    internal static Item? FindInventoryItem(Character character, params Identifier[] idsOrTags)
     {
         foreach (Item held in character.HeldItems)
         {
@@ -844,7 +844,8 @@ public static class SafetyAndRepair
 
         if (character.Inventory != null)
         {
-            foreach (Item invItem in character.Inventory.AllItems)
+            // Also what is inside a toolbelt or a toolbox the character carries.
+            foreach (Item invItem in character.Inventory.FindAllItems(recursive: true))
             {
                 if (MatchesAny(invItem, idsOrTags)) { return invItem; }
             }

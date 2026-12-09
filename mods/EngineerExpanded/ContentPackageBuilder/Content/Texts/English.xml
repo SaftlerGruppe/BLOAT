@@ -178,4 +178,7 @@
   <bloat_engineerexpanded_msg_already_sabotaged>There is nothing left to loosen.</bloat_engineerexpanded_msg_already_sabotaged>
   <bloat_engineerexpanded_msg_sabotage_shocked>Shocked while tampering with live terminals!</bloat_engineerexpanded_msg_sabotage_shocked>
   <bloat_engineerexpanded_msg_sabotaged>Terminals loosened, insulation nicked.</bloat_engineerexpanded_msg_sabotaged>
+
+  <!-- Bots -->
+  <bloat_engineerexpanded_bot_missing_part>I can't finish the Junction Box: we have no [item].</bloat_engineerexpanded_bot_missing_part>
 </infotexts>

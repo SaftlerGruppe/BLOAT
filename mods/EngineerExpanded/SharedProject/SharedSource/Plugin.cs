@@ -1,3 +1,4 @@
+using EngineerExpanded.Bots;
 using Barotrauma;
 using Barotrauma.Plugins;
 using EngineerExpanded.Core;
@@ -39,8 +40,10 @@ public partial class Plugin : IBarotraumaPlugin
     private static void OnRoundStarted(GameSession gameSession)
     {
         ElectricalSimulator.Reset();
+        BotMaintenance.Reset();
         ElectricalDeviceRegistry.RefreshAll();
         CampaignPersistence.ApplyAfterRoundStart(gameSession);
+        StarterKit.OnRoundStarted(gameSession);
 #if SERVER
         BroadcastDirtyStates();
 #endif
@@ -49,12 +52,14 @@ public partial class Plugin : IBarotraumaPlugin
     private static void OnPostUpdate(float deltaTime)
     {
         ElectricalSimulator.Update(deltaTime);
+        BotMaintenance.Update(deltaTime);
     }
 
     private static void OnRoundEnded(GameSession gameSession)
     {
         // The game saves a campaign after this hook, when the registry below is already empty.
         CampaignPersistence.OnRoundEnded(gameSession);
+        BotMaintenance.Reset();
         ElectricalSimulator.Reset();
         ElectricalDeviceRegistry.Clear();
     }
@@ -62,6 +67,7 @@ public partial class Plugin : IBarotraumaPlugin
     public void Dispose()
     {
         DisposeProjectSpecific();
+        BotMaintenance.RemoveObjectives();
         // A blown fuse or an open breaker must not stay a dead box once nothing can repair it any more.
         ElectricalSimulator.RestoreVanillaPower();
         ElectricalSimulator.Reset();

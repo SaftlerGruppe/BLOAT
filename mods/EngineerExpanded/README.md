@@ -6,7 +6,7 @@
 
 ## What It Does
 
-> **Status:** version 0.2.0, in development. The simulation, the repair actions and the console commands are tested on a dedicated server with [BaroRemote](../BaroRemote/README.md) scenarios (`tests/`). The interface, multiplayer with real players and saving in a real campaign are **not tested in game yet**. See [Known gaps](#known-gaps).
+> **Status:** version 0.3.0, in development. The simulation, the repair actions and the console commands are tested on a dedicated server with [BaroRemote](../BaroRemote/README.md) scenarios (`tests/`). The interface, multiplayer with real players and saving in a real campaign are **not tested in game yet**. See [Known gaps](#known-gaps).
 
 Only **Junction Boxes** are covered (items tagged `junctionbox` with a `PowerTransfer` and a `Repairable`, vanilla or modded). Every other device stays vanilla.
 
@@ -50,7 +50,14 @@ In the game's mod settings, set by the host: passive wear rate, housing resilien
 
 - No vanilla XML is overridden. Works with vanilla and Workshop submarines and can be added to a running campaign.
 - Synced in multiplayer: **everyone on a server must have the same version**, because servers cannot send plugins to players.
-- Bots do not repair managed Junction Boxes (they never see them as damaged).
+- **Bots** service faulty boxes if they are on a repair order (Repair Systems or Repair Electrical), or of their own accord where the vanilla game has them repair electrical devices, as engineers do. A bot goes out for a box that is orange or red on the Status Monitor, switches the breaker off, opens the housing, fixes what it finds, closes up and switches the breaker back on. It needs the same tools and parts as a player, uses them up and fetches them from the submarine's cabinets. Without a part it leaves that fault, says which part is missing and comes back two minutes later. A bot that is called away in the middle does not leave the box open and dead: another bot on repair duty carries on, or the same bot goes back to close the housing and switch the breaker on. For rewiring a bot only takes loose wire, never one that is connected in the submarine. Bots also undo a traitor's sabotage this way, as they do in the vanilla game.
+- Tools and parts are also found inside a container the character carries (toolbox, toolbelt), for players and bots.
+- Boxes the game protects are left alone: an outpost's indestructible devices are not managed at all, and the devices of an active beacon station take no new faults.
+- The `condition_out` pin of a managed box carries its health: 100 healthy, 80 advisory, 40 degraded, 0 critical.
+
+## Spare parts
+
+The crew's submarine gets a starter kit in its cabinets, once per submarine and campaign: 4 fuses, 2 Steel Wool, a Compressed Air Spray, 2 Electrical Tape, 2 Capacitors and a Soldering Iron. This also happens the first time a running campaign is loaded with the mod. What is aboard already counts, so nothing is doubled. After that, parts come from outpost shops and the fabricator; wrecks, abandoned outposts and beacon stations sometimes hold some as well.
 
 ## Known gaps
 
