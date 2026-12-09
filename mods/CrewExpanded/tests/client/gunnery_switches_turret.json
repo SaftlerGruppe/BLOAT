@@ -1,0 +1,30 @@
+{
+  "name": "CrewExpanded gunnery (game client): a gunner whose turret can't reach the attacker takes the turret that can, and returns afterwards",
+  "description": "docs/GUNNERY_AND_HELM.md, G1 to G5. Needs a game client: a server without players switches every monster off, and a turret doesn't see those. The Dugong (held in place) has a coilgun under the bow and one on top. The security officer is ordered to the lower one. A crawler is then spawned 18 m above the upper one, out of the lower gun's arc. The gunner must change to the upper gun's periscope by itself, the crawler must die, and about 20 s after that the gunner must be back at the lower gun it was ordered to. Fails without turret switching: the gunner stays at the lower periscope while the crawler chews on the hull.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "jobs": ["securityofficer", "engineer"], "lock_sub": true, "difficulty": 0 },
+    "refs": {
+      "lower_gun": { "kind": "item", "prefab": "coilgun" },
+      "upper_periscope": { "kind": "item", "prefab": "periscope" }
+    }
+  },
+  "steps": [
+    { "call": "world_list", "args": { "kind": "item", "prefab": "coilgun", "offset": 1, "limit": 1 }, "ref": "upper_gun",
+      "comment": "The Dugong's items in the game's order: the lower coilgun and the upper gun's periscope come first." },
+    { "call": "world_list", "args": { "kind": "item", "prefab": "periscope", "offset": 1, "limit": 1 }, "ref": "lower_periscope" },
+    { "call": "character_order", "args": { "character": "$crew2", "action": "order", "order": "operatereactor", "option": "powerup" } },
+    { "call": "character_order", "args": { "character": "$crew1", "action": "order", "order": "operateweapons", "target": "$lower_gun" } },
+    { "wait_until": { "property": "SelectedItem", "of": { "id": "$crew1" }, "value": "$lower_periscope" }, "timeout": 60 },
+    { "call": "world_spawn", "args": { "kind": "character", "prefab": "crawler", "at": { "x": 29949, "y": 57529 } }, "ref": "crawler",
+      "comment": "Straight above the upper coilgun, which sits at 29949, 55729 on this level." },
+    { "wait_until": { "property": "SelectedItem", "of": { "id": "$crew1" }, "value": "$upper_periscope" }, "timeout": 30 },
+    { "wait_until": { "property": "IsDead", "of": { "id": "$crawler" }, "value": true }, "timeout": 90 },
+    { "wait_until": { "property": "SelectedItem", "of": { "id": "$crew1" }, "value": "$lower_periscope" }, "timeout": 60,
+      "comment": "Quiet again: back to the turret of the order." }
+  ],
+  "assert": [
+    { "property": "Order", "of": { "id": "$crew1" }, "value": "operateweapons" },
+    { "property": "IsDead", "of": { "id": "$crew1" }, "value": false }
+  ]
+}

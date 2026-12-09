@@ -29,6 +29,12 @@ Smarter AI crewmates for submarine logistics, EVA mining and hull maintenance. C
 [*][b]Idle cleaning[/b]: idle bots can clean on their own while leaving a configurable ethanol reserve for medicine and fuel.
 [/list]
 
+[h2]Gunners and the helm[/h2]
+[list]
+[*][b]Gunners change turrets[/b]: a bot on [i]Operate Weapons[/i] whose turret can't reach the attacker moves to a free one that can, and goes back to the turret you ordered it to once things are quiet.
+[*][b]The bot at the helm docks[/b]: a bot ordered to [i]navigate to destination[/i] brings the sub under the outpost's docking port and docks. In a campaign it lines the sub up and waits for you to press Dock (there is a setting to let it dock by itself).
+[/list]
+
 [h2]Idle crew automation & Settings[/h2]
 Idle assistants (or any idle bot if no preferred job is available) automatically restock the sub and clean stains below orders, emergencies and repairs. All behaviour — autonomous toggles, preferred jobs, restock thresholds, mining range/oxygen/time limits, and the cleaning ethanol reserve — is configurable in the in-game Mod Settings menu. In multiplayer the server's settings apply.
 

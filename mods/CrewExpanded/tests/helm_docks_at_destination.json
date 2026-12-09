@@ -1,0 +1,33 @@
+{
+  "name": "CrewExpanded helm: a bot ordered to navigate to the destination docks with the outpost there",
+  "description": "docs/GUNNERY_AND_HELM.md, H1 to H5. The Dugong starts about 65 m to the left of and 50 m below the end outpost's docking port, nobody holds it in place. The captain gets Steer with 'navigate to destination', the engineer runs the reactor. The captain's order must become 'maintain position' (the approach), and the sub's docking hatch must end up docked and stay docked, with the approach ending as 'docked' in the mod's own account (bloat_crewexpanded_docking). Fails without the docking pilot: vanilla's autopilot follows its path to the level's end and circles there for good, the hatch never docks and the order stays 'navigate to destination'.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "jobs": ["captain", "engineer"], "difficulty": 0,
+               "sub_position": { "x": 217000, "y": 36000 } },
+    "refs": {
+      "hatch": { "kind": "item", "prefab": "dockinghatch" },
+      "helm": { "kind": "item", "prefab": "navterminal" }
+    }
+  },
+  "steps": [
+    { "call": "console_exec", "args": { "command": "enablecheats" } },
+    { "call": "character_order", "args": { "character": "$crew2", "action": "order", "order": "operatereactor", "option": "powerup" } },
+    { "call": "character_order", "args": { "character": "$crew1", "action": "order", "order": "steer", "option": "navigatetodestination" } },
+    { "wait_until": { "property": "OrderOption", "of": { "id": "$crew1" }, "value": "maintainposition" }, "timeout": 60,
+      "comment": "The approach has started: the bot's order says what it now does." },
+    { "wait_until": { "property": "Docked", "of": { "id": "$hatch" }, "component": "DockingPort", "value": true }, "timeout": 300,
+      "comment": "$hatch is the Dugong's: the main sub's items come first in the game's order." },
+    { "tick": 20, "comment": "Docked must stay docked: a bot on a 'navigate' order would undock at once." },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_docking" },
+      "comment": "The mod's own account of the approach reads the same on a server and in the game client; chat and the server's log don't." }
+  ],
+  "assert": [
+    { "property": "Docked", "of": { "id": "$hatch" }, "component": "DockingPort", "value": true },
+    { "property": "Order", "of": { "id": "$crew1" }, "value": "steer" },
+    { "property": "OrderOption", "of": { "id": "$crew1" }, "value": "maintainposition" },
+    { "property": "MaintainPos", "of": { "id": "$helm" }, "component": "Steering", "value": true },
+    { "log": "Last ended:", "min": 1, "max": 1 },
+    { "log": ": docked", "min": 1 }
+  ]
+}

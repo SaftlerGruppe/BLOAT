@@ -11,6 +11,11 @@ tools/barotest.sh --mod CrewExpanded ../CrewExpanded/tests/*.json
 
 | Scenario | Checks |
 | --- | --- |
+| `helm_docks_at_destination.json` | Helm H1 to H5: the captain ordered to navigate to the destination takes over near the outpost (order becomes *maintain position*), lines the sub up below the port, docks, and stays docked |
+| `helm_approach_starts_in_range.json` | Helm H2: with a 30 m range the bot keeps to vanilla's route until that has brought the sub below the outpost, then docks |
+| `helm_dock_switched_off.json` | Helm H7: with `helmdock` off the order stays *navigate to destination*, the autopilot stays on its route and nothing docks |
+| `client/gunnery_switches_turret.json` | Gunnery G1 to G5, **game client only**: a gunner ordered to the lower coilgun changes to the upper one for a crawler above the sub, kills it, and returns to the lower one |
+| `client/gunnery_switch_off.json` | Gunnery G6, **game client only**: with `gunneryswitchturrets` off the gunner stays at the turret it was ordered to |
 | `core_storage_ranking.json` | `Destinations.FindStorage` / `StorageRank`: cabinets before crates, player restrictions rank 4, crates only as a last resort and never for items that prefer other storage |
 | `core_storage_primary_no_crewcab.json` | `Destinations.FindStorage`: an item's primary container before its secondary one; never a personal locker (`crewcab`), for every order |
 | `cleanup_option_stains.json` | Order menu (1.9.0): Cleanup Items with the *Stains* option runs Clean Stains |
@@ -134,6 +139,16 @@ tools/barotest.sh --mod CrewExpanded ../CrewExpanded/tests/*.json
 | `loot_dismiss_mid_carry.json` | Loot Bodies L4: a bot dismissed while carrying loot puts it into storage |
 | `loot_despawn_mid_loot.json` | Loot Bodies L4: the body despawns (`despawnnow`) mid-loot: the bot gives up cleanly |
 | `loot_round_end_reload.json` | Loot Bodies L4: round end mid-loot, plugin reload, a new bot loots in the next round |
+
+## Game client only
+
+`client/` holds scenarios that need a round in the game client; `tests/*.json` leaves them out, and on a dedicated
+server they fail. A server without players switches every creature off (vanilla's `Character.UpdateAll`: nothing is
+near a player), and a turret doesn't see those, so there is nothing for a gunner to shoot at. In singleplayer creatures
+near the submarine stay active.
+
+Run them with BaroRemote's `scenario_run` against a game started with BaroRemote and the mod enabled
+([BaroRemote's README](../../BaroRemote/README.md)). The `helm_*` scenarios pass there too.
 
 ## Known failing
 

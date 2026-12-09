@@ -5,6 +5,8 @@ using CrewExpanded.Core.Fabrication;
 using CrewExpanded.Core.Settings;
 using CrewExpanded.Orders.Clean;
 using CrewExpanded.Orders.Deconstruct;
+using CrewExpanded.Orders.Gunnery;
+using CrewExpanded.Orders.Helm;
 using CrewExpanded.Orders.Loot;
 using CrewExpanded.Orders.Mine;
 using CrewExpanded.Orders.Recycle;
@@ -60,6 +62,7 @@ public partial class Plugin : IBarotraumaPlugin
         RecycleDebugCommands.Register();
         LootDebugCommands.Register();
         SortDebugCommands.Register();
+        CrewDutyDebugCommands.Register();
 
         InitProjectSpecific();
 
@@ -197,10 +200,16 @@ public partial class Plugin : IBarotraumaPlugin
         OrderWatcher.Update(deltaTime);
         MiningSafety.Update();
         FullPhysics.Update(deltaTime);
+        // Additions to vanilla's Operate Weapons and Steer, which stay vanilla's objectives (docs/GUNNERY_AND_HELM.md).
+        TurretSwitching.Update();
+        DockingPilot.Update();
     }
 
     private static void OnRoundStarted(GameSession gameSession)
     {
+        // A round left through the main menu in singleplayer ends without the round-end hook: start clean either way.
+        TurretSwitching.Clear();
+        DockingPilot.Clear();
         // Jobs loaded after OnContentLoaded (another mod enabled meanwhile) get the entry now. Bots built their
         // autonomous objectives before this hook runs, so idle player bots rebuild theirs.
         // Both run: no short-circuit.
@@ -239,6 +248,8 @@ public partial class Plugin : IBarotraumaPlugin
         MiningSafety.Clear();
         FullPhysics.ReleaseAll();
         AIObjectiveMineNearby.ClearShared();
+        TurretSwitching.Clear();
+        DockingPilot.Clear();
         // The hulls go with the round; the next round records the stains it loads (Hull.Load) itself.
         StainRegistry.Clear();
     }

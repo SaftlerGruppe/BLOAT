@@ -6,7 +6,7 @@
 
 ## What It Does
 
-> **Status:** version 1.10.0 (Mine Nearby reaches minerals in caves and cuts through ice that seals a cave off, checked in the real game; 1.9.1 added the full Brazilian Portuguese translation; since 1.9.0 the order menu is grouped: Clean Stains and Sort Storage are options of Cleanup Items, and Deconstruct, Recycle and Mine Nearby moved to fitting categories, see [Where the orders are](#where-the-orders-are); every order and option the mod adds has its own icon). The menu and icons were checked in the real game for 1.9.0, the settings page for 1.7.0; the idle modes (1.8.0) are tested on a dedicated server only. The Load Items takeover and autonomous restocking are tested in singleplayer and on a dedicated server. Mine Nearby is tested in singleplayer and on a dedicated server ([docs/MINE_NEARBY.md](docs/MINE_NEARBY.md)). Clean Stains, Deconstruct, Recycle, Loot Bodies and Sort Storage are tested on a dedicated server; checks in the real game are still open ([docs/CLEAN_STAINS.md](docs/CLEAN_STAINS.md), [docs/DECONSTRUCT.md](docs/DECONSTRUCT.md), [docs/RECYCLE.md](docs/RECYCLE.md), [docs/LOOT_BODIES.md](docs/LOOT_BODIES.md), [docs/SORT_STORAGE.md](docs/SORT_STORAGE.md)).
+> **Status:** version 1.11.0 (gunners change turrets by themselves and the bot at the helm docks at the destination: docking is tested on a dedicated server and in singleplayer, turret switching in singleplayer, because a server without players has no active creatures; 1.10.0: Mine Nearby reaches minerals in caves and cuts through ice that seals a cave off, checked in the real game; 1.9.1 added the full Brazilian Portuguese translation; since 1.9.0 the order menu is grouped: Clean Stains and Sort Storage are options of Cleanup Items, and Deconstruct, Recycle and Mine Nearby moved to fitting categories, see [Where the orders are](#where-the-orders-are); every order and option the mod adds has its own icon). The menu and icons were checked in the real game for 1.9.0, the settings page for 1.7.0; the idle modes (1.8.0) are tested on a dedicated server only. The Load Items takeover and autonomous restocking are tested in singleplayer and on a dedicated server. Mine Nearby is tested in singleplayer and on a dedicated server ([docs/MINE_NEARBY.md](docs/MINE_NEARBY.md)). Clean Stains, Deconstruct, Recycle, Loot Bodies and Sort Storage are tested on a dedicated server; checks in the real game are still open ([docs/CLEAN_STAINS.md](docs/CLEAN_STAINS.md), [docs/DECONSTRUCT.md](docs/DECONSTRUCT.md), [docs/RECYCLE.md](docs/RECYCLE.md), [docs/LOOT_BODIES.md](docs/LOOT_BODIES.md), [docs/SORT_STORAGE.md](docs/SORT_STORAGE.md)).
 
 ### Where the orders are
 
@@ -98,6 +98,25 @@ In the crew order menu as the *Storage* option of **Cleanup Items** (Maintenance
 - When nothing is left to move, the bot says so once and waits, checking again every 30 seconds. **Dismissed:** what it carries goes into storage.
 - Every order of this mod stores things the same way, so Sort Storage never moves what Load Items, Mine Nearby or Deconstruct put away. They never use personal lockers either.
 
+### Operate Weapons: gunners change turrets
+
+Vanilla's **Operate Weapons** names one turret, and the bot stays there even while something chews on the other side of the hull. With the mod the gunner looks after the whole boat:
+
+- When nothing is in reach of its turret but something is in reach of another free one, the gunner goes there and says so. The crew list shows the turret it is at.
+- It never takes a turret a player or another gunner is at or ordered to, stays at least a few seconds where it went, and prefers creatures to ice spires.
+- Once things are quiet it goes back to the turret you ordered it to.
+
+The order stays vanilla's: loading, charging and aiming work as before. Rules and limits: [docs/GUNNERY_AND_HELM.md](docs/GUNNERY_AND_HELM.md).
+
+### Steer: the bot docks at the destination
+
+Vanilla's autopilot drives to the level's end and then circles below the outpost until a player docks by hand. With the mod, a bot ordered to **Steer** with *navigate to destination* (or *navigate back*) finishes the trip:
+
+- Near the outpost, with open water to its docking port, the bot's order becomes *maintain position*: it brings the sub under the port, rises and docks.
+- **In a campaign** docking leaves the level, so by default the bot only brings the sub into position, tells you, and waits for you to press *Dock*. There is a setting to let it dock by itself.
+- Only for a docking hatch on top of the sub that the navigation terminal's *Dock* button controls, which is how vanilla's subs are built. Side ports are skipped.
+- The route to the outpost is still vanilla's autopilot, with its weaknesses.
+
 ### Idle bots work on their own
 
 Bots with nothing better to do restock everything by themselves, at a low priority: below orders, emergencies and repairs, above idling. By default only assistants do this; any other idle bot steps in while no assistant is available. Not at outposts: there only ordered bots restock. Idle cleaning and idle looting work the same way.
@@ -106,8 +125,8 @@ Every other order has an idle mode too, off by default: idle bots can go mining,
 
 ### Settings
 
-Under the game's mod settings, grouped by order in the order menu's sequence: each order has the same layout, with its **Enabled** switch first, then
-its idle mode (on/off, preferred jobs, any bot as fallback), then its own settings. Timing and distance
+Under the game's mod settings, grouped by order in the order menu's sequence: each order of the mod has the same layout, with its **Enabled** switch first, then
+its idle mode (on/off, preferred jobs, any bot as fallback), then its own settings. The two vanilla orders the mod only adds to (Operate Weapons, Steer) have a switch for what it adds. Timing and distance
 tuning is hidden until *Show advanced settings* is ticked. Every setting has a tooltip. In multiplayer the server's
 values apply; clients need the *Manage round* permission to change them.
 
@@ -120,6 +139,8 @@ values apply; clients need the *Manage round* permission to change them.
 | Cleanup Items: Storage | Enabled; idle mode (off by default); empty own pockets first; unpack crates in racks; keep a carried weapon |
 | Deconstruct items | Enabled (off: vanilla's one item at a time); idle mode (off by default); most items per trip |
 | Recycle | Enabled; idle mode (off by default); use the last ingredient aboard |
+| Operate Weapons | Switch turrets |
+| Steer | Dock at the destination; dock in campaigns too (off by default) |
 | Mine Nearby | Enabled; idle mode (off by default); search range; turn back at oxygen; longest trip; minimum health; minimum cutter fuel; leave only below sub speed |
 
 Every setting with its default, range and tooltip, and how the switches behave: [docs/SETTINGS.md](docs/SETTINGS.md).
@@ -139,6 +160,7 @@ English and Brazilian Portuguese (community translation). In every other languag
 - A bot's sprayer cleans nothing in vanilla (only the player's own does), so Clean Stains does the cleaning with the same public game call the sprayer uses (`Hull.CleanSection`); the server syncs the result to clients as usual.
 - *Recycle* starts the fabricator through one private game method, `Fabricator.StartFabricating`, looked up once with Harmony's `AccessTools` (the game has no public way for a bot to start a fabricator). If a game update changes it, the order says it can't work the fabricator and does nothing; the rest of the mod is unaffected.
 - Uses the game's official per-frame plugin hook (no patch) to notice when a Mine Nearby order is dismissed, so the bot puts away what it collected.
+- *Operate Weapons* and *Steer* stay vanilla's orders with vanilla's objectives, no override and no patch: from the same per-frame hook the mod gives the bot its order again on another turret, or as *maintain position* with a position to hold, and sends the docking signal the navigation terminal's *Dock* button sends. A mod that replaces those orders' objectives keeps working; whether gunners still fire from the turret they are sent to is then up to that mod.
 - **To go back to vanilla behaviour, disable or unsubscribe the mod.** Load Items orders are removed from bots when the plugin unloads. A campaign saved with a "Restock everything" order still loads: vanilla then runs it as its own Load Items over all three container types, with no option name shown. Give the order again to pick a vanilla option. Mine Nearby orders are removed too; a bot outside at that moment swims back in by itself and keeps what it collected in its pockets. A campaign saved with a Mine Nearby order loads without the mod, with one error in the console for the order the game doesn't know; the bot simply has no order. The same goes for Clean Stains orders; a bot holding a sprayer keeps it in its pockets. A Cleanup Items order with the *Stains* or *Storage* option runs as vanilla's Cleanup Items. Deconstruct orders are removed from bots as well; give the order again and vanilla's own Deconstruct runs it. A campaign saved with a Deconstruct order loads fine without the mod, since the order is vanilla's. Recycle orders are removed like Mine Nearby's; a running fabricator finishes on its own. Sort Storage orders are removed the same way; a bot keeps what it was carrying in its pockets.
 
 ### Test commands
@@ -168,13 +190,15 @@ Cheat commands (enable cheats first) for repeatable tests:
 - `bloat_crewexpanded_misplaced [character id]`: lists what a Sort Storage bot would move now (its own pockets first), with each item's current and best container and their ranks.
 - `bloat_crewexpanded_sorttrace [on|off]`: prints what Sort Storage bots decide (which item goes where, what they give up on) to the console.
 - `bloat_crewexpanded_hold [item id] [character id]`: puts an item into a character's hands, for scenarios that need a held item (such as the held-weapon rule).
+- `bloat_crewexpanded_gunners`: lists the bots on Operate Weapons the mod watches, with the turret each is at and the one it was ordered to.
+- `bloat_crewexpanded_docking`: lists the docking approaches under way (bot, phase, distance between the ports), how the last one ended, and why a navigating bot hasn't started one yet.
 
 Automated scenarios for [BaroRemote](../BaroRemote/README.md) are in [tests/](tests/README.md).
 
 ## Source Layout
 
 - **`SharedProject/SharedSource/Core/`**: reusable parts: order takeover (`IOrderObjectiveFactory`), settings, the delivery step machine (`AIObjectiveDeliver`), destination search and storage ranking, reservations, autonomous objectives, the dismissal watcher with its put-away (`OrderWatcher`, `AIObjectivePutAway`) and cleanup on round end and unload, and the fabrication core (`Core/Fabrication/`: starting a fabricator, recipes, ingredients, one fabrication job), shared by Recycle and a later Fabricate order.
-- **`SharedProject/SharedSource/Orders/`**: the order modules built on the core: Restock (Load Items), Mine Nearby, Clean Stains, Deconstruct, Recycle and Sort Storage.
+- **`SharedProject/SharedSource/Orders/`**: the order modules built on the core: Restock (Load Items), Mine Nearby, Clean Stains, Deconstruct, Recycle and Sort Storage; and the two additions to vanilla orders, `Gunnery/` (Operate Weapons) and `Helm/` (Steer), which use no objective of their own.
 - **`art/`**: the order icons as SVG sources (`art/icons/`) and `render_icons.py`, which renders them onto the game's disc style into `Content/UI/OrderIcons.png` (needs only Python and the system's librsvg and cairo). Edit an SVG, run `python3 art/render_icons.py`, commit both.
 
 ## Planned Orders
@@ -185,6 +209,7 @@ Automated scenarios for [BaroRemote](../BaroRemote/README.md) are in [tests/](te
 4. **Deconstruct, overhauled** *(Operate)*: vanilla's *Deconstruct* order, taken over; bots also carry the output into storage in the sub, from its own deconstructor and from an outpost's. In progress: the sub's own deconstructors are done and tested on a dedicated server, outposts are still open ([docs/DECONSTRUCT.md](docs/DECONSTRUCT.md)).
 5. **Recycle** *(Operate)*: bots refill empty ammo boxes, fuel tanks and the like with the fabricator's recycle recipes and store the results. Tested on a dedicated server; checks in the real game are still open ([docs/RECYCLE.md](docs/RECYCLE.md)).
 6. **Sort Storage** *(Maintenance, Cleanup Items › Storage)*: bots move stored items into the containers they belong in and unpack cargo crates; floor items stay for Cleanup Items. Planned in [docs/SORT_STORAGE.md](docs/SORT_STORAGE.md).
+7. **Gunnery and helm** *(additions to vanilla's Operate Weapons and Steer)*: gunners change turrets by themselves, and the bot at the helm docks at the destination. Done, version 1.11.0 ([docs/GUNNERY_AND_HELM.md](docs/GUNNERY_AND_HELM.md)).
 
 See [docs/PLAN.md](docs/PLAN.md) for the development plan.
 

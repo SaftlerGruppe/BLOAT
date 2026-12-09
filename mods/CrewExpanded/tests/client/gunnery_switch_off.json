@@ -1,0 +1,26 @@
+{
+  "name": "CrewExpanded gunnery (game client): with 'Switch turrets' off the gunner stays at the turret it was ordered to",
+  "description": "docs/GUNNERY_AND_HELM.md, G6. Needs a game client, like gunnery_switches_turret, and has the same setup with the setting gunneryswitchturrets off: for 25 s after the crawler appears above the upper coilgun, the gunner must stay at the lower gun's periscope, as in the unmodded game. Fails if the setting is ignored (the gunner changes periscope within a few seconds).",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "settings": [
+      { "package": "CrewExpanded", "setting": "gunneryswitchturrets", "value": false }
+    ],
+    "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "jobs": ["securityofficer", "engineer"], "lock_sub": true, "difficulty": 0 },
+    "refs": {
+      "lower_gun": { "kind": "item", "prefab": "coilgun" }
+    }
+  },
+  "steps": [
+    { "call": "world_list", "args": { "kind": "item", "prefab": "periscope", "offset": 1, "limit": 1 }, "ref": "lower_periscope" },
+    { "call": "character_order", "args": { "character": "$crew2", "action": "order", "order": "operatereactor", "option": "powerup" } },
+    { "call": "character_order", "args": { "character": "$crew1", "action": "order", "order": "operateweapons", "target": "$lower_gun" } },
+    { "wait_until": { "property": "SelectedItem", "of": { "id": "$crew1" }, "value": "$lower_periscope" }, "timeout": 60 },
+    { "call": "world_spawn", "args": { "kind": "character", "prefab": "crawler", "at": { "x": 29949, "y": 57529 } }, "ref": "crawler" },
+    { "tick": 25 }
+  ],
+  "assert": [
+    { "property": "SelectedItem", "of": { "id": "$crew1" }, "value": "$lower_periscope" },
+    { "property": "Order", "of": { "id": "$crew1" }, "value": "operateweapons" }
+  ]
+}
