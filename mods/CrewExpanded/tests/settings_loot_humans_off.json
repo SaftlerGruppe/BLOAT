@@ -1,202 +1,43 @@
 {
   "name": "CrewExpanded settings: with human enemies not looted, the dead pirate keeps everything",
-  "description": "docs/SETTINGS.md, loothumans off. Same setup as loot_pirate. The ordered assistant must leave every item on the body for 60 s, and the lootables command must report why. Fails without the setting: loot_pirate shows the bot loots it all.",
+  "description": "docs/SETTINGS.md, loothumans off. Same setup as loot_order. The ordered assistant must leave every item on the body for 60 s, and the lootables command must report why. Fails without the setting: loot_order shows the bot loots it all.",
   "setup": {
-    "mods": [
-      "CrewExpanded"
-    ],
-    "round": {
-      "mode": "sandbox",
-      "submarine": "Dugong",
-      "level_seed": "baroremote",
-      "jobs": [
-        "assistant"
-      ],
-      "lock_sub": true,
-      "difficulty": 0
-    },
+    "mods": ["CrewExpanded"],
+    "round": {"mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "jobs": ["assistant"], "lock_sub": true, "difficulty": 0},
     "refs": {
-      "room": {
-        "kind": "hull",
-        "name": "crew"
-      },
-      "locker": {
-        "kind": "item",
-        "prefab": "divingsuitlocker"
-      }
+      "room": {"kind": "hull", "name": "crew"},
+      "locker": {"kind": "item", "prefab": "divingsuitlocker"}
     },
     "settings": [
-      {
-        "package": "CrewExpanded",
-        "setting": "loothumans",
-        "value": false
-      }
+      {"package": "CrewExpanded", "setting": "loothumans", "value": false}
     ]
   },
   "steps": [
-    {
-      "call": "console_exec",
-      "args": {
-        "command": "enablecheats"
-      }
-    },
-    {
-      "call": "console_exec",
-      "args": {
-        "command": "power"
-      }
-    },
-    {
-      "comment": "Make room in one diving suit locker.",
-      "call": "world_remove",
-      "args": {
-        "filter": {
-          "kind": "item",
-          "prefab": "divingsuit",
-          "container": "$locker"
-        },
-        "match": "all"
-      }
-    },
-    {
-      "call": "console_exec",
-      "args": {
-        "command": "bloat_crewexpanded_loottrace on"
-      }
-    },
-    {
-      "call": "world_spawn",
-      "args": {
-        "kind": "character",
-        "prefab": "human",
-        "job": "assistant",
-        "name": "Pirata",
-        "team": "Team2",
-        "add_to_crew": false,
-        "hull": "$room"
-      },
-      "ref": "pirate"
-    },
-    {
-      "tick": 1
-    },
-    {
-      "call": "world_spawn",
-      "args": {
-        "kind": "item",
-        "prefab": "revolver",
-        "inventory": "$pirate"
-      },
-      "ref": "revolver"
-    },
-    {
-      "call": "world_spawn",
-      "args": {
-        "kind": "item",
-        "prefab": "antibleeding1",
-        "inventory": "$pirate"
-      },
-      "ref": "bandage"
-    },
-    {
-      "call": "world_spawn",
-      "args": {
-        "kind": "item",
-        "prefab": "divingsuit",
-        "inventory": "$pirate"
-      },
-      "ref": "suit"
-    },
-    {
-      "call": "world_spawn",
-      "args": {
-        "kind": "item",
-        "prefab": "divingmask",
-        "inventory": "$pirate"
-      },
-      "ref": "mask"
-    },
-    {
-      "tick": 1
-    },
-    {
-      "call": "world_spawn",
-      "args": {
-        "kind": "item",
-        "prefab": "oxygentank",
-        "inventory": "$suit"
-      },
-      "ref": "tank"
-    },
-    {
-      "tick": 1
-    },
-    {
-      "call": "console_exec",
-      "args": {
-        "command": "kill Pirata"
-      }
-    },
-    {
-      "tick": 1
-    },
-    {
-      "call": "console_exec",
-      "args": {
-        "command": "bloat_crewexpanded_lootables"
-      }
-    },
-    {
-      "call": "character_order",
-      "args": {
-        "character": "$crew1",
-        "action": "order",
-        "order": "cleanupitems"
-      }
-    },
-    {
-      "tick": 60
-    }
+    {"call": "console_exec", "args": {"command": "enablecheats"}},
+    {"call": "console_exec", "args": {"command": "power"}},
+    {"comment": "Make room in one diving suit locker.", "call": "world_remove", "args": {"filter": {"kind": "item", "prefab": "divingsuit", "container": "$locker"}, "match": "all"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_loottrace on"}},
+    {"call": "world_spawn", "args": {"kind": "character", "prefab": "human", "job": "assistant", "name": "Pirata", "team": "Team2", "add_to_crew": false, "hull": "$room"}, "ref": "pirate"},
+    {"tick": 1},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "revolver", "inventory": "$pirate"}, "ref": "revolver"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "antibleeding1", "inventory": "$pirate"}, "ref": "bandage"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "divingsuit", "inventory": "$pirate"}, "ref": "suit"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "divingmask", "inventory": "$pirate"}, "ref": "mask"},
+    {"tick": 1},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "oxygentank", "inventory": "$suit"}, "ref": "tank"},
+    {"tick": 1},
+    {"call": "console_exec", "args": {"command": "kill Pirata"}},
+    {"tick": 1},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_lootables"}},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "cleanupitems"}},
+    {"tick": 60}
   ],
   "assert": [
-    {
-      "property": "IsDead",
-      "of": {
-        "id": "$pirate"
-      },
-      "value": true
-    },
-    {
-      "log": "human enemies not looted (setting)",
-      "min": 1
-    },
-    {
-      "exists": {
-        "kind": "item",
-        "container": "$pirate",
-        "prefab": "revolver"
-      },
-      "count": 1
-    },
-    {
-      "exists": {
-        "kind": "item",
-        "container": "$pirate",
-        "prefab": "antibleeding1"
-      },
-      "count": 1
-    },
-    {
-      "exists": {
-        "kind": "item",
-        "container": "$pirate",
-        "prefab": "divingsuit"
-      },
-      "count": 1
-    },
-    {
-      "log": "stored ",
-      "max": 0
-    }
+    {"property": "IsDead", "of": {"id": "$pirate"}, "value": true},
+    {"log": "human enemies not looted (setting)", "min": 1},
+    {"exists": {"kind": "item", "container": "$pirate", "prefab": "revolver"}, "count": 1},
+    {"exists": {"kind": "item", "container": "$pirate", "prefab": "antibleeding1"}, "count": 1},
+    {"exists": {"kind": "item", "container": "$pirate", "prefab": "divingsuit"}, "count": 1},
+    {"log": "stored ", "max": 0}
   ]
 }

@@ -210,7 +210,7 @@ Tested in singleplayer and on a dedicated server, like the other features. Versi
 **C4 — Hardening and release**
 - ☐ Dedicated server with two clients: the spray shows, stains disappear for everyone, no errors.
 - ☑ Mine Nearby's dismissal tests pass again (shared watcher).
-- ◐ Unload mid-cleaning (`clean_round_end_mid_cleaning.json`: plugins unload only between rounds), performance with many stains (`clean_many_stains.json`: 20 stains, no slowdown) and docs are done; the version is set at merge.
+- ◐ Unload mid-cleaning (`clean_round_end_mid_cleaning.json`: plugins unload only between rounds), performance with many stains (`clean_two_bots.json`: 20 stains, no slowdown) and docs are done; the version is set at merge.
 
 **Test helpers (cheat-only):** `bloat_crewexpanded_stains`, `bloat_crewexpanded_spawnstains`, and
 `bloat_crewexpanded_cleantrace [on|off]` (decisions to the console, like the mining trace; one "cleaned" line per

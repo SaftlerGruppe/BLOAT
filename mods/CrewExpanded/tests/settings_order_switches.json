@@ -1,0 +1,51 @@
+{
+  "name": "CrewExpanded settings: switched off, the taken-over vanilla orders run vanilla's own objectives, and the mod's own orders make an ordered bot say so and do nothing",
+  "description": "docs/SETTINGS.md, the per-order switches; two phases in one round on the Humpback with one assistant. Needs BaroRemote 0.5.0 (OrderObjectiveTypes). 1) restockenabled, deconstructenabled and lootenabled are off. The bot is given Load Items, Deconstruct Items and Cleanup Items in turn: each must be run by vanilla's class (AIObjectiveLoadItems, AIObjectiveDeconstructItems, AIObjectiveCleanupItems), not the mod's (AIObjectiveRestock, AIObjectiveDeconstruct, AIObjectiveCleanupAndLoot). Switched back on, Cleanup Items is the mod's again, which shows the switch decides. Fails without the switches: the mod always takes the three orders over. The orders are dismissed and the switches set back. 2) mineenabled, cleanenabled, recycleenabled and sortenabled are off. The bot is given each of the four orders in turn: each must be the stand-in AIObjectiveSwitchedOff (the game can't hide the order from the menu while it runs). Switched back on, Sort Storage given again is the real AIObjectiveSortStorage. Fails without the switches: the real objectives run.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": {"mode": "sandbox", "submarine": "Humpback", "level_seed": "baroremote", "bots": 1, "jobs": ["assistant"], "difficulty": 0}
+  },
+  "steps": [
+    {"comment": "Phase 1: with Load Items, Deconstruct items and Cleanup Items switched off, their vanilla orders run vanilla's own objectives.", "call": "mods_settings_set", "args": {"package": "CrewExpanded", "setting": "restockenabled", "value": false}},
+    {"call": "mods_settings_set", "args": {"package": "CrewExpanded", "setting": "deconstructenabled", "value": false}},
+    {"call": "mods_settings_set", "args": {"package": "CrewExpanded", "setting": "lootenabled", "value": false}},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "loaditems", "option": "oxygentanks"}},
+    {"wait_until": {"all": [{"property": "OrderObjectiveTypes", "of": {"id": "$crew1"}, "op": "matches", "value": "(^|,)AIObjectiveLoadItems(,|$)"}, {"not": {"property": "OrderObjectiveTypes", "of": {"id": "$crew1"}, "op": "matches", "value": "(^|,)AIObjectiveRestock(,|$)"}}]}, "timeout": 10},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "deconstructitems"}},
+    {"wait_until": {"all": [{"property": "OrderObjectiveTypes", "of": {"id": "$crew1"}, "op": "matches", "value": "(^|,)AIObjectiveDeconstructItems(,|$)"}, {"not": {"property": "OrderObjectiveTypes", "of": {"id": "$crew1"}, "op": "matches", "value": "(^|,)AIObjectiveDeconstruct(,|$)"}}]}, "timeout": 10},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "cleanupitems"}},
+    {"wait_until": {"all": [{"property": "OrderObjectiveTypes", "of": {"id": "$crew1"}, "op": "matches", "value": "(^|,)AIObjectiveCleanupItems(,|$)"}, {"not": {"property": "OrderObjectiveTypes", "of": {"id": "$crew1"}, "op": "matches", "value": "(^|,)AIObjectiveCleanupAndLoot(,|$)"}}]}, "timeout": 10},
+    {"comment": "Switched back on, a new Cleanup Items order is the mod's again: dismiss the old one first.", "call": "character_order", "args": {"character": "$crew1", "action": "dismiss", "order": "cleanupitems"}},
+    {"call": "mods_settings_set", "args": {"package": "CrewExpanded", "setting": "lootenabled", "value": true}},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "cleanupitems"}},
+    {"wait_until": {"property": "OrderObjectiveTypes", "of": {"id": "$crew1"}, "op": "matches", "value": "(^|,)AIObjectiveCleanupAndLoot(,|$)"}, "timeout": 10},
+    {"wait_until": {"property": "OrderObjectiveTypes", "of": {"id": "$crew1"}, "op": "matches", "value": "(^|,)AIObjectiveCleanupAndLoot(,|$)"}, "timeout": 1},
+    {"comment": "The switches apply to orders given after the change: the orders go first.", "call": "character_order", "args": {"character": "$crew1", "action": "dismiss"}},
+    {"wait_until": {"property": "Order", "of": {"id": "$crew1"}, "value": ""}, "timeout": 10},
+    {"tick": 1},
+    {"call": "mods_settings_set", "args": {"package": "CrewExpanded", "setting": "restockenabled", "value": true}},
+    {"call": "mods_settings_set", "args": {"package": "CrewExpanded", "setting": "deconstructenabled", "value": true}},
+    {"comment": "Phase 2: Mine Nearby, Clean Stains, Recycle and Sort Storage switched off make an ordered bot say so and do nothing.", "call": "mods_settings_set", "args": {"package": "CrewExpanded", "setting": "mineenabled", "value": false}},
+    {"call": "mods_settings_set", "args": {"package": "CrewExpanded", "setting": "cleanenabled", "value": false}},
+    {"call": "mods_settings_set", "args": {"package": "CrewExpanded", "setting": "recycleenabled", "value": false}},
+    {"call": "mods_settings_set", "args": {"package": "CrewExpanded", "setting": "sortenabled", "value": false}},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "bloat_crewexpanded_minenearby", "option": "plants"}},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "bloat_crewexpanded_cleanstains"}},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "bloat_crewexpanded_recycle", "option": "all"}},
+    {"wait_until": {"all": [{"property": "OrderObjectiveTypes", "of": {"id": "$crew1"}, "op": "matches", "value": "(^|,)AIObjectiveSwitchedOff(,|$)"}, {"not": {"property": "OrderObjectiveTypes", "of": {"id": "$crew1"}, "op": "matches", "value": "(^|,)AIObjectiveMineNearby(,|$)"}}, {"not": {"property": "OrderObjectiveTypes", "of": {"id": "$crew1"}, "op": "matches", "value": "(^|,)AIObjectiveCleanStains(,|$)"}}, {"not": {"property": "OrderObjectiveTypes", "of": {"id": "$crew1"}, "op": "matches", "value": "(^|,)AIObjectiveRecycle(,|$)"}}]}, "timeout": 10},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "bloat_crewexpanded_sortstorage"}},
+    {"wait_until": {"all": [{"property": "OrderObjectiveTypes", "of": {"id": "$crew1"}, "op": "matches", "value": "(^|,)AIObjectiveSwitchedOff(,|$)"}, {"not": {"property": "OrderObjectiveTypes", "of": {"id": "$crew1"}, "op": "matches", "value": "(^|,)AIObjectiveSortStorage(,|$)"}}]}, "timeout": 10},
+    {"tick": 10},
+    {"comment": "Switched back on, Sort Storage given anew is the real order.", "call": "character_order", "args": {"character": "$crew1", "action": "dismiss", "order": "bloat_crewexpanded_sortstorage"}},
+    {"call": "mods_settings_set", "args": {"package": "CrewExpanded", "setting": "sortenabled", "value": true}},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "bloat_crewexpanded_sortstorage"}},
+    {"wait_until": {"property": "OrderObjectiveTypes", "of": {"id": "$crew1"}, "op": "matches", "value": "(^|,)AIObjectiveSortStorage(,|$)"}, "timeout": 10}
+  ],
+  "assert": [
+    {"not": {"property": "OrderObjectiveTypes", "of": {"id": "$crew1"}, "op": "matches", "value": "(^|,)AIObjectiveMineNearby(,|$)"}},
+    {"not": {"property": "OrderObjectiveTypes", "of": {"id": "$crew1"}, "op": "matches", "value": "(^|,)AIObjectiveCleanStains(,|$)"}},
+    {"not": {"property": "OrderObjectiveTypes", "of": {"id": "$crew1"}, "op": "matches", "value": "(^|,)AIObjectiveRecycle(,|$)"}},
+    {"property": "OrderObjectiveTypes", "of": {"id": "$crew1"}, "op": "matches", "value": "(^|,)AIObjectiveSortStorage(,|$)"},
+    {"property": "Hull", "of": {"id": "$crew1"}, "op": "ne", "value": 0}
+  ]
+}

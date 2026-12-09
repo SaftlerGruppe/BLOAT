@@ -1,0 +1,60 @@
+{
+  "name": "CrewExpanded Recycle: the bot waits while someone has the fabricator open, before the job and in the middle of it",
+  "description": "RECYCLE.md R1 and 4.3, 'a player using the fabricator: the bot waits' and 'stop if a player selects it mid-job'; two phases in one round on the Humpback. A headless server has no players, so the second crew member (a captain) stands in for one: the cheat-only puppet command moves it to the fabricator, opens its screen (Character.SelectedItem) and switches its AI off meanwhile, as a player at the fabricator would be. With its AI on, vanilla closes the screen as soon as the bot walks or idles, which made this flaky. Each phase removes every welding fuel tank and ethanol aboard and puts one empty tank and one ethanol in the supply cabinet; the mechanic gets Recycle (Tool fuel). 1) The screen is open before the order: the mechanic must skip the busy fabricator (the trace says so), leave the tank where it is and not start anything for 20 s. Once the screen is closed, the tank must be refilled and stored. 2) The captain opens the screen while the mechanic is on its way with the tank or the ethanol: nothing may go into the input while the screen is open, and the tank must be refilled once it is closed. Before the fix the bot loaded the input and only waited before starting.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": {"mode": "sandbox", "submarine": "Humpback", "level_seed": "baroremote", "bots": 2, "jobs": ["mechanic", "captain"], "difficulty": 0, "lock_sub": true},
+    "refs": {
+      "fabricator": {"kind": "item", "prefab": "fabricator"},
+      "supplies": {"kind": "item", "prefab": "suppliescabinet"}
+    }
+  },
+  "steps": [
+    {"call": "console_exec", "args": {"command": "enablecheats"}},
+    {"call": "console_exec", "args": {"command": "power"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_recycletrace on"}},
+    {"comment": "Round-start loot is random and can fill the 6-slot supply cabinet: empty it so the spawned items fit.", "call": "world_remove", "args": {"filter": {"kind": "item", "container": "$supplies"}, "match": "all", "max": 60}},
+    {"comment": "Phase 1: the captain has the fabricator open before the bot starts: the bot skips it and refills once the screen is closed. Every welding fuel tank and ethanol aboard is removed first; one of each is spawned before, since world_remove fails on no match.", "call": "world_spawn", "args": {"kind": "item", "prefab": "weldingfueltank", "inventory": "$supplies"}},
+    {"wait_until": {"exists": {"kind": "item", "prefab": "weldingfueltank"}, "min": 1}, "timeout": 5},
+    {"call": "world_remove", "args": {"filter": {"kind": "item", "prefab": "weldingfueltank"}, "match": "all"}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "ethanol", "inventory": "$supplies"}},
+    {"wait_until": {"exists": {"kind": "item", "prefab": "ethanol"}, "min": 1}, "timeout": 5},
+    {"call": "world_remove", "args": {"filter": {"kind": "item", "prefab": "ethanol"}, "match": "all"}},
+    {"wait_until": {"all": [{"exists": {"kind": "item", "prefab": "weldingfueltank"}, "max": 0}, {"exists": {"kind": "item", "prefab": "ethanol"}, "max": 0}]}, "timeout": 5},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_puppet ${crew2} select ${fabricator}"}},
+    {"wait_until": {"property": "SelectedItem", "of": {"id": "$crew2"}, "value": "$fabricator"}, "timeout": 2},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "weldingfueltank", "inventory": "$supplies", "condition": 0}, "ref": "tank1"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "ethanol", "inventory": "$supplies"}},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "bloat_crewexpanded_recycle", "option": "toolfuel"}},
+    {"wait_until": {"log": "can't be used now: Busy"}, "timeout": 60},
+    {"tick": 20},
+    {"wait_until": {"all": [{"property": "SelectedItem", "of": {"id": "$crew2"}, "value": "$fabricator"}, {"property": "ConditionPercentage", "of": {"id": "$tank1"}, "value": 0}, {"property": "IsActive", "component": "Fabricator", "of": {"id": "$fabricator"}, "value": false}]}, "timeout": 1},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_puppet ${crew2} deselect"}},
+    {"wait_until": {"all": [{"exists": {"kind": "item", "prefab": "weldingfueltank"}, "count": 1}, {"property": "ConditionPercentage", "of": {"kind": "item", "prefab": "weldingfueltank"}, "match": "all", "op": "ge", "value": 99}, {"exists": {"kind": "item", "prefab": "weldingfueltank", "container": "$fabricator"}, "max": 0}, {"exists": {"kind": "item", "prefab": "weldingfueltank", "container": "$crew1"}, "max": 0}, {"exists": {"kind": "item", "prefab": "weldingfueltank", "container": "$crew2"}, "max": 0}]}, "timeout": 180},
+    {"wait_until": {"all": [{"exists": {"kind": "item", "prefab": "ethanol"}, "max": 0}, {"log": "refilled Welding Fuel Tank", "min": 1, "max": 1}, {"log": "is using Fabricator", "max": 0}]}, "timeout": 1},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "dismiss"}},
+    {"wait_until": {"all": [{"property": "Order", "of": {"id": "$crew1"}, "value": ""}, {"property": "IsActive", "component": "Fabricator", "of": {"id": "$fabricator"}, "value": false}, {"exists": {"kind": "item", "prefab": "weldingfueltank", "container": "$crew1"}, "max": 0}, {"exists": {"kind": "item", "prefab": "ethanol", "container": "$crew1"}, "max": 0}, {"property": "SelectedItem", "of": {"id": "$crew2"}, "op": "ne", "value": "$fabricator"}]}, "timeout": 30},
+    {"tick": 1},
+    {"comment": "Phase 2: the captain opens the fabricator while the bot is on its way with the ingredients: nothing goes in until the screen is closed.", "call": "world_spawn", "args": {"kind": "item", "prefab": "weldingfueltank", "inventory": "$supplies"}},
+    {"wait_until": {"exists": {"kind": "item", "prefab": "weldingfueltank"}, "min": 1}, "timeout": 5},
+    {"call": "world_remove", "args": {"filter": {"kind": "item", "prefab": "weldingfueltank"}, "match": "all"}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "ethanol", "inventory": "$supplies"}},
+    {"wait_until": {"exists": {"kind": "item", "prefab": "ethanol"}, "min": 1}, "timeout": 5},
+    {"call": "world_remove", "args": {"filter": {"kind": "item", "prefab": "ethanol"}, "match": "all"}},
+    {"wait_until": {"all": [{"exists": {"kind": "item", "prefab": "weldingfueltank"}, "max": 0}, {"exists": {"kind": "item", "prefab": "ethanol"}, "max": 0}]}, "timeout": 5},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "weldingfueltank", "inventory": "$supplies", "condition": 0}, "ref": "tank2"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "ethanol", "inventory": "$supplies"}, "ref": "ethanol2"},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "bloat_crewexpanded_recycle", "option": "toolfuel"}},
+    {"wait_until": {"any": [{"exists": {"kind": "item", "prefab": "weldingfueltank", "container": "$crew1"}}, {"exists": {"kind": "item", "prefab": "ethanol", "container": "$crew1"}}]}, "timeout": 120},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_puppet ${crew2} select ${fabricator}"}},
+    {"wait_until": {"log": "is using Fabricator"}, "timeout": 120},
+    {"tick": 10},
+    {"comment": "Nothing went into the fabricator while the captain had it open.", "wait_until": {"all": [{"exists": {"kind": "item", "prefab": "weldingfueltank", "container": "$fabricator"}, "max": 0}, {"exists": {"kind": "item", "prefab": "ethanol", "container": "$fabricator"}, "max": 0}, {"property": "IsActive", "component": "Fabricator", "of": {"id": "$fabricator"}, "value": false}]}, "timeout": 2},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_puppet ${crew2} deselect"}},
+    {"wait_until": {"all": [{"log": "refilled Welding Fuel Tank", "min": 2}, {"exists": {"kind": "item", "prefab": "weldingfueltank", "container": "$crew1"}, "max": 0}]}, "timeout": 180}
+  ],
+  "assert": [
+    {"property": "Container", "of": {"kind": "item", "prefab": "weldingfueltank"}, "match": "all", "op": "ne", "value": 0},
+    {"property": "ConditionPercentage", "of": {"kind": "item", "prefab": "weldingfueltank"}, "match": "all", "value": 100, "tolerance": 1}
+  ]
+}

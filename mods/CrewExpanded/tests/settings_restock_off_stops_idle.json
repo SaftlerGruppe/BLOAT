@@ -1,160 +1,28 @@
 {
   "name": "CrewExpanded settings: switching Load Items off stops idle restocking too, switching it on restores it",
-  "description": "docs/SETTINGS.md, restockenabled. Same setup and steps as restock_setting_autonomous_toggle, but with the order's own switch instead of the idle switch: idle bots never do what the order may not. Fails without the change (the idle gate ignores the order switch).",
+  "description": "docs/SETTINGS.md, restockenabled. Same setup and steps as restock_idle_toggle, but with the order's own switch instead of the idle switch: idle bots never do what the order may not. Fails without the change (the idle gate ignores the order switch).",
   "setup": {
-    "mods": [
-      "CrewExpanded"
-    ],
-    "round": {
-      "mode": "sandbox",
-      "submarine": "Dugong",
-      "level_seed": "baroremote",
-      "bots": 1,
-      "jobs": [
-        "assistant"
-      ],
-      "difficulty": 0
-    },
+    "mods": ["CrewExpanded"],
+    "round": {"mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 1, "jobs": ["assistant"], "difficulty": 0},
     "refs": {
-      "cabinet": {
-        "kind": "item",
-        "prefab": "mediumsteelcabinet"
-      },
-      "shelf": {
-        "kind": "item",
-        "prefab": "oxygentankshelf2"
-      },
-      "generator": {
-        "kind": "item",
-        "prefab": "oxygenerator"
-      }
+      "cabinet": {"kind": "item", "prefab": "mediumsteelcabinet"},
+      "shelf": {"kind": "item", "prefab": "oxygentankshelf2"},
+      "generator": {"kind": "item", "prefab": "oxygenerator"}
     }
   },
   "steps": [
-    {
-      "call": "world_list",
-      "args": {
-        "kind": "item",
-        "prefab": "oxygentank",
-        "container": "$shelf"
-      },
-      "ref": "full"
-    },
-    {
-      "call": "world_remove",
-      "args": {
-        "id": "$full"
-      }
-    },
-    {
-      "call": "world_spawn",
-      "args": {
-        "kind": "item",
-        "prefab": "oxygentank",
-        "inventory": "$cabinet",
-        "condition": 0
-      },
-      "ref": "tank"
-    },
-    {
-      "comment": "Without an order, Objective names the idle entry's order: loaditems.",
-      "wait_until": {
-        "property": "Objective",
-        "of": {
-          "id": "$crew1"
-        },
-        "op": "contains",
-        "value": "loaditems"
-      },
-      "timeout": 120
-    },
-    {
-      "call": "mods_settings_set",
-      "args": {
-        "package": "CrewExpanded",
-        "setting": "restockenabled",
-        "value": false
-      }
-    },
-    {
-      "wait_until": {
-        "not": {
-          "property": "Objective",
-          "of": {
-            "id": "$crew1"
-          },
-          "op": "contains",
-          "value": "loaditems"
-        }
-      },
-      "timeout": 10
-    },
-    {
-      "tick": 20
-    },
-    {
-      "comment": "Not delivered to either refiller while switched off.",
-      "wait_until": {
-        "not": {
-          "any": [
-            {
-              "property": "Container",
-              "of": {
-                "id": "$tank"
-              },
-              "value": "$shelf"
-            },
-            {
-              "property": "Container",
-              "of": {
-                "id": "$tank"
-              },
-              "value": "$generator"
-            }
-          ]
-        }
-      },
-      "timeout": 1
-    },
-    {
-      "call": "mods_settings_set",
-      "args": {
-        "package": "CrewExpanded",
-        "setting": "restockenabled",
-        "value": true
-      }
-    },
-    {
-      "comment": "The oxygen generator is a refiller with room too: either will do.",
-      "wait_until": {
-        "any": [
-          {
-            "property": "Container",
-            "of": {
-              "id": "$tank"
-            },
-            "value": "$shelf"
-          },
-          {
-            "property": "Container",
-            "of": {
-              "id": "$tank"
-            },
-            "value": "$generator"
-          }
-        ]
-      },
-      "timeout": 300
-    }
+    {"call": "world_list", "args": {"kind": "item", "prefab": "oxygentank", "container": "$shelf"}, "ref": "full"},
+    {"call": "world_remove", "args": {"id": "$full"}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "oxygentank", "inventory": "$cabinet", "condition": 0}, "ref": "tank"},
+    {"comment": "Without an order, Objective names the idle entry's order: loaditems.", "wait_until": {"property": "Objective", "of": {"id": "$crew1"}, "op": "contains", "value": "loaditems"}, "timeout": 120},
+    {"call": "mods_settings_set", "args": {"package": "CrewExpanded", "setting": "restockenabled", "value": false}},
+    {"wait_until": {"not": {"property": "Objective", "of": {"id": "$crew1"}, "op": "contains", "value": "loaditems"}}, "timeout": 10},
+    {"tick": 20},
+    {"comment": "Not delivered to either refiller while switched off.", "wait_until": {"not": {"any": [{"property": "Container", "of": {"id": "$tank"}, "value": "$shelf"}, {"property": "Container", "of": {"id": "$tank"}, "value": "$generator"}]}}, "timeout": 1},
+    {"call": "mods_settings_set", "args": {"package": "CrewExpanded", "setting": "restockenabled", "value": true}},
+    {"comment": "The oxygen generator is a refiller with room too: either will do.", "wait_until": {"any": [{"property": "Container", "of": {"id": "$tank"}, "value": "$shelf"}, {"property": "Container", "of": {"id": "$tank"}, "value": "$generator"}]}, "timeout": 300}
   ],
   "assert": [
-    {
-      "property": "Order",
-      "of": {
-        "id": "$crew1"
-      },
-      "op": "ne",
-      "value": "loaditems"
-    }
+    {"property": "Order", "of": {"id": "$crew1"}, "op": "ne", "value": "loaditems"}
   ]
 }

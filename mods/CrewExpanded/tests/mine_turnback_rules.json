@@ -1,0 +1,56 @@
+{
+  "name": "CrewExpanded: Mine Nearby turn-back rules: health, the trip time limit and a low suit tank",
+  "description": "MINE_NEARBY.md M6/M8, three turn-back rules with one bot, spawned with a fixed name so vanilla's console commands reach it; each phase gives the order anew. Phase 1, 'health' (below 75 %): with 30 internal damage before the order, the bot must not start a trip for 30 s (the trace logs every state change, so no 'Inside -> Trip'). Healed, it goes out. Hurt again outside, it must turn back for that reason and get back in. Phase 2, 'time limit' and the MiningMaxTripTime setting: the limit is set to its minimum, 60 s, and ten test plants are placed, more than one trip of 60 s can pick. The bot must turn back for that reason (trace 'turning back: time limit') between 55 and 65 s after it left the sub, and come back in, never for a full inventory or for want of plants. That needs both fixes in AIObjectiveMineNearby: the clock starts when the bot leaves the sub (it used to start after the first harvest, about 25 s late), and the rule is checked during a harvest (it used to wait for the gap between two). With the default 150 s the reason wouldn't appear in this time. Phase 3, 'tank low', with the limit back at its default: once the bot is outside, the tank in its worn suit is set to 25 % (Condition 50 of 200), below the 35 % MiningReturnOxygen floor. The bot must turn back for that reason (trace 'turning back: tank'), get back into the sub and stay in for a while: a safety turn-back keeps it in for 30 s.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": {"mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 0, "difficulty": 0, "lock_sub": true},
+    "spawns": [
+      {"ref": "bot", "kind": "character", "prefab": "human", "job": "assistant", "name": "Kuracisto"}
+    ]
+  },
+  "steps": [
+    {"comment": "Phase 1: a hurt bot stays in; healed it goes out; hurt outside it turns back.", "call": "console_exec", "args": {"command": "enablecheats"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_minetrace on"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_spawnresources plants 3"}},
+    {"call": "console_exec", "args": {"command": "giveaffliction internaldamage 30 Kuracisto"}},
+    {"wait_until": {"property": "HealthPercentage", "of": {"id": "$bot"}, "op": "lt", "value": 75}, "timeout": 5},
+    {"call": "character_order", "args": {"character": "$bot", "action": "order", "order": "bloat_crewexpanded_minenearby", "option": "plants"}},
+    {"tick": 30},
+    {"wait_until": {"all": [{"log": "-> Trip", "max": 0}, {"property": "Hull", "of": {"id": "$bot"}, "op": "ne", "value": 0}]}, "timeout": 1},
+    {"call": "console_exec", "args": {"command": "heal Kuracisto all"}},
+    {"wait_until": {"property": "Hull", "of": {"id": "$bot"}, "value": 0}, "timeout": 180},
+    {"call": "console_exec", "args": {"command": "giveaffliction internaldamage 45 Kuracisto"}},
+    {"wait_until": {"property": "HealthPercentage", "of": {"id": "$bot"}, "op": "lt", "value": 75}, "timeout": 5},
+    {"wait_until": {"log": "Kuracisto: turning back: health"}, "timeout": 10},
+    {"wait_until": {"property": "Hull", "of": {"id": "$bot"}, "op": "ne", "value": 0}, "timeout": 120},
+    {"wait_until": {"property": "IsDead", "of": {"id": "$bot"}, "value": false}, "timeout": 1},
+    {"comment": "Phase 2: the trip time limit, 60 s from leaving the sub. The bot is healed and the order of phase 1 dismissed first.", "call": "console_exec", "args": {"command": "heal Kuracisto all"}},
+    {"call": "character_order", "args": {"character": "$bot", "action": "dismiss"}},
+    {"wait_until": {"all": [{"property": "Hull", "of": {"id": "$bot"}, "op": "ne", "value": 0}, {"exists": {"kind": "item", "tag": "plant", "container": "$bot"}, "max": 0}, {"property": "HealthPercentage", "of": {"id": "$bot"}, "op": "ge", "value": 99}]}, "timeout": 120},
+    {"call": "mods_settings_set", "args": {"package": "CrewExpanded", "setting": "miningmaxtriptime", "value": 60}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_spawnresources plants 10"}},
+    {"call": "character_order", "args": {"character": "$bot", "action": "order", "order": "bloat_crewexpanded_minenearby", "option": "plants"}},
+    {"wait_until": {"property": "Hull", "of": {"id": "$bot"}, "value": 0}, "timeout": 180},
+    {"comment": "The clock starts when the bot leaves the sub: no turn-back for the first 55 s.", "tick": 55},
+    {"wait_until": {"log": "turning back: time limit", "max": 0}, "timeout": 1},
+    {"comment": "Then at 60 s, whatever harvest is under way.", "wait_until": {"log": "turning back: time limit"}, "timeout": 10},
+    {"wait_until": {"property": "Hull", "of": {"id": "$bot"}, "op": "ne", "value": 0}, "timeout": 120},
+    {"wait_until": {"all": [{"log": "turning back: inventory full", "max": 0}, {"log": "turning back: nothing left", "max": 0}]}, "timeout": 1},
+    {"comment": "Phase 3: the suit's tank gets low outside. The limit goes back to its default, the order is dismissed and the haul of phase 2 put away first.", "call": "mods_settings_set", "args": {"package": "CrewExpanded", "setting": "miningmaxtriptime", "value": 150}},
+    {"call": "character_order", "args": {"character": "$bot", "action": "dismiss"}},
+    {"wait_until": {"all": [{"property": "Hull", "of": {"id": "$bot"}, "op": "ne", "value": 0}, {"exists": {"kind": "item", "tag": "plant", "container": "$bot"}, "max": 0}]}, "timeout": 180},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_spawnresources plants 3"}},
+    {"call": "character_order", "args": {"character": "$bot", "action": "order", "order": "bloat_crewexpanded_minenearby", "option": "plants"}},
+    {"wait_until": {"property": "Hull", "of": {"id": "$bot"}, "value": 0}, "timeout": 180},
+    {"call": "world_list", "args": {"kind": "item", "tag": "diving", "container": "$bot"}, "ref": "suit"},
+    {"call": "world_list", "args": {"kind": "item", "tag": "oxygensource", "container": "$suit"}, "ref": "tank"},
+    {"call": "world_set", "args": {"id": "$tank", "property": "Condition", "value": 50}},
+    {"wait_until": {"log": "turning back: tank"}, "timeout": 5},
+    {"wait_until": {"property": "Hull", "of": {"id": "$bot"}, "op": "ne", "value": 0}, "timeout": 120},
+    {"tick": 10}
+  ],
+  "assert": [
+    {"property": "Hull", "of": {"id": "$bot"}, "op": "ne", "value": 0},
+    {"property": "IsDead", "of": {"id": "$bot"}, "value": false}
+  ]
+}

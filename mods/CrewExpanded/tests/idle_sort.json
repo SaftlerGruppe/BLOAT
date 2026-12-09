@@ -1,0 +1,39 @@
+{
+  "name": "CrewExpanded idle modes: Sort Storage's idle mode is off by default, sorts silently when on, stops when off, and yields to an order without losing the item",
+  "description": "docs/SETTINGS.md, sortautonomousenabled and idle modes. Phase 1: on the Humpback a welding fuel tank sits in the medical cabinet (it belongs in the engineering cabinet). With the defaults the idle assistant leaves it there. Switched on, the idle bot carries it over without an order and without saying the storage is sorted. Switched off again, a bandage put into the engineering cabinet stays there. Fails without the change: Sort Storage had no idle entry, so the tank never moves. Phase 2: idle sorting is switched on again and a second tank is put into the medical cabinet; as soon as the assistant carries it, it is ordered to Cleanup Items, which outranks idle work. The tank must not end up on the floor. After the order is dismissed, the idle entry finishes the move into the engineering cabinet. Fails without the change (no idle sorting).",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": {"mode": "sandbox", "submarine": "Humpback", "level_seed": "baroremote", "bots": 1, "jobs": ["assistant"], "difficulty": 0},
+    "refs": {
+      "medcab": {"kind": "item", "prefab": "medcabinet"},
+      "engcab": {"kind": "item", "prefab": "mediumsteelcabinet", "tag": "engcab"}
+    }
+  },
+  "steps": [
+    {"comment": "Phase 1: idle sorting is off by default, sorts silently when on, starts no move when off again.", "call": "console_exec", "args": {"command": "enablecheats"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_sorttrace on"}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "weldingfueltank", "inventory": "$medcab"}, "ref": "tank"},
+    {"comment": "Off by default: nothing moves.", "tick": 40},
+    {"wait_until": {"property": "Container", "of": {"id": "$tank"}, "value": "$medcab"}, "timeout": 1},
+    {"call": "mods_settings_set", "args": {"package": "CrewExpanded", "setting": "sortautonomousenabled", "value": true}},
+    {"wait_until": {"property": "Container", "of": {"id": "$tank"}, "value": "$engcab"}, "timeout": 300},
+    {"call": "mods_settings_set", "args": {"package": "CrewExpanded", "setting": "sortautonomousenabled", "value": false}},
+    {"tick": 2},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "antibleeding1", "inventory": "$engcab"}, "ref": "bandage"},
+    {"tick": 40},
+    {"wait_until": {"all": [{"property": "Order", "of": {"id": "$crew1"}, "op": "ne", "value": "bloat_crewexpanded_sortstorage"}, {"property": "Container", "of": {"id": "$tank"}, "value": "$engcab"}, {"property": "Container", "of": {"id": "$bandage"}, "value": "$engcab"}, {"log": "moving weldingfueltank (${tank})", "min": 1}, {"log": "moving antibleeding1", "max": 0}, {"log": "storage is sorted", "max": 0}]}, "timeout": 1},
+    {"comment": "Phase 2: an order while the idle bot carries an item; the item isn't lost and the move is finished after dismissal. The bandage of phase 1 is taken away first, so it isn't sorted before the new tank.", "call": "world_remove", "args": {"id": "$bandage"}},
+    {"call": "mods_settings_set", "args": {"package": "CrewExpanded", "setting": "sortautonomousenabled", "value": true}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "weldingfueltank", "inventory": "$medcab"}, "ref": "tank2"},
+    {"wait_until": {"property": "Container", "of": {"id": "$tank2"}, "value": "$crew1"}, "timeout": 300},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "cleanupitems"}},
+    {"tick": 20},
+    {"wait_until": {"property": "Container", "of": {"id": "$tank2"}, "op": "ne", "value": 0}, "timeout": 1},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "dismiss"}},
+    {"wait_until": {"property": "Container", "of": {"id": "$tank2"}, "value": "$engcab"}, "timeout": 300},
+    {"comment": "Back to the default.", "call": "mods_settings_set", "args": {"package": "CrewExpanded", "setting": "sortautonomousenabled", "value": false}}
+  ],
+  "assert": [
+    {"property": "Container", "of": {"id": "$tank2"}, "value": "$engcab"}
+  ]
+}

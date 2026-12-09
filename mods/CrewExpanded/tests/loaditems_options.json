@@ -1,0 +1,57 @@
+{
+  "name": "CrewExpanded: Load Items with each option (oxygen tanks, battery cells, all, turret ammo) restocks what the option names, through our objective",
+  "description": "Plan M1, four phases in one round with one bot; the order's option is changed from phase to phase. 1) oxygentanks: one full tank is taken out of an oxygen tank shelf (the Dugong's shelves start full, and Load Items only targets refillers with a free slot), and an empty tank is put into a cabinet (a loose one could also be stored by vanilla's Cleanup Items). The bot must carry it into a refiller with room: that shelf, or the oxygen generator, which takes tanks too once the reactor powers it. 2) batterycells: an empty cell in a cabinet must go into one of the two sub batteries (three cell slots each, charger tag batterycellrecharger). Vanilla Load Items does the same, so while the bot carries the cell the scenario asks bloat_crewexpanded_targets: only our objective answers it with the order's option (without the mod the command doesn't exist), and the order's objective must be our AIObjectiveRestock, not vanilla's AIObjectiveLoadItems. 3) all (our fourth option; vanilla has none): one order brings an empty tank to a refiller with room and an empty cell to a sub battery, with our AIObjectiveRestock as the order's objective. 4) turretammo: bloat_crewexpanded_drain ammo 0 empties the ammo boxes in both coilgun loaders; one ammo shelf is emptied and gets a full box, so there is supply whatever the shelves held. The bot must take the empty box out of a loader, and a non-empty one must be in it. Our ammo kind runs vanilla's AIObjectiveLoadItem inside our loop, so the scenario checks our loop: bloat_crewexpanded_targets must list the bot with option turretammo, and the order's objective must be AIObjectiveRestock.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": {"mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 1, "difficulty": 0},
+    "refs": {
+      "cabinet": {"kind": "item", "prefab": "mediumsteelcabinet"},
+      "shelf": {"kind": "item", "prefab": "oxygentankshelf2"},
+      "generator": {"kind": "item", "prefab": "oxygenerator"},
+      "ammoshelf": {"kind": "item", "prefab": "coilgunammoshelf"}
+    }
+  },
+  "steps": [
+    {"call": "console_exec", "args": {"command": "enablecheats"}},
+    {"call": "world_list", "args": {"kind": "item", "prefab": "battery"}, "ref": "battery1"},
+    {"call": "world_list", "args": {"kind": "item", "prefab": "battery", "offset": 1}, "ref": "battery2"},
+    {"comment": "Phase 1: option oxygentanks.", "call": "world_list", "args": {"kind": "item", "prefab": "oxygentank", "container": "$shelf"}, "ref": "full1"},
+    {"call": "world_remove", "args": {"id": "$full1"}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "oxygentank", "inventory": "$cabinet", "condition": 0}, "ref": "tank1"},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "loaditems", "option": "oxygentanks"}},
+    {"wait_until": {"any": [{"property": "Container", "of": {"id": "$tank1"}, "value": "$shelf"}, {"property": "Container", "of": {"id": "$tank1"}, "value": "$generator"}]}, "timeout": 180},
+    {"wait_until": {"all": [{"property": "Order", "of": {"id": "$crew1"}, "value": "loaditems"}, {"property": "OrderOption", "of": {"id": "$crew1"}, "value": "oxygentanks"}]}, "timeout": 1},
+    {"comment": "Phase 2: option batterycells. The order is changed, not dismissed: a dismissed lone bot would restock on its own.", "call": "world_spawn", "args": {"kind": "item", "prefab": "batterycell", "inventory": "$cabinet", "condition": 0}, "ref": "cell2"},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "loaditems", "option": "batterycells"}},
+    {"wait_until": {"property": "Container", "of": {"id": "$cell2"}, "value": "$crew1"}, "timeout": 120},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_targets"}},
+    {"wait_until": {"log": "[batterycells, order]"}, "timeout": 5},
+    {"wait_until": {"any": [{"property": "Container", "of": {"id": "$cell2"}, "value": "$battery1"}, {"property": "Container", "of": {"id": "$cell2"}, "value": "$battery2"}]}, "timeout": 180},
+    {"wait_until": {"all": [{"property": "Order", "of": {"id": "$crew1"}, "value": "loaditems"}, {"property": "OrderOption", "of": {"id": "$crew1"}, "value": "batterycells"}, {"property": "ObjectiveType", "of": {"id": "$crew1"}, "value": "AIObjectiveRestock"}]}, "timeout": 1},
+    {"comment": "Phase 3: option all (the ammo boxes are still full, so only the tank and the cell are work). The shelf's first tank may be phase 1's: either way a slot gets free.", "call": "world_list", "args": {"kind": "item", "prefab": "oxygentank", "container": "$shelf"}, "ref": "full3"},
+    {"call": "world_remove", "args": {"id": "$full3"}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "oxygentank", "inventory": "$cabinet", "condition": 0}, "ref": "tank3"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "batterycell", "inventory": "$cabinet", "condition": 0}, "ref": "cell3"},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "loaditems", "option": "all"}},
+    {"wait_until": {"property": "ObjectiveType", "of": {"id": "$crew1"}, "value": "AIObjectiveRestock"}, "timeout": 10},
+    {"wait_until": {"all": [{"any": [{"property": "Container", "of": {"id": "$tank3"}, "value": "$shelf"}, {"property": "Container", "of": {"id": "$tank3"}, "value": "$generator"}]}, {"any": [{"property": "Container", "of": {"id": "$cell3"}, "value": "$battery1"}, {"property": "Container", "of": {"id": "$cell3"}, "value": "$battery2"}]}]}, "timeout": 300},
+    {"comment": "The objective type wait above was already true from phase 2: this names the class that carries out the order with the option all.", "wait_until": {"all": [{"property": "OrderOption", "of": {"id": "$crew1"}, "value": "all"}, {"property": "Order", "of": {"id": "$crew1"}, "value": "loaditems"}, {"property": "OrderObjectiveTypes", "of": {"id": "$crew1"}, "op": "contains", "value": "AIObjectiveRestock"}]}, "timeout": 1},
+    {"comment": "Phase 4: option turretammo. Cabinets don't take ammo boxes: the spare goes into an emptied coilgun ammo shelf.", "call": "world_remove", "args": {"filter": {"kind": "item", "container": "$ammoshelf"}, "match": "all", "max": 60}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "coilgunammobox", "inventory": "$ammoshelf"}, "ref": "spare"},
+    {"call": "world_list", "args": {"kind": "item", "prefab": "coilgunloader"}, "ref": "loader1"},
+    {"call": "world_list", "args": {"kind": "item", "prefab": "coilgunloader", "offset": 1}, "ref": "loader2"},
+    {"call": "world_list", "args": {"kind": "item", "prefab": "coilgunammobox", "container": "$loader1"}, "ref": "empty1"},
+    {"call": "world_list", "args": {"kind": "item", "prefab": "coilgunammobox", "container": "$loader2"}, "ref": "empty2"},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_drain ammo 0"}},
+    {"wait_until": {"property": "Condition", "of": {"id": "$empty1"}, "value": 0}, "timeout": 2},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "loaditems", "option": "turretammo"}},
+    {"tick": 3},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_targets"}},
+    {"wait_until": {"log": "[turretammo, order]"}, "timeout": 5},
+    {"wait_until": {"any": [{"property": "Container", "of": {"id": "$empty1"}, "op": "ne", "value": "$loader1"}, {"property": "Container", "of": {"id": "$empty2"}, "op": "ne", "value": "$loader2"}]}, "timeout": 300}
+  ],
+  "assert": [
+    {"comment": "A non-empty box went into the loader the bot emptied.", "any": [{"all": [{"property": "Container", "of": {"id": "$empty1"}, "op": "ne", "value": "$loader1"}, {"exists": {"kind": "item", "tag": "ammobox", "container": "$loader1"}}]}, {"all": [{"property": "Container", "of": {"id": "$empty2"}, "op": "ne", "value": "$loader2"}, {"exists": {"kind": "item", "tag": "ammobox", "container": "$loader2"}}]}]},
+    {"comment": "Our loop, not vanilla's AIObjectiveLoadItems.", "property": "ObjectiveType", "of": {"id": "$crew1"}, "value": "AIObjectiveRestock"}
+  ]
+}

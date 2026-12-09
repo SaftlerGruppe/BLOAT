@@ -1,0 +1,50 @@
+{
+  "name": "CrewExpanded: Load Items gives a stored diving suit a fuller tank, but leaves a suit in a working diving suit locker alone",
+  "description": "Plan M2, two phases in one round with one bot ordered to load oxygen tanks. 1) G1: a diving suit with a 10 % tank is stored on a crate shelf (cabinets don't take diving suits). The stored suit must get a tank of at least 62.5 % (halfway between the 25 % threshold and full), and the old tank must end up in a container, never in the bot's hands or on the floor. Vanilla Load Items never touches tanks inside suits. (Carried gear is checked in restock_gear_devices.json: a suit spawned into a bot is worn, and vanilla's AI then takes it off.) 2) 'Suits in a working diving suit locker are left alone; a suit in a cabinet gets a tank': with the threshold at 95 % and the reactor at full power, the tank of a suit in one of the Dugong's powered diving suit lockers is set to 10 % (Condition 20 of 200); the scenario first checks that the locker really refills it, at about 1 condition per second: our rule skips a tank whose condition rose recently (vanilla's ConditionIncreasedRecently). A second suit with a 10 % tank goes onto the crate shelf as the control. The threshold keeps the refilling tank a candidate for minutes, so only the rule keeps the bot away: it must swap the shelf suit's tank and, 60 s later, the locker suit must still have its own tank.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": {"mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 1, "difficulty": 0},
+    "refs": {
+      "rack": {"kind": "item", "prefab": "crateshelf"},
+      "locker": {"kind": "item", "prefab": "divingsuitlocker"},
+      "generator": {"kind": "item", "prefab": "oxygenerator"}
+    }
+  },
+  "steps": [
+    {"comment": "Phase 1: a stored suit's 10 % tank is swapped (default 25 % threshold). Cabinets don't take diving suits: the suit goes onto an emptied crate shelf, plain storage that doesn't refill tanks.", "call": "world_remove", "args": {"filter": {"kind": "item", "container": "$rack"}, "match": "all", "max": 60}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "divingsuit", "inventory": "$rack"}, "ref": "suit1"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "oxygentank", "inventory": "$suit1", "condition": 10}, "ref": "low1"},
+    {"wait_until": {"property": "Container", "of": {"id": "$low1"}, "value": "$suit1"}, "timeout": 2},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "loaditems", "option": "oxygentanks"}},
+    {"wait_until": {"property": "Container", "of": {"id": "$low1"}, "op": "ne", "value": "$suit1"}, "timeout": 240},
+    {"wait_until": {"exists": {"kind": "item", "tag": "oxygensource", "container": "$suit1"}}, "timeout": 60},
+    {"wait_until": {"all": [{"property": "Container", "of": {"id": "$low1"}, "op": "ne", "value": "$crew1"}, {"property": "Container", "of": {"id": "$low1"}, "op": "ne", "value": 0}]}, "timeout": 120},
+    {"wait_until": {"property": "ConditionPercentage", "of": {"kind": "item", "tag": "oxygensource", "container": "$suit1"}, "op": "ge", "value": 62}, "timeout": 1},
+    {"comment": "Phase 2: a suit in a working diving suit locker is left alone (95 % threshold). The bot is idle during the setup, as at the start of a round.", "call": "character_order", "args": {"character": "$crew1", "action": "dismiss"}},
+    {"comment": "Phase 1's suit and its old tank leave the round: below 95 % they would be work for this phase.", "call": "world_remove", "args": {"id": "$low1"}},
+    {"call": "world_remove", "args": {"id": "$suit1"}},
+    {"tick": 1},
+    {"call": "mods_settings_set", "args": {"package": "CrewExpanded", "setting": "restockthreshold", "value": 0.95}},
+    {"comment": "At round start the bot is still warming the reactor up: the generator flickers around its minimum voltage and the locker refills only in bursts, which the rule rightly doesn't count as refilling. Full power first.", "call": "console_exec", "args": {"command": "enablecheats"}},
+    {"call": "console_exec", "args": {"command": "power"}},
+    {"wait_until": {"property": "Voltage", "component": "OxygenGenerator", "of": {"id": "$generator"}, "op": "ge", "value": 0.9}, "timeout": 5},
+    {"call": "world_list", "args": {"kind": "item", "tag": "diving", "container": "$locker"}, "ref": "lockersuit"},
+    {"call": "world_list", "args": {"kind": "item", "tag": "oxygensource", "container": "$lockersuit"}, "ref": "lockertank"},
+    {"call": "world_set", "args": {"id": "$lockertank", "property": "Condition", "value": 20}},
+    {"comment": "The locker must really be refilling (powered, linked to oxygen), or the rule doesn't apply.", "wait_until": {"property": "ConditionPercentage", "of": {"id": "$lockertank"}, "op": "gt", "value": 11}, "timeout": 10},
+    {"call": "world_set", "args": {"id": "$lockertank", "property": "Condition", "value": 20}},
+    {"comment": "Cabinets don't take diving suits: the suit goes onto an emptied crate shelf, plain storage that doesn't refill tanks.", "call": "world_remove", "args": {"filter": {"kind": "item", "container": "$rack"}, "match": "all", "max": 60}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "divingsuit", "inventory": "$rack"}, "ref": "suit2"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "oxygentank", "inventory": "$suit2", "condition": 10}, "ref": "low2"},
+    {"wait_until": {"property": "Container", "of": {"id": "$low2"}, "value": "$suit2"}, "timeout": 2},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "loaditems", "option": "oxygentanks"}},
+    {"wait_until": {"property": "Container", "of": {"id": "$low2"}, "op": "ne", "value": "$suit2"}, "timeout": 240},
+    {"tick": 60},
+    {"wait_until": {"all": [{"property": "Container", "of": {"id": "$lockertank"}, "value": "$lockersuit"}, {"property": "Container", "of": {"id": "$lockersuit"}, "value": "$locker"}]}, "timeout": 1},
+    {"call": "mods_settings_set", "args": {"package": "CrewExpanded", "setting": "restockthreshold", "value": 0.25}}
+  ],
+  "assert": [
+    {"property": "Container", "of": {"id": "$lockertank"}, "value": "$lockersuit"},
+    {"property": "Container", "of": {"id": "$lockersuit"}, "value": "$locker"}
+  ]
+}

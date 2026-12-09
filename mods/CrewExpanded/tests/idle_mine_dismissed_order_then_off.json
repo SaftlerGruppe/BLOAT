@@ -1,0 +1,34 @@
+{
+  "name": "CrewExpanded idle modes: a Mine Nearby order dismissed mid-trip at the defaults lets vanilla bring the bot in; an idle mining trip turns back when the idle mode is switched off",
+  "description": "docs/SETTINGS.md, idle modes and mineautonomousenabled. Phase 1: idle mining is off (the default). The assistant is ordered to Mine Nearby and dismissed as soon as it is outside. Vanilla then rebuilds its idle objectives while the bot is outside: the idle mining entry must start inside and stay inert, so FindSafety brings the bot in. Fails if the idle entry took the bot's position for a trip (it would log 'Inside -> Return', claim the trip priority and keep FindSafety at 0). Phase 2: idle mining is switched on; once the assistant is outside with at least one plant, it is switched off again. The trip must turn back for that reason, the bot must come in, store what it collected and not set out again ('Inside -> Trip' exactly twice in the scenario: the order of phase 1 and this one trip). Fails without the change (no idle mining at all), and if the trip ignored the setting (no 'idle mining no longer allowed' turn-back).",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": {"mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 1, "jobs": ["assistant"], "difficulty": 0, "lock_sub": true}
+  },
+  "steps": [
+    {"comment": "Phase 1: at the defaults, an order dismissed outside leaves an inert idle entry and vanilla brings the bot in.", "call": "console_exec", "args": {"command": "enablecheats"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_minetrace on"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_spawnresources plants 3"}},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "bloat_crewexpanded_minenearby", "option": "plants"}},
+    {"wait_until": {"property": "Hull", "of": {"id": "$crew1"}, "value": 0}, "timeout": 180},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "dismiss"}},
+    {"wait_until": {"log": "order dismissed"}, "timeout": 5},
+    {"wait_until": {"property": "Hull", "of": {"id": "$crew1"}, "op": "ne", "value": 0}, "timeout": 120},
+    {"tick": 20},
+    {"wait_until": {"all": [{"property": "Hull", "of": {"id": "$crew1"}, "op": "ne", "value": 0}, {"log": "Inside -> Return", "max": 0}, {"log": "idle mining ready", "max": 0}]}, "timeout": 1},
+    {"comment": "Phase 2: idle mining on; switched off during the trip, the bot turns back, stores the haul and stays in.", "call": "mods_settings_set", "args": {"package": "CrewExpanded", "setting": "mineautonomousenabled", "value": true}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_spawnresources plants 6"}},
+    {"wait_until": {"property": "Hull", "of": {"id": "$crew1"}, "value": 0}, "timeout": 180},
+    {"wait_until": {"exists": {"kind": "item", "tag": "plant", "container": "$crew1"}, "min": 1}, "timeout": 240},
+    {"call": "world_list", "args": {"kind": "item", "tag": "plant", "container": "$crew1"}, "ref": "haul"},
+    {"call": "mods_settings_set", "args": {"package": "CrewExpanded", "setting": "mineautonomousenabled", "value": false}},
+    {"wait_until": {"log": "turning back: idle mining no longer allowed"}, "timeout": 60},
+    {"wait_until": {"property": "Hull", "of": {"id": "$crew1"}, "op": "ne", "value": 0}, "timeout": 120},
+    {"wait_until": {"all": [{"property": "Container", "of": {"id": "$haul"}, "op": "ne", "value": 0}, {"property": "Container", "of": {"id": "$haul"}, "op": "ne", "value": "$crew1"}]}, "timeout": 180},
+    {"tick": 60}
+  ],
+  "assert": [
+    {"property": "Hull", "of": {"id": "$crew1"}, "op": "ne", "value": 0},
+    {"log": "Inside -> Trip", "min": 2, "max": 2}
+  ]
+}

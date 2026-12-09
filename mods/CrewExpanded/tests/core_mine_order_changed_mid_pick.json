@@ -1,0 +1,24 @@
+{
+  "name": "CrewExpanded core: a Mine Nearby order changed in the middle of a pick leaves no plant in the bot's pockets",
+  "description": "OrderWatcher and the dismissed order. The bot is picking a plant outside (vanilla's timed pick is running) when the order is given again with another option. Vanilla keeps running the dismissed order's objective until it sorts its objectives again, and the pick finishes on its own: the dismissed objective must not go on collecting, and the plant of the running pick belongs to the new order's haul. In the end every plant is collected, the bot is inside and holds none. Fails before 1.10.1: the dismissed objective booked the plant as its own haul, which nobody unloads, and the bot kept it for good.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": {"mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 1, "difficulty": 0, "lock_sub": true}
+  },
+  "steps": [
+    {"call": "console_exec", "args": {"command": "enablecheats"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_minetrace on"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_spawnresources plants 3"}},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "bloat_crewexpanded_minenearby", "option": "plants"}},
+    {"wait_until": {"log": "CloseIn -> Pick"}, "timeout": 240},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "bloat_crewexpanded_minenearby", "option": "all"}},
+    {"wait_until": {"log": "order dismissed"}, "timeout": 5},
+    {"wait_until": {"log": "turning back: nothing left in range"}, "timeout": 400},
+    {"wait_until": {"all": [{"property": "Hull", "of": {"id": "$crew1"}, "op": "ne", "value": 0}, {"exists": {"kind": "item", "tag": "plant", "container": "$crew1"}, "max": 0}]}, "timeout": 240}
+  ],
+  "assert": [
+    {"property": "OrderOption", "of": {"id": "$crew1"}, "value": "all"},
+    {"exists": {"kind": "item", "tag": "plant", "container": "$crew1"}, "max": 0},
+    {"log": "order dismissed", "min": 1, "max": 1}
+  ]
+}

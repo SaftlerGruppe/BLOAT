@@ -1,0 +1,36 @@
+{
+  "name": "CrewExpanded core: a new Mine Nearby order takes over the haul of a dismissed one, also when only the option changes",
+  "description": "OrderWatcher adoption, one Mine Nearby bot throughout. The sub is locked in place and test plants are attached next to it. Phase 1: the order is dismissed while the bot carries a plant, then given again two seconds later. The new order must take the plant over (trace: 'took over') instead of the put-away objective, keep mining, and unload the plant into storage. Phase 2, the other branch of adoption: while the bot carries a plant again, the order is given again with another option (all instead of plants). The old order is dropped (a second 'order dismissed') and the new one, already current, takes the plant over (a second 'took over') and later unloads it into storage. The option is changed right after a pick, so a second pick may already be running: if it still finishes, its plant is taken over too (1.10.1), which is a third 'took over' line.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": {"mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 1, "difficulty": 0, "lock_sub": true}
+  },
+  "steps": [
+    {"comment": "Phase 1: dismissed and ordered again, the new order takes over the haul.", "call": "console_exec", "args": {"command": "enablecheats"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_minetrace on"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_spawnresources plants 3"}},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "bloat_crewexpanded_minenearby", "option": "plants"}},
+    {"wait_until": {"exists": {"kind": "item", "tag": "plant", "container": "$crew1"}}, "timeout": 240},
+    {"call": "world_list", "args": {"kind": "item", "tag": "plant", "container": "$crew1"}, "ref": "haul"},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "dismiss"}},
+    {"wait_until": {"log": "order dismissed"}, "timeout": 5},
+    {"tick": 2},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "bloat_crewexpanded_minenearby", "option": "plants"}},
+    {"wait_until": {"log": "took over 1 item(s)"}, "timeout": 5},
+    {"wait_until": {"all": [{"property": "Container", "of": {"id": "$haul"}, "op": "ne", "value": 0}, {"property": "Container", "of": {"id": "$haul"}, "op": "ne", "value": "$crew1"}]}, "timeout": 300},
+    {"wait_until": {"all": [{"property": "Order", "of": {"id": "$crew1"}, "value": "bloat_crewexpanded_minenearby"}, {"log": "order dismissed", "min": 1, "max": 1}]}, "timeout": 1},
+    {"comment": "Phase 2: the order of phase 1 is still active. Once everything of phase 1 is unloaded and the bot carries a new plant, the order is given again with another option. The log counts are those of phases 1 and 2 together.", "wait_until": {"exists": {"kind": "item", "tag": "plant", "container": "$crew1"}, "max": 0}, "timeout": 240},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_spawnresources plants 3"}},
+    {"wait_until": {"exists": {"kind": "item", "tag": "plant", "container": "$crew1"}}, "timeout": 240},
+    {"call": "world_list", "args": {"kind": "item", "tag": "plant", "container": "$crew1"}, "ref": "haul2"},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "bloat_crewexpanded_minenearby", "option": "all"}},
+    {"wait_until": {"all": [{"log": "order dismissed", "min": 2}, {"log": "took over", "min": 2}]}, "timeout": 5},
+    {"wait_until": {"all": [{"property": "Container", "of": {"id": "$haul2"}, "op": "ne", "value": 0}, {"property": "Container", "of": {"id": "$haul2"}, "op": "ne", "value": "$crew1"}]}, "timeout": 300}
+  ],
+  "assert": [
+    {"property": "Order", "of": {"id": "$crew1"}, "value": "bloat_crewexpanded_minenearby"},
+    {"property": "OrderOption", "of": {"id": "$crew1"}, "value": "all"},
+    {"log": "order dismissed", "min": 2, "max": 2},
+    {"log": "took over", "min": 2, "max": 3}
+  ]
+}

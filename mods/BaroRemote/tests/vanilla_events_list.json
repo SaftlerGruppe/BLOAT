@@ -2,14 +2,14 @@
   "name": "vanilla: events_list sees the monsters events hold back",
   "description": "Starts a mission round, where the event manager runs, and lists its random events. Monster events create their monsters at round start and hide them until they place them; the call must work while they are hidden.",
   "setup": {
-    "round": { "mode": "mission", "level_seed": "baroremote", "bots": 1, "difficulty": 30, "lock_sub": true }
+    "round": {"mode": "mission", "level_seed": "baroremote", "bots": 1, "difficulty": 30, "lock_sub": true}
   },
   "steps": [
-    { "call": "events_list", "args": {} },
-    { "call": "events_list", "args": { "detail": true, "max": 50 } },
-    { "tick": 2 }
+    {"call": "events_list", "args": {}},
+    {"call": "events_list", "args": {"detail": true, "max": 50}},
+    {"tick": 2}
   ],
   "assert": [
-    { "exists": { "kind": "character", "team": "Team1", "alive": true }, "count": 1 }
+    {"exists": {"kind": "character", "team": "Team1", "alive": true}, "count": 1}
   ]
 }
