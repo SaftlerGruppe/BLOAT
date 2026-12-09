@@ -1,0 +1,43 @@
+{
+  "name": "CrewExpanded: three Mine Nearby bots each take their own plant, and a bot dying outside leaves no claim behind",
+  "description": "MINE_NEARBY.md M8 (claims). All bots are spawned with fixed names (the trace names them, and the vanilla kill command finds a character by name). Phase 1: three test plants, three bots, all ordered to collect plants. Each bot must go out and start back in (trace: Trip -> Return), three plants must be collected, and no bot may give a plant up: a bot only gives up a plant it can't reach or that is gone, which is what happens when two bots go for the same one. The airlock stagger (4 s) isn't checked here. Phase 2: the three are dismissed and two more bots are spawned. One test plant. Bot Delta is ordered first and claims it; as soon as it is outside it is killed. Then bot Echo is ordered: it must go out and collect a plant. If Delta's claim had stayed, Echo would find nothing it may take and stay in. Assumes no natural plant is in range of the level seed and that phase 1 left none (checked by the scenario: resources lists exactly the spawned one).",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": {"mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 0, "difficulty": 0, "lock_sub": true},
+    "spawns": [
+      {"ref": "alfa", "kind": "character", "prefab": "human", "job": "assistant", "name": "Alfa"},
+      {"ref": "bravo", "kind": "character", "prefab": "human", "job": "assistant", "name": "Bravo"},
+      {"ref": "charlie", "kind": "character", "prefab": "human", "job": "assistant", "name": "Charlie"}
+    ]
+  },
+  "steps": [
+    {"comment": "Phase 1: three bots, three plants; each collects one and none gives a plant up.", "call": "console_exec", "args": {"command": "enablecheats"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_minetrace on"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_spawnresources plants 3"}},
+    {"call": "character_order", "args": {"character": "$alfa", "action": "order", "order": "bloat_crewexpanded_minenearby", "option": "plants"}},
+    {"call": "character_order", "args": {"character": "$bravo", "action": "order", "order": "bloat_crewexpanded_minenearby", "option": "plants"}},
+    {"call": "character_order", "args": {"character": "$charlie", "action": "order", "order": "bloat_crewexpanded_minenearby", "option": "plants"}},
+    {"wait_until": {"all": [{"log": "Alfa: Trip -> Return"}, {"log": "Bravo: Trip -> Return"}, {"log": "Charlie: Trip -> Return"}]}, "timeout": 420},
+    {"wait_until": {"all": [{"log": "collected", "min": 3}, {"log": "given up", "max": 0}]}, "timeout": 1},
+    {"comment": "Phase 2: a bot killed outside releases its claim. The bots of phase 1 are dismissed and brought in first, so only Delta and Echo go for the new plant.", "call": "character_order", "args": {"character": "$alfa", "action": "dismiss"}},
+    {"call": "character_order", "args": {"character": "$bravo", "action": "dismiss"}},
+    {"call": "character_order", "args": {"character": "$charlie", "action": "dismiss"}},
+    {"wait_until": {"all": [{"property": "Hull", "of": {"id": "$alfa"}, "op": "ne", "value": 0}, {"property": "Hull", "of": {"id": "$bravo"}, "op": "ne", "value": 0}, {"property": "Hull", "of": {"id": "$charlie"}, "op": "ne", "value": 0}]}, "timeout": 180},
+    {"call": "world_spawn", "args": {"kind": "character", "prefab": "human", "job": "assistant", "name": "Delta"}, "ref": "delta"},
+    {"call": "world_spawn", "args": {"kind": "character", "prefab": "human", "job": "assistant", "name": "Echo"}, "ref": "echo"},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_spawnresources plants 1"}},
+    {"tick": 1},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_resources plants"}},
+    {"wait_until": {"log": "1 resource(s) within"}, "timeout": 2},
+    {"call": "character_order", "args": {"character": "$delta", "action": "order", "order": "bloat_crewexpanded_minenearby", "option": "plants"}},
+    {"wait_until": {"log": "Delta: budget for"}, "timeout": 180},
+    {"wait_until": {"property": "Hull", "of": {"id": "$delta"}, "value": 0}, "timeout": 60},
+    {"call": "console_exec", "args": {"command": "kill Delta"}},
+    {"wait_until": {"property": "IsDead", "of": {"id": "$delta"}, "value": true}, "timeout": 5},
+    {"call": "character_order", "args": {"character": "$echo", "action": "order", "order": "bloat_crewexpanded_minenearby", "option": "plants"}},
+    {"wait_until": {"exists": {"kind": "item", "tag": "plant", "container": "$echo"}}, "timeout": 300}
+  ],
+  "assert": [
+    {"exists": {"kind": "item", "tag": "plant", "container": "$delta"}, "max": 0}
+  ]
+}

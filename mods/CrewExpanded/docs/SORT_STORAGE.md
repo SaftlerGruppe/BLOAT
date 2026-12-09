@@ -147,31 +147,31 @@ Tested in singleplayer and on a dedicated server. Version: the next minor releas
   Sort Storage's strict upgrades (never a crate).
 - ☑ Restock's tests rerun: tanks and cells still go to refillers, chargers and storage as before, now preferring
   primary containers (2026-12-08, `loaditems_*`, `restock_*`: 14 of 14 pass at 16x).
-- ☑ Mine Nearby's haul and the shared put-away store items in their primary containers (`core_mine_dismiss_puts_haul_away`,
-  `mine_plants_full_trip`, `deconstruct_output_to_storage` pass; `core_storage_primary_no_crewcab` checks primary over
+- ☑ Mine Nearby's haul and the shared put-away store items in their primary containers (`core_mine_dismiss`,
+  `mine_plants_full_trip`, `deconstruct_load` pass; `core_storage_primary_no_crewcab` checks primary over
   secondary and the `crewcab` refusal).
 
 **T1 — Sorting**
 - ☑ A welding fuel tank in a medical cabinet moves to the engineering cabinet; a bandage (`antibleeding1`, the plan's
-  "medkit") in the engineering cabinet moves to the medical cabinet (`sort_moves_to_primary`).
+  "medkit") in the engineering cabinet moves to the medical cabinet (`sort_basics`).
 - ☑ A primary container full: the item stays (or moves to a secondary one if it was in plain storage)
-  (`sort_primary_full`).
-- ☑ Run twice: the second run moves nothing (`sort_second_run_moves_nothing`).
-- ☑ Personal lockers untouched; floor items untouched (`sort_skips_lockers_and_floor`).
-- ☑ Pockets (T8, `sort_pockets_first`, with a bandage and titanite; the no-room case in `sort_primary_full`): a bot
+  (`sort_special_containers`).
+- ☑ Run twice: the second run moves nothing (`sort_pockets_and_weapons`).
+- ☑ Personal lockers untouched; floor items untouched (`sort_basics`).
+- ☑ Pockets (T8, `sort_pockets_and_weapons`, with a bandage and titanite; the no-room case in `sort_special_containers`): a bot
   carrying a spare medkit and a few minerals puts both away first; its suit, ID card, headset, job
   items and the weapon in its hand stay. A second bot's pockets and a player's inventory are untouched. A pocket item
   with no room anywhere stays in the pocket.
-- ☑ A container a player restricted keeps what fits its restriction (`sort_respects_restrictions`).
+- ☑ A container a player restricted keeps what fits its restriction (`sort_special_containers`).
 
 **T2 — Crates and several bots**
 - ☑ Bought items in racked crates end up in their cabinets; empty crates stay. Loose crates are left to Cleanup Items
-  (`sort_racked_crates`).
+  (`sort_basics`).
 - ◐ Restock, Mine Nearby, Deconstruct and Recycle store items where Sort Storage leaves them (no moves after them).
-  They share `FindStorage`, so they pick the same top-ranked container; `sort_keeps_other_orders_work` checks that a
+  They share `FindStorage`, so they pick the same top-ranked container; `sort_special_containers` checks that a
   running Deconstruct's output is not moved. Not tested as a sequence with Recycle.
 - ☑ Two bots: no item or slot handled twice (`sort_two_bots`).
-- ◐ Dismissal mid-carry (`sort_dismiss_mid_carry`). Still open: a dedicated server with two clients, and unloading
+- ◐ Dismissal mid-carry (`sort_basics`). Still open: a dedicated server with two clients, and unloading
   the plugin mid-order (neither can be tested on a headless server).
 
 **Test helpers (cheat-only):** `bloat_crewexpanded_misplaced` lists misplaced items with their current and best

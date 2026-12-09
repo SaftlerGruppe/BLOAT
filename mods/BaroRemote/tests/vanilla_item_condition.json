@@ -2,21 +2,21 @@
   "name": "vanilla: spawn an item and set its condition",
   "description": "The smallest useful scenario: start a round, spawn an item, change a property, assert on it.",
   "setup": {
-    "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 1, "difficulty": 0 },
+    "round": {"mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 1, "difficulty": 0},
     "spawns": [
-      { "ref": "tank", "kind": "item", "prefab": "oxygentank", "inventory": "$crew1" }
+      {"ref": "tank", "kind": "item", "prefab": "oxygentank", "inventory": "$crew1"}
     ],
     "set": [
-      { "id": "$tank", "property": "Condition", "value": 25 }
+      {"id": "$tank", "property": "Condition", "value": 25}
     ]
   },
   "steps": [
-    { "tick": 1 }
+    {"tick": 1}
   ],
   "assert": [
-    { "exists": { "id": "$tank" } },
-    { "property": "Condition", "of": { "id": "$tank" }, "op": "eq", "value": 25, "tolerance": 0.5 },
-    { "property": "Container", "of": { "id": "$tank" }, "op": "eq", "value": "$crew1" },
-    { "event": "round_started" }
+    {"exists": {"id": "$tank"}},
+    {"property": "Condition", "of": {"id": "$tank"}, "op": "eq", "value": 25, "tolerance": 0.5},
+    {"property": "Container", "of": {"id": "$tank"}, "op": "eq", "value": "$crew1"},
+    {"event": "round_started"}
   ]
 }

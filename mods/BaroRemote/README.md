@@ -133,7 +133,7 @@ A rebuilt DLL only takes effect in a new process (see the design note), so the l
 server every time:
 
 ```bash
-tools/barotest.sh --mod CrewExpanded ../CrewExpanded/tests/loaditems_refills_oxygen_tank.json
+tools/barotest.sh --mod CrewExpanded ../CrewExpanded/tests/loaditems_options.json
 ```
 
 This builds BaroRemote and the mod (Linux server, Debug), deploys both, starts the server with
@@ -299,7 +299,9 @@ server it has no effect, because the server never asks.
   the previous values back afterwards. Before, a scenario ran with whatever the host's settings
   file held, and that file in `ModData` is shared with the game client on the same machine: idle
   modes a player had switched on in their own game made `idle_mine_no_fallback` (CrewExpanded)
-  run out of time now and then.
+  run out of time now and then. A `mods_reload` step makes a plugin read that file again, so after one
+  the defaults and the scenario's `settings` are applied again (`core_reload_restores_idle_entry`
+  failed about two times in three without that).
 
 ## What changed in 0.5.0
 

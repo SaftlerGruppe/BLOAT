@@ -158,10 +158,10 @@ Tested in singleplayer and on a dedicated server, like the other features. Versi
 features before it.
 
 **X1 — Takeover and output**
-- ☑ The *Deconstruct* button runs our order; marked items are deconstructed as before. *(dedicated server: `deconstruct_output_to_storage.json`)*
-- ☑ The output ends up in storage in the sub; the output slots are empty when the bot is done. *(dedicated server: `deconstruct_output_to_storage.json`)*
-- ☑ More than five outputs in a row: nothing is dropped on the floor. *(dedicated server: `deconstruct_no_spill.json`)*
-- ☑ A deconstructor linked to a cabinet: vanilla fills the cabinet, the bot only takes what's left. *(dedicated server: `deconstruct_linked_container.json`)*
+- ☑ The *Deconstruct* button runs our order; marked items are deconstructed as before. *(dedicated server: `deconstruct_load.json`)*
+- ☑ The output ends up in storage in the sub; the output slots are empty when the bot is done. *(dedicated server: `deconstruct_load.json`)*
+- ☑ More than five outputs in a row: nothing is dropped on the floor. *(dedicated server: `deconstruct_output.json`)*
+- ☑ A deconstructor linked to a cabinet: vanilla fills the cabinet, the bot only takes what's left. *(dedicated server: `deconstruct_output.json`)*
 - ☑ A deconstructor linked to the fabricator: the output stays (the fabricator can use it) until it would spill; then
   only enough is stored to make room. *(dedicated server: `deconstruct_linked_fabricator.json`)*
 - ☑ Two ordered bots: no item handled twice, no collisions at the deconstructor. *(dedicated server: `deconstruct_two_bots.json`)*
@@ -174,7 +174,7 @@ features before it.
   but can't get through that cheat-made dock (the same "Can't reach" a vanilla bot gets). Open for a test in the real
   game, at an outpost with an engineering module.*
 - ☐ Leaving the outpost mid-job: what's left arrives through vanilla relocation. *(in game: needs a real outpost, as above)*
-- ☑ Dismissal mid-carry: the item goes to storage (shared put-away). *(dedicated server: `deconstruct_dismiss_puts_output_away.json`)*
+- ☑ Dismissal mid-carry: the item goes to storage (shared put-away). *(dedicated server: `deconstruct_output.json`)*
 - ☐ Dedicated server with two clients: bots carry loads and output for everyone, no errors. *(in game: BaroRemote has
   no clients. Round end and plugin reload mid-job are covered: `deconstruct_round_end_reload.json`, dedicated server)*
 - ☐ Singleplayer: the same behaviour as on the dedicated server. *(in game: every scenario so far ran on a dedicated
@@ -182,11 +182,11 @@ features before it.
 
 **X3 — Several items per trip (X6)**
 - ☑ Three marked items arrive in one trip and go into the input together; the whole output goes to storage in one
-  trip. *(dedicated server: `deconstruct_load_one_trip.json`)*
+  trip. *(dedicated server: `deconstruct_load.json`)*
 - ☑ Pockets full: the bot carries in its free hands and keeps everything it held. *(dedicated server:
-  `deconstruct_load_full_pockets.json`)*
+  `deconstruct_load.json`)*
 - ☑ Dismissed while carrying a load: every marked item goes back into storage, none into the deconstructor, none left
-  with the bot. *(dedicated server: `deconstruct_load_dismissed.json`)*
+  with the bot. *(dedicated server: `deconstruct_load.json`)*
 
 **Test helpers (cheat-only):** `bloat_crewexpanded_deconstructors` (each usable deconstructor, its input, output and
 who's working on it) and a trace like the mining one.

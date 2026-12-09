@@ -131,19 +131,19 @@ One job at a time per bot:
 Tested in singleplayer and on a dedicated server. Version: the next minor release after the features before it.
 
 **R1 — Fuel tanks**
-- ☑ *Fuel tanks*: an empty welding fuel tank and ethanol in storage; the bot refills it and stores the full tank (`recycle_toolfuel_refills_tank`, reactor power).
-- ☑ A low-skill bot also manages, slower (`recycle_low_skill_slower`).
-- ☑ Missing ethanol: the bot says what's missing and waits (`recycle_missing_ingredient_waits`).
-- ☑ A player using the fabricator: the bot waits (`recycle_waits_for_player`; a crew member with the screen open stands in for the player). Mid-job too: the bot neither loads nor starts it until they leave (`recycle_waits_for_player_mid_job`).
-- ☑ An empty tank in a stored welding tool: refilled and back in the same tool (`recycle_tank_back_into_tool`).
-- ☑ The private call missing (simulated): a clear message, no errors (`recycle_unsupported_says_so`).
+- ☑ *Fuel tanks*: an empty welding fuel tank and ethanol in storage; the bot refills it and stores the full tank (`recycle_toolfuel`, reactor power).
+- ☑ A low-skill bot also manages, slower (`recycle_toolfuel`).
+- ☑ Missing ethanol: the bot says what's missing and waits (`recycle_waits`).
+- ☑ A player using the fabricator: the bot waits (`recycle_fabricator_in_use`; a crew member with the screen open stands in for the player). Mid-job too: the bot neither loads nor starts it until they leave (`recycle_fabricator_in_use`).
+- ☑ An empty tank in a stored welding tool: refilled and back in the same tool (`recycle_toolfuel`).
+- ☑ The private call missing (simulated): a clear message, no errors (`recycle_waits`).
 
 **R2 — Ammo and the rest**
-- ☑ *Ammo*: an empty coilgun box becomes a coilgun box; the same for another box type (`recycle_ammo_refills_boxes_only`, chaingun).
-- ☑ *All*: oxygenite tanks and fuel rods too (`recycle_all_refills_tank_and_rod`); *Ammo* never touches them (`recycle_ammo_refills_boxes_only`).
+- ☑ *Ammo*: an empty coilgun box becomes a coilgun box; the same for another box type (`recycle_ammo_and_all`, chaingun).
+- ☑ *All*: oxygenite tanks and fuel rods too (`recycle_ammo_and_all`); *Ammo* never touches them (`recycle_ammo_and_all`).
 - ☑ Two bots, two fabricators: no item or fabricator used twice (`recycle_two_bots_two_fabricators`).
-- ☑ Pulled away mid-job (vanilla resets the order objective when it is selected again): what the bot held is put away and the job redone (`recycle_interrupted_while_carrying`); a refilled item left in the output is collected (`recycle_interrupted_while_running`, plan 4.2 step 1).
-- ◐ Dismissal mid-job ☑ (`recycle_dismiss_mid_job`). Open: a dedicated server with two clients (a headless test server has none) and a hand check in singleplayer. Unload is covered only by the shared cleanup (the order is in `Plugin.OrderIdentifiers`), not by a Recycle scenario.
+- ☑ Pulled away mid-job (vanilla resets the order objective when it is selected again): what the bot held is put away and the job redone (`recycle_interrupted`); a refilled item left in the output is collected (`recycle_interrupted`, plan 4.2 step 1).
+- ◐ Dismissal mid-job ☑ (`recycle_interrupted`). Open: a dedicated server with two clients (a headless test server has none) and a hand check in singleplayer. Unload is covered only by the shared cleanup (the order is in `Plugin.OrderIdentifiers`), not by a Recycle scenario.
 
 **Test helpers (cheat-only):** `bloat_crewexpanded_refills` (refill recipes the sub could run now, and what's missing for
 the others) and a trace like the mining one (`bloat_crewexpanded_recycletrace`). Also added: `bloat_crewexpanded_fabricatoraccess`
@@ -201,7 +201,7 @@ the others) and a trace like the mining one (`bloat_crewexpanded_recycletrace`).
 
 - **A stand-in for a player at the fabricator.** A headless server has no players. A crew bot with the fabricator's
   screen open (`Character.SelectedItem`) is the same to the order, but vanilla's AI closes the screen whenever the bot
-  walks (`AIObjectiveGoTo`) or idles (`AIObjectiveIdle`), which made the first version of `recycle_waits_for_player`
+  walks (`AIObjectiveGoTo`) or idles (`AIObjectiveIdle`), which made the first version of `recycle_fabricator_in_use`
   flaky (passed alone, failed in the suite). `bloat_crewexpanded_puppet ... select` therefore switches the character's
   AI off (`AIController.Enabled`) until `deselect`.
 - **Vanilla resets an order objective whenever it is selected again** (`AIObjective.OnSelected` calls `Reset`, which

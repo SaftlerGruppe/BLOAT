@@ -1,0 +1,53 @@
+{
+  "name": "CrewExpanded Loot Bodies L4: dismissed while carrying loot, the bot stores it; the body despawns mid-loot, the bot gives up cleanly",
+  "description": "Idle looting off for the whole scenario, one assistant. 1) Shared put-away: the ordered bot takes a revolver off a dead hostile and is dismissed while it holds it. OrderWatcher's put-away stores the revolver in a container; nothing is dropped. The body is removed. 2) LQ5: ordered again, the bot loots a second dead hostile with three items; once it carries the revolver, the body is despawned with vanilla's despawnnow (its items go into a duffel bag). The bot stores what it carries, logs no error and leaves the duffel bag alone. Fails without the mod: nothing is taken off a body.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": {"mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "jobs": ["assistant"], "lock_sub": true, "difficulty": 0},
+    "settings": [
+      {"package": "CrewExpanded", "setting": "lootautonomousenabled", "value": false}
+    ],
+    "refs": {
+      "room": {"kind": "hull", "name": "crew"}
+    }
+  },
+  "steps": [
+    {"call": "console_exec", "args": {"command": "enablecheats"}},
+    {"call": "console_exec", "args": {"command": "power"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_loottrace on"}},
+    {"comment": "Phase 1: dismissed while carrying loot, the bot stores it.", "call": "world_spawn", "args": {"kind": "character", "prefab": "human", "job": "assistant", "name": "Pirata", "team": "Team2", "add_to_crew": false, "hull": "$room"}, "ref": "p1"},
+    {"tick": 1},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "revolver", "inventory": "$p1"}, "ref": "rev1"},
+    {"tick": 1},
+    {"call": "console_exec", "args": {"command": "kill Pirata"}},
+    {"tick": 1},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "cleanupitems"}},
+    {"wait_until": {"property": "Container", "of": {"id": "$rev1"}, "value": "$crew1"}, "timeout": 240},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "dismiss"}},
+    {"wait_until": {"all": [{"property": "Container", "of": {"id": "$rev1"}, "op": "ne", "value": "$crew1"}, {"property": "Container", "of": {"id": "$rev1"}, "op": "ne", "value": 0}]}, "timeout": 120},
+    {"tick": 2},
+    {"wait_until": {"all": [{"property": "Container", "of": {"id": "$rev1"}, "op": "ne", "value": "$p1"}, {"property": "Container", "of": {"id": "$rev1"}, "op": "ne", "value": 0}]}, "timeout": 1},
+    {"call": "world_remove", "args": {"id": "$p1"}},
+    {"comment": "Phase 2: the body despawns mid-loot; the bot gives up cleanly.", "call": "world_spawn", "args": {"kind": "character", "prefab": "human", "job": "assistant", "name": "Bandido", "team": "Team2", "add_to_crew": false, "hull": "$room"}, "ref": "p2"},
+    {"tick": 1},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "revolver", "inventory": "$p2"}, "ref": "rev2"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "antibleeding1", "inventory": "$p2"}, "ref": "bandage"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "divingmask", "inventory": "$p2"}, "ref": "mask"},
+    {"tick": 1},
+    {"call": "console_exec", "args": {"command": "kill Bandido"}},
+    {"tick": 1},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "cleanupitems"}},
+    {"comment": "This phase's revolver: the one of phase 1 is in storage.", "wait_until": {"all": [{"exists": {"kind": "item", "container": "$crew1", "prefab": "revolver"}}, {"property": "Container", "of": {"id": "$rev2"}, "value": "$crew1"}]}, "timeout": 240},
+    {"comment": "No duffel bag yet: the one checked at the end comes from this despawn.", "wait_until": {"not": {"exists": {"kind": "item", "prefab": "duffelbag"}}}, "timeout": 1},
+    {"call": "console_exec", "args": {"command": "despawnnow Bandido"}},
+    {"wait_until": {"exists": {"kind": "character", "name": "Bandido"}, "count": 0}, "timeout": 10},
+    {"wait_until": {"all": [{"exists": {"kind": "item", "container": "$crew1", "prefab": "revolver"}, "count": 0}, {"property": "Container", "of": {"id": "$rev2"}, "op": "ne", "value": 0}]}, "timeout": 120},
+    {"tick": 20}
+  ],
+  "assert": [
+    {"exists": {"kind": "item", "prefab": "duffelbag"}, "min": 1},
+    {"exists": {"kind": "item", "container": "$crew1", "prefab": "antibleeding1"}, "count": 0},
+    {"exists": {"kind": "item", "container": "$crew1", "prefab": "divingmask"}, "count": 0},
+    {"property": "Container", "of": {"id": "$rev1"}, "op": "ne", "value": 0}
+  ]
+}

@@ -1,7 +1,7 @@
 {
   "name": "CrewExpanded core: after a plugin reload, idle restocking works again",
   "ignore_log_errors": ["Plugin unloaded."],
-  "description": "Reloading the package runs Dispose (AutonomousObjectives.RemoveAll, ObjectiveTracker) and Init/OnContentLoaded (the per-job, per-order entries are added again). In the next round an idle bot must restock on its own, as in restock_idle_refills_oxygen_tank.json. The plugin's red 'Plugin unloaded.' console line counts as an error for BaroRemote and is ignored.",
+  "description": "Reloading the package runs Dispose (AutonomousObjectives.RemoveAll, ObjectiveTracker) and Init/OnContentLoaded (the per-job, per-order entries are added again). In the next round an idle bot must restock on its own, as in restock_idle_toggle.json. The plugin's red 'Plugin unloaded.' console line counts as an error for BaroRemote and is ignored.",
   "setup": {
     "mods": ["CrewExpanded"],
     "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 1, "difficulty": 0 }

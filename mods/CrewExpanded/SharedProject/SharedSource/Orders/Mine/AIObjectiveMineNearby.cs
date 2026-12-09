@@ -261,8 +261,14 @@ public sealed class AIObjectiveMineNearby : AIObjective, IWatchedOrder
             .Any(resource => !ignoredUntil.TryGetValue(resource.Item, out double until) || until < Timing.TotalTime);
     }
 
+    /// <summary>Set by <see cref="OnDismissed"/>; the objective is inert from then on.</summary>
+    private bool dismissed;
+
     protected override void Act(float deltaTime)
     {
+        // Dismissed, but vanilla keeps running its current objective until it sorts again: do nothing more, or what
+        // this objective picked up now would belong to nobody (OrderWatcher already has what it carried).
+        if (dismissed) { return; }
         if (character.AIController is not HumanAIController ai || ItemQueries.HomeSub(character) is not Submarine home)
         {
             return;
@@ -899,6 +905,21 @@ public sealed class AIObjectiveMineNearby : AIObjective, IWatchedOrder
     /// </summary>
     public IReadOnlyCollection<Item> OnDismissed()
     {
+        dismissed = true;
+        // The harvest's target may be in the bot's hands already without being booked as haul (that happens when the
+        // harvest step completes, an update later), or vanilla's timed pick may still be running and deliver it after
+        // this: either way it is this order's haul, and without this the bot would keep it in a pocket for good.
+        if (harvest?.Target is Item target && !target.Removed)
+        {
+            if (character.HasItem(target))
+            {
+                if (!haul.Contains(target)) { haul.Add(target); }
+            }
+            else if (character.PickingItem == target)
+            {
+                OrderWatcher.ExpectLate(character, target, GetType());
+            }
+        }
         ReleaseHarvest();
         ReleaseFetchedTank();
         foreach (AIObjective step in SubObjectives.ToList())
