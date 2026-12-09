@@ -10,7 +10,9 @@ changed, built, started and tested without a human clicking through menus.
 
 **Status:** version 0.6.0. Tested on a Linux dedicated server (game 1.15.34.1); 0.4.0 was also run
 on a Windows dedicated server, started by hand (`tools/barotest.sh` is Linux only). The client build
-compiles but has not been run. Not on the Steam Workshop. Version 0.6.0 rebuilds a given level
+compiles but has not been run. On the Steam Workshop as item
+[3852524446](https://steamcommunity.com/sharedfiles/filedetails/?id=3852524446) (0.5.0 published so
+far). Version 0.6.0 rebuilds a given level
 (`round_start` `level_data`, `mirror`, `sub_position`, and the new `level_snapshot`) and starts
 scenarios with the tested mods' settings at their defaults; see
 [What changed in 0.6.0](#what-changed-in-060). Version 0.5.0 added the `OrderObjectiveTypes`
@@ -377,5 +379,6 @@ BaroRemote/
 dotnet run --project PluginToolbox -c Release --property:BuildProjectReferences=false -- --build
 ```
 
-builds all six targets into `Publish/BaroRemote/`. There is no `preview.jpg` yet, which a
-Workshop upload would need.
+builds all six targets into `Publish/BaroRemote/`, with `preview.jpg`. To update the Workshop item,
+copy that folder into `LocalMods/BaroRemote/` and keep `steamworkshopid="3852524446"` in its
+`filelist.xml`. The description for the item is in [docs/WORKSHOP.md](docs/WORKSHOP.md).
