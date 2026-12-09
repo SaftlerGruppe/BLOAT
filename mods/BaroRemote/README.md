@@ -8,9 +8,12 @@ changed, built, started and tested without a human clicking through menus.
 > Built exclusively with Barotrauma's official C# Plugin API (`IBarotraumaPlugin`). **No LuaCs
 > required.** Nothing but the mod is installed: the plugin itself is the server.
 
-**Status:** version 0.5.0. Tested on a Linux dedicated server (game 1.15.34.1); 0.4.0 was also run
+**Status:** version 0.6.0. Tested on a Linux dedicated server (game 1.15.34.1); 0.4.0 was also run
 on a Windows dedicated server, started by hand (`tools/barotest.sh` is Linux only). The client build
-compiles but has not been run. Not on the Steam Workshop. Version 0.5.0 adds the `OrderObjectiveTypes`
+compiles but has not been run. Not on the Steam Workshop. Version 0.6.0 rebuilds a given level
+(`round_start` `level_data`, `mirror`, `sub_position`, and the new `level_snapshot`) and starts
+scenarios with the tested mods' settings at their defaults; see
+[What changed in 0.6.0](#what-changed-in-060). Version 0.5.0 added the `OrderObjectiveTypes`
 property; see [What changed in 0.5.0](#what-changed-in-050). Version 0.4.0 added `events_list`, a look
 at the round's random events and their monsters; see [What changed in 0.4.0](#what-changed-in-040).
 Version 0.3.0 added a time scale, so scenarios run faster than real time; see
