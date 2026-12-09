@@ -2,161 +2,34 @@
   "name": "CrewExpanded Sort Storage: a welding fuel tank leaves the medical cabinet for the engineering cabinet, a bandage goes the other way",
   "description": "docs/SORT_STORAGE.md T1, first acceptance test. On the Humpback a welding fuel tank is spawned into the medical cabinet (rank 0 there: it prefers engineering cabinets) and a bandage into the engineering cabinet (rank 0; it prefers medical cabinets). The assistant gets the Sort Storage order and must carry each into its primary container (rank 3), then say the storage is sorted. Fails without the mod: the order doesn't exist, and nothing in vanilla moves items between containers.",
   "setup": {
-    "mods": [
-      "CrewExpanded"
-    ],
-    "round": {
-      "mode": "sandbox",
-      "submarine": "Humpback",
-      "level_seed": "baroremote",
-      "bots": 1,
-      "jobs": [
-        "assistant"
-      ],
-      "difficulty": 0
-    },
+    "mods": ["CrewExpanded"],
+    "round": {"mode": "sandbox", "submarine": "Humpback", "level_seed": "baroremote", "bots": 1, "jobs": ["assistant"], "difficulty": 0},
     "refs": {
-      "medcab": {
-        "kind": "item",
-        "prefab": "medcabinet"
-      },
-      "engcab": {
-        "kind": "item",
-        "prefab": "mediumsteelcabinet",
-        "tag": "engcab"
-      },
-      "reactorcab": {
-        "kind": "item",
-        "prefab": "mediumsteelcabinet",
-        "tag": "reactorcab"
-      },
-      "storagecab": {
-        "kind": "item",
-        "prefab": "mediumsteelcabinet",
-        "tag": "storagecab"
-      },
-      "mineralcab": {
-        "kind": "item",
-        "prefab": "steelcabinet",
-        "tag": "mineralcab"
-      },
-      "armory": {
-        "kind": "item",
-        "prefab": "steelcabinet",
-        "tag": "secarmcab"
-      },
-      "supplies": {
-        "kind": "item",
-        "prefab": "suppliescabinet"
-      },
-      "rack": {
-        "kind": "item",
-        "prefab": "crateshelf"
-      }
+      "medcab": {"kind": "item", "prefab": "medcabinet"},
+      "engcab": {"kind": "item", "prefab": "mediumsteelcabinet", "tag": "engcab"},
+      "reactorcab": {"kind": "item", "prefab": "mediumsteelcabinet", "tag": "reactorcab"},
+      "storagecab": {"kind": "item", "prefab": "mediumsteelcabinet", "tag": "storagecab"},
+      "mineralcab": {"kind": "item", "prefab": "steelcabinet", "tag": "mineralcab"},
+      "armory": {"kind": "item", "prefab": "steelcabinet", "tag": "secarmcab"},
+      "supplies": {"kind": "item", "prefab": "suppliescabinet"},
+      "rack": {"kind": "item", "prefab": "crateshelf"}
     }
   },
   "steps": [
-    {
-      "call": "console_exec",
-      "args": {
-        "command": "enablecheats"
-      }
-    },
-    {
-      "call": "console_exec",
-      "args": {
-        "command": "bloat_crewexpanded_sorttrace on"
-      }
-    },
-    {
-      "call": "world_spawn",
-      "args": {
-        "kind": "item",
-        "prefab": "weldingfueltank",
-        "inventory": "$medcab"
-      },
-      "ref": "tank"
-    },
-    {
-      "call": "world_spawn",
-      "args": {
-        "kind": "item",
-        "prefab": "antibleeding1",
-        "inventory": "$engcab"
-      },
-      "ref": "bandage"
-    },
-    {
-      "tick": 1
-    },
-    {
-      "call": "character_order",
-      "args": {
-        "character": "$crew1",
-        "action": "order",
-        "order": "bloat_crewexpanded_sortstorage"
-      }
-    },
-    {
-      "wait_until": {
-        "all": [
-          {
-            "property": "Container",
-            "of": {
-              "id": "$tank"
-            },
-            "value": "$engcab"
-          },
-          {
-            "property": "Container",
-            "of": {
-              "id": "$bandage"
-            },
-            "value": "$medcab"
-          }
-        ]
-      },
-      "timeout": 300
-    },
-    {
-      "wait_until": {
-        "log": "(${crew1}): storage is sorted",
-        "min": 1
-      },
-      "timeout": 300
-    }
+    {"call": "console_exec", "args": {"command": "enablecheats"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_sorttrace on"}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "weldingfueltank", "inventory": "$medcab"}, "ref": "tank"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "antibleeding1", "inventory": "$engcab"}, "ref": "bandage"},
+    {"tick": 1},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "bloat_crewexpanded_sortstorage"}},
+    {"wait_until": {"all": [{"property": "Container", "of": {"id": "$tank"}, "value": "$engcab"}, {"property": "Container", "of": {"id": "$bandage"}, "value": "$medcab"}]}, "timeout": 300},
+    {"wait_until": {"log": "(${crew1}): storage is sorted", "min": 1}, "timeout": 300}
   ],
   "assert": [
-    {
-      "property": "Order",
-      "of": {
-        "id": "$crew1"
-      },
-      "value": "bloat_crewexpanded_sortstorage"
-    },
-    {
-      "property": "Container",
-      "of": {
-        "id": "$tank"
-      },
-      "value": "$engcab"
-    },
-    {
-      "property": "Container",
-      "of": {
-        "id": "$bandage"
-      },
-      "value": "$medcab"
-    },
-    {
-      "log": "moving weldingfueltank (${tank}) in medcabinet (${medcab}), rank 0 -> mediumsteelcabinet (${engcab}), rank 3",
-      "min": 1,
-      "max": 1
-    },
-    {
-      "log": "moving antibleeding1 (${bandage}) in mediumsteelcabinet (${engcab}), rank 0 -> medcabinet (${medcab}), rank 3",
-      "min": 1,
-      "max": 1
-    }
+    {"property": "Order", "of": {"id": "$crew1"}, "value": "bloat_crewexpanded_sortstorage"},
+    {"property": "Container", "of": {"id": "$tank"}, "value": "$engcab"},
+    {"property": "Container", "of": {"id": "$bandage"}, "value": "$medcab"},
+    {"log": "moving weldingfueltank (${tank}) in medcabinet (${medcab}), rank 0 -> mediumsteelcabinet (${engcab}), rank 3", "min": 1, "max": 1},
+    {"log": "moving antibleeding1 (${bandage}) in mediumsteelcabinet (${engcab}), rank 0 -> medcabinet (${medcab}), rank 3", "min": 1, "max": 1}
   ]
 }

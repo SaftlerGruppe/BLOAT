@@ -2,312 +2,50 @@
   "name": "CrewExpanded Sort Storage: two bots never handle the same item or slot",
   "description": "docs/SORT_STORAGE.md T2 (two bots), rule 5. On the Humpback four bandages are spawned into the engineering cabinet and three welding fuel tanks into the medical cabinet, on top of the stock cabinets' few misplaced items. Both assistants get Sort Storage. Every spawned item must end up in its primary cabinet and be moved exactly once; no bot may find its destination taken on arrival (no re-plans) or give up on an item. Fails without the mod (no order).",
   "setup": {
-    "mods": [
-      "CrewExpanded"
-    ],
-    "round": {
-      "mode": "sandbox",
-      "submarine": "Humpback",
-      "level_seed": "baroremote",
-      "bots": 2,
-      "jobs": [
-        "assistant",
-        "assistant"
-      ],
-      "difficulty": 0
-    },
+    "mods": ["CrewExpanded"],
+    "round": {"mode": "sandbox", "submarine": "Humpback", "level_seed": "baroremote", "bots": 2, "jobs": ["assistant", "assistant"], "difficulty": 0},
     "refs": {
-      "medcab": {
-        "kind": "item",
-        "prefab": "medcabinet"
-      },
-      "engcab": {
-        "kind": "item",
-        "prefab": "mediumsteelcabinet",
-        "tag": "engcab"
-      },
-      "reactorcab": {
-        "kind": "item",
-        "prefab": "mediumsteelcabinet",
-        "tag": "reactorcab"
-      },
-      "storagecab": {
-        "kind": "item",
-        "prefab": "mediumsteelcabinet",
-        "tag": "storagecab"
-      },
-      "mineralcab": {
-        "kind": "item",
-        "prefab": "steelcabinet",
-        "tag": "mineralcab"
-      },
-      "armory": {
-        "kind": "item",
-        "prefab": "steelcabinet",
-        "tag": "secarmcab"
-      },
-      "supplies": {
-        "kind": "item",
-        "prefab": "suppliescabinet"
-      },
-      "rack": {
-        "kind": "item",
-        "prefab": "crateshelf"
-      }
+      "medcab": {"kind": "item", "prefab": "medcabinet"},
+      "engcab": {"kind": "item", "prefab": "mediumsteelcabinet", "tag": "engcab"},
+      "reactorcab": {"kind": "item", "prefab": "mediumsteelcabinet", "tag": "reactorcab"},
+      "storagecab": {"kind": "item", "prefab": "mediumsteelcabinet", "tag": "storagecab"},
+      "mineralcab": {"kind": "item", "prefab": "steelcabinet", "tag": "mineralcab"},
+      "armory": {"kind": "item", "prefab": "steelcabinet", "tag": "secarmcab"},
+      "supplies": {"kind": "item", "prefab": "suppliescabinet"},
+      "rack": {"kind": "item", "prefab": "crateshelf"}
     }
   },
   "steps": [
-    {
-      "call": "console_exec",
-      "args": {
-        "command": "enablecheats"
-      }
-    },
-    {
-      "call": "console_exec",
-      "args": {
-        "command": "bloat_crewexpanded_sorttrace on"
-      }
-    },
-    {
-      "call": "world_spawn",
-      "args": {
-        "kind": "item",
-        "prefab": "antibleeding1",
-        "inventory": "$engcab"
-      },
-      "ref": "b1"
-    },
-    {
-      "call": "world_spawn",
-      "args": {
-        "kind": "item",
-        "prefab": "antibleeding1",
-        "inventory": "$engcab"
-      },
-      "ref": "b2"
-    },
-    {
-      "call": "world_spawn",
-      "args": {
-        "kind": "item",
-        "prefab": "antibleeding1",
-        "inventory": "$engcab"
-      },
-      "ref": "b3"
-    },
-    {
-      "call": "world_spawn",
-      "args": {
-        "kind": "item",
-        "prefab": "antibleeding1",
-        "inventory": "$engcab"
-      },
-      "ref": "b4"
-    },
-    {
-      "call": "world_spawn",
-      "args": {
-        "kind": "item",
-        "prefab": "weldingfueltank",
-        "inventory": "$medcab"
-      },
-      "ref": "t1"
-    },
-    {
-      "call": "world_spawn",
-      "args": {
-        "kind": "item",
-        "prefab": "weldingfueltank",
-        "inventory": "$medcab"
-      },
-      "ref": "t2"
-    },
-    {
-      "call": "world_spawn",
-      "args": {
-        "kind": "item",
-        "prefab": "weldingfueltank",
-        "inventory": "$medcab"
-      },
-      "ref": "t3"
-    },
-    {
-      "tick": 1
-    },
-    {
-      "call": "character_order",
-      "args": {
-        "character": "$crew1",
-        "action": "order",
-        "order": "bloat_crewexpanded_sortstorage"
-      }
-    },
-    {
-      "call": "character_order",
-      "args": {
-        "character": "$crew2",
-        "action": "order",
-        "order": "bloat_crewexpanded_sortstorage"
-      }
-    },
-    {
-      "wait_until": {
-        "all": [
-          {
-            "property": "Container",
-            "of": {
-              "id": "$b1"
-            },
-            "value": "$medcab"
-          },
-          {
-            "property": "Container",
-            "of": {
-              "id": "$b2"
-            },
-            "value": "$medcab"
-          },
-          {
-            "property": "Container",
-            "of": {
-              "id": "$b3"
-            },
-            "value": "$medcab"
-          },
-          {
-            "property": "Container",
-            "of": {
-              "id": "$b4"
-            },
-            "value": "$medcab"
-          },
-          {
-            "property": "Container",
-            "of": {
-              "id": "$t1"
-            },
-            "value": "$engcab"
-          },
-          {
-            "property": "Container",
-            "of": {
-              "id": "$t2"
-            },
-            "value": "$engcab"
-          },
-          {
-            "property": "Container",
-            "of": {
-              "id": "$t3"
-            },
-            "value": "$engcab"
-          },
-          {
-            "log": "(${crew1}): storage is sorted",
-            "min": 1
-          },
-          {
-            "log": "(${crew2}): storage is sorted",
-            "min": 1
-          }
-        ]
-      },
-      "timeout": 400
-    }
+    {"call": "console_exec", "args": {"command": "enablecheats"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_sorttrace on"}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "antibleeding1", "inventory": "$engcab"}, "ref": "b1"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "antibleeding1", "inventory": "$engcab"}, "ref": "b2"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "antibleeding1", "inventory": "$engcab"}, "ref": "b3"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "antibleeding1", "inventory": "$engcab"}, "ref": "b4"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "weldingfueltank", "inventory": "$medcab"}, "ref": "t1"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "weldingfueltank", "inventory": "$medcab"}, "ref": "t2"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "weldingfueltank", "inventory": "$medcab"}, "ref": "t3"},
+    {"tick": 1},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "bloat_crewexpanded_sortstorage"}},
+    {"call": "character_order", "args": {"character": "$crew2", "action": "order", "order": "bloat_crewexpanded_sortstorage"}},
+    {"wait_until": {"all": [{"property": "Container", "of": {"id": "$b1"}, "value": "$medcab"}, {"property": "Container", "of": {"id": "$b2"}, "value": "$medcab"}, {"property": "Container", "of": {"id": "$b3"}, "value": "$medcab"}, {"property": "Container", "of": {"id": "$b4"}, "value": "$medcab"}, {"property": "Container", "of": {"id": "$t1"}, "value": "$engcab"}, {"property": "Container", "of": {"id": "$t2"}, "value": "$engcab"}, {"property": "Container", "of": {"id": "$t3"}, "value": "$engcab"}, {"log": "(${crew1}): storage is sorted", "min": 1}, {"log": "(${crew2}): storage is sorted", "min": 1}]}, "timeout": 400}
   ],
   "assert": [
-    {
-      "property": "Container",
-      "of": {
-        "id": "$b1"
-      },
-      "value": "$medcab"
-    },
-    {
-      "property": "Container",
-      "of": {
-        "id": "$b2"
-      },
-      "value": "$medcab"
-    },
-    {
-      "property": "Container",
-      "of": {
-        "id": "$b3"
-      },
-      "value": "$medcab"
-    },
-    {
-      "property": "Container",
-      "of": {
-        "id": "$b4"
-      },
-      "value": "$medcab"
-    },
-    {
-      "property": "Container",
-      "of": {
-        "id": "$t1"
-      },
-      "value": "$engcab"
-    },
-    {
-      "property": "Container",
-      "of": {
-        "id": "$t2"
-      },
-      "value": "$engcab"
-    },
-    {
-      "property": "Container",
-      "of": {
-        "id": "$t3"
-      },
-      "value": "$engcab"
-    },
-    {
-      "log": "moving antibleeding1 (${b1})",
-      "min": 1,
-      "max": 1
-    },
-    {
-      "log": "moving antibleeding1 (${b2})",
-      "min": 1,
-      "max": 1
-    },
-    {
-      "log": "moving antibleeding1 (${b3})",
-      "min": 1,
-      "max": 1
-    },
-    {
-      "log": "moving antibleeding1 (${b4})",
-      "min": 1,
-      "max": 1
-    },
-    {
-      "log": "moving weldingfueltank (${t1})",
-      "min": 1,
-      "max": 1
-    },
-    {
-      "log": "moving weldingfueltank (${t2})",
-      "min": 1,
-      "max": 1
-    },
-    {
-      "log": "moving weldingfueltank (${t3})",
-      "min": 1,
-      "max": 1
-    },
-    {
-      "log": "no longer going to",
-      "max": 0
-    },
-    {
-      "log": "gave up on",
-      "max": 0
-    }
+    {"property": "Container", "of": {"id": "$b1"}, "value": "$medcab"},
+    {"property": "Container", "of": {"id": "$b2"}, "value": "$medcab"},
+    {"property": "Container", "of": {"id": "$b3"}, "value": "$medcab"},
+    {"property": "Container", "of": {"id": "$b4"}, "value": "$medcab"},
+    {"property": "Container", "of": {"id": "$t1"}, "value": "$engcab"},
+    {"property": "Container", "of": {"id": "$t2"}, "value": "$engcab"},
+    {"property": "Container", "of": {"id": "$t3"}, "value": "$engcab"},
+    {"log": "moving antibleeding1 (${b1})", "min": 1, "max": 1},
+    {"log": "moving antibleeding1 (${b2})", "min": 1, "max": 1},
+    {"log": "moving antibleeding1 (${b3})", "min": 1, "max": 1},
+    {"log": "moving antibleeding1 (${b4})", "min": 1, "max": 1},
+    {"log": "moving weldingfueltank (${t1})", "min": 1, "max": 1},
+    {"log": "moving weldingfueltank (${t2})", "min": 1, "max": 1},
+    {"log": "moving weldingfueltank (${t3})", "min": 1, "max": 1},
+    {"log": "no longer going to", "max": 0},
+    {"log": "gave up on", "max": 0}
   ]
 }

@@ -2,165 +2,35 @@
   "name": "CrewExpanded Sort Storage: personal lockers and items on the floor are left alone",
   "description": "docs/SORT_STORAGE.md T1 (lockers and floor), T4, T5. On the Humpback the storage cabinet is tagged as a personal locker (crewcab) and holds a bandage, which would otherwise belong in the medical cabinet; a titanite lies on the floor of the medical room (vanilla's Cleanup Items' job, not ours). A control bandage in the engineering cabinet proves the bot sorted. Neither the locker's bandage nor the floor titanite may be moved by Sort Storage (checked through its trace, since an idle bot's vanilla Cleanup Items may still pick the titanite up), and the locker's bandage must still be there. Fails without the mod (no order, the control bandage stays).",
   "setup": {
-    "mods": [
-      "CrewExpanded"
-    ],
-    "round": {
-      "mode": "sandbox",
-      "submarine": "Humpback",
-      "level_seed": "baroremote",
-      "bots": 1,
-      "jobs": [
-        "assistant"
-      ],
-      "difficulty": 0
-    },
+    "mods": ["CrewExpanded"],
+    "round": {"mode": "sandbox", "submarine": "Humpback", "level_seed": "baroremote", "bots": 1, "jobs": ["assistant"], "difficulty": 0},
     "refs": {
-      "medcab": {
-        "kind": "item",
-        "prefab": "medcabinet"
-      },
-      "engcab": {
-        "kind": "item",
-        "prefab": "mediumsteelcabinet",
-        "tag": "engcab"
-      },
-      "reactorcab": {
-        "kind": "item",
-        "prefab": "mediumsteelcabinet",
-        "tag": "reactorcab"
-      },
-      "storagecab": {
-        "kind": "item",
-        "prefab": "mediumsteelcabinet",
-        "tag": "storagecab"
-      },
-      "mineralcab": {
-        "kind": "item",
-        "prefab": "steelcabinet",
-        "tag": "mineralcab"
-      },
-      "armory": {
-        "kind": "item",
-        "prefab": "steelcabinet",
-        "tag": "secarmcab"
-      },
-      "supplies": {
-        "kind": "item",
-        "prefab": "suppliescabinet"
-      },
-      "rack": {
-        "kind": "item",
-        "prefab": "crateshelf"
-      }
+      "medcab": {"kind": "item", "prefab": "medcabinet"},
+      "engcab": {"kind": "item", "prefab": "mediumsteelcabinet", "tag": "engcab"},
+      "reactorcab": {"kind": "item", "prefab": "mediumsteelcabinet", "tag": "reactorcab"},
+      "storagecab": {"kind": "item", "prefab": "mediumsteelcabinet", "tag": "storagecab"},
+      "mineralcab": {"kind": "item", "prefab": "steelcabinet", "tag": "mineralcab"},
+      "armory": {"kind": "item", "prefab": "steelcabinet", "tag": "secarmcab"},
+      "supplies": {"kind": "item", "prefab": "suppliescabinet"},
+      "rack": {"kind": "item", "prefab": "crateshelf"}
     }
   },
   "steps": [
-    {
-      "call": "console_exec",
-      "args": {
-        "command": "enablecheats"
-      }
-    },
-    {
-      "call": "console_exec",
-      "args": {
-        "command": "bloat_crewexpanded_sorttrace on"
-      }
-    },
-    {
-      "call": "world_set",
-      "args": {
-        "id": "$storagecab",
-        "property": "Tags",
-        "value": "storagecab,crewcab"
-      }
-    },
-    {
-      "call": "world_list",
-      "args": {
-        "kind": "hull",
-        "near": "$medcab",
-        "radius": 300
-      },
-      "ref": "medroom"
-    },
-    {
-      "call": "world_spawn",
-      "args": {
-        "kind": "item",
-        "prefab": "antibleeding1",
-        "inventory": "$storagecab"
-      },
-      "ref": "locked"
-    },
-    {
-      "call": "world_spawn",
-      "args": {
-        "kind": "item",
-        "prefab": "antibleeding1",
-        "inventory": "$engcab"
-      },
-      "ref": "control"
-    },
-    {
-      "call": "world_spawn",
-      "args": {
-        "kind": "item",
-        "prefab": "titanite",
-        "hull": "$medroom"
-      },
-      "ref": "floor"
-    },
-    {
-      "tick": 1
-    },
-    {
-      "call": "character_order",
-      "args": {
-        "character": "$crew1",
-        "action": "order",
-        "order": "bloat_crewexpanded_sortstorage"
-      }
-    },
-    {
-      "wait_until": {
-        "all": [
-          {
-            "property": "Container",
-            "of": {
-              "id": "$control"
-            },
-            "value": "$medcab"
-          },
-          {
-            "log": "(${crew1}): storage is sorted",
-            "min": 1
-          }
-        ]
-      },
-      "timeout": 400
-    }
+    {"call": "console_exec", "args": {"command": "enablecheats"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_sorttrace on"}},
+    {"call": "world_set", "args": {"id": "$storagecab", "property": "Tags", "value": "storagecab,crewcab"}},
+    {"call": "world_list", "args": {"kind": "hull", "near": "$medcab", "radius": 300}, "ref": "medroom"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "antibleeding1", "inventory": "$storagecab"}, "ref": "locked"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "antibleeding1", "inventory": "$engcab"}, "ref": "control"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "titanite", "hull": "$medroom"}, "ref": "floor"},
+    {"tick": 1},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "bloat_crewexpanded_sortstorage"}},
+    {"wait_until": {"all": [{"property": "Container", "of": {"id": "$control"}, "value": "$medcab"}, {"log": "(${crew1}): storage is sorted", "min": 1}]}, "timeout": 400}
   ],
   "assert": [
-    {
-      "property": "Container",
-      "of": {
-        "id": "$locked"
-      },
-      "value": "$storagecab"
-    },
-    {
-      "log": "moving antibleeding1 (${locked})",
-      "max": 0
-    },
-    {
-      "log": "moving titanite (${floor})",
-      "max": 0
-    },
-    {
-      "log": "-> mediumsteelcabinet (${storagecab})",
-      "max": 0
-    }
+    {"property": "Container", "of": {"id": "$locked"}, "value": "$storagecab"},
+    {"log": "moving antibleeding1 (${locked})", "max": 0},
+    {"log": "moving titanite (${floor})", "max": 0},
+    {"log": "-> mediumsteelcabinet (${storagecab})", "max": 0}
   ]
 }

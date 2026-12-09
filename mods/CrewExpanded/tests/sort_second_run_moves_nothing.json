@@ -2,159 +2,35 @@
   "name": "CrewExpanded Sort Storage: once sorted, a second run moves nothing",
   "description": "docs/SORT_STORAGE.md T1 (run twice). Strict upgrades only, so sorting is idempotent. The Humpback's stock cabinets hold a few misplaced items (bandages and antidamage in supply cabinets, a welding tool), plus a spawned bandage in the engineering cabinet. The first assistant sorts until it says the storage is sorted; then bloat_crewexpanded_misplaced must list nothing. That bot is dismissed and the second assistant gets the order: it must say the storage is sorted without moving anything. Fails without the mod (no order, no sorted line).",
   "setup": {
-    "mods": [
-      "CrewExpanded"
-    ],
-    "round": {
-      "mode": "sandbox",
-      "submarine": "Humpback",
-      "level_seed": "baroremote",
-      "bots": 2,
-      "jobs": [
-        "assistant",
-        "assistant"
-      ],
-      "difficulty": 0
-    },
+    "mods": ["CrewExpanded"],
+    "round": {"mode": "sandbox", "submarine": "Humpback", "level_seed": "baroremote", "bots": 2, "jobs": ["assistant", "assistant"], "difficulty": 0},
     "refs": {
-      "medcab": {
-        "kind": "item",
-        "prefab": "medcabinet"
-      },
-      "engcab": {
-        "kind": "item",
-        "prefab": "mediumsteelcabinet",
-        "tag": "engcab"
-      },
-      "reactorcab": {
-        "kind": "item",
-        "prefab": "mediumsteelcabinet",
-        "tag": "reactorcab"
-      },
-      "storagecab": {
-        "kind": "item",
-        "prefab": "mediumsteelcabinet",
-        "tag": "storagecab"
-      },
-      "mineralcab": {
-        "kind": "item",
-        "prefab": "steelcabinet",
-        "tag": "mineralcab"
-      },
-      "armory": {
-        "kind": "item",
-        "prefab": "steelcabinet",
-        "tag": "secarmcab"
-      },
-      "supplies": {
-        "kind": "item",
-        "prefab": "suppliescabinet"
-      },
-      "rack": {
-        "kind": "item",
-        "prefab": "crateshelf"
-      }
+      "medcab": {"kind": "item", "prefab": "medcabinet"},
+      "engcab": {"kind": "item", "prefab": "mediumsteelcabinet", "tag": "engcab"},
+      "reactorcab": {"kind": "item", "prefab": "mediumsteelcabinet", "tag": "reactorcab"},
+      "storagecab": {"kind": "item", "prefab": "mediumsteelcabinet", "tag": "storagecab"},
+      "mineralcab": {"kind": "item", "prefab": "steelcabinet", "tag": "mineralcab"},
+      "armory": {"kind": "item", "prefab": "steelcabinet", "tag": "secarmcab"},
+      "supplies": {"kind": "item", "prefab": "suppliescabinet"},
+      "rack": {"kind": "item", "prefab": "crateshelf"}
     }
   },
   "steps": [
-    {
-      "call": "console_exec",
-      "args": {
-        "command": "enablecheats"
-      }
-    },
-    {
-      "call": "console_exec",
-      "args": {
-        "command": "bloat_crewexpanded_sorttrace on"
-      }
-    },
-    {
-      "call": "world_spawn",
-      "args": {
-        "kind": "item",
-        "prefab": "antibleeding1",
-        "inventory": "$engcab"
-      },
-      "ref": "bandage"
-    },
-    {
-      "tick": 1
-    },
-    {
-      "call": "character_order",
-      "args": {
-        "character": "$crew1",
-        "action": "order",
-        "order": "bloat_crewexpanded_sortstorage"
-      }
-    },
-    {
-      "wait_until": {
-        "all": [
-          {
-            "property": "Container",
-            "of": {
-              "id": "$bandage"
-            },
-            "value": "$medcab"
-          },
-          {
-            "log": "(${crew1}): storage is sorted",
-            "min": 1
-          }
-        ]
-      },
-      "timeout": 400
-    },
-    {
-      "call": "console_exec",
-      "args": {
-        "command": "bloat_crewexpanded_misplaced ${crew1}"
-      }
-    },
-    {
-      "wait_until": {
-        "log": "Misplaced items: 0 for",
-        "min": 1
-      },
-      "timeout": 5
-    },
-    {
-      "call": "character_order",
-      "args": {
-        "character": "$crew1",
-        "action": "dismiss"
-      }
-    },
-    {
-      "call": "character_order",
-      "args": {
-        "character": "$crew2",
-        "action": "order",
-        "order": "bloat_crewexpanded_sortstorage"
-      }
-    },
-    {
-      "wait_until": {
-        "log": "(${crew2}): storage is sorted",
-        "min": 1
-      },
-      "timeout": 120
-    }
+    {"call": "console_exec", "args": {"command": "enablecheats"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_sorttrace on"}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "antibleeding1", "inventory": "$engcab"}, "ref": "bandage"},
+    {"tick": 1},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "bloat_crewexpanded_sortstorage"}},
+    {"wait_until": {"all": [{"property": "Container", "of": {"id": "$bandage"}, "value": "$medcab"}, {"log": "(${crew1}): storage is sorted", "min": 1}]}, "timeout": 400},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_misplaced ${crew1}"}},
+    {"wait_until": {"log": "Misplaced items: 0 for", "min": 1}, "timeout": 5},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "dismiss"}},
+    {"call": "character_order", "args": {"character": "$crew2", "action": "order", "order": "bloat_crewexpanded_sortstorage"}},
+    {"wait_until": {"log": "(${crew2}): storage is sorted", "min": 1}, "timeout": 120}
   ],
   "assert": [
-    {
-      "log": "(${crew1}): moving",
-      "min": 2
-    },
-    {
-      "log": "(${crew2}): moving",
-      "max": 0
-    },
-    {
-      "log": "Misplaced items: 0 for",
-      "min": 1
-    }
+    {"log": "(${crew1}): moving", "min": 2},
+    {"log": "(${crew2}): moving", "max": 0},
+    {"log": "Misplaced items: 0 for", "min": 1}
   ]
 }

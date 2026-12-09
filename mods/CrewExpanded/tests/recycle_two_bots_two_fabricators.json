@@ -2,309 +2,41 @@
   "name": "CrewExpanded Recycle: two bots refill two tanks on two fabricators without getting in each other's way",
   "description": "RECYCLE.md R2, 'two bots, two fabricators: no item or fabricator used twice'. A second fabricator is spawned at the supplies cabinet (as part of the Humpback; unwired, so both fabricators are set to need no power). Every welding fuel tank and ethanol aboard is removed; two empty tanks and two ethanol go into the cabinet. Both bots get the Recycle order (Tool fuel) at the same moment. Each fabricator must be started once (the claims send the second bot to the other fabricator and the other tank and bottle), no job may fail on an item the other bot took, and both tanks must end up full in storage.",
   "setup": {
-    "mods": [
-      "CrewExpanded"
-    ],
-    "round": {
-      "mode": "sandbox",
-      "submarine": "Humpback",
-      "level_seed": "baroremote",
-      "bots": 2,
-      "jobs": [
-        "mechanic",
-        "mechanic"
-      ],
-      "difficulty": 0,
-      "lock_sub": true
-    },
+    "mods": ["CrewExpanded"],
+    "round": {"mode": "sandbox", "submarine": "Humpback", "level_seed": "baroremote", "bots": 2, "jobs": ["mechanic", "mechanic"], "difficulty": 0, "lock_sub": true},
     "refs": {
-      "fabricator": {
-        "kind": "item",
-        "prefab": "fabricator"
-      },
-      "supplies": {
-        "kind": "item",
-        "prefab": "suppliescabinet"
-      }
+      "fabricator": {"kind": "item", "prefab": "fabricator"},
+      "supplies": {"kind": "item", "prefab": "suppliescabinet"}
     }
   },
   "steps": [
-    {
-      "call": "console_exec",
-      "args": {
-        "command": "enablecheats"
-      }
-    },
-    {
-      "call": "console_exec",
-      "args": {
-        "command": "power"
-      }
-    },
-    {
-      "call": "console_exec",
-      "args": {
-        "command": "bloat_crewexpanded_recycletrace on"
-      }
-    },
-    {
-      "call": "console_exec",
-      "args": {
-        "command": "bloat_crewexpanded_spawnfixture fabricator ${supplies}"
-      }
-    },
-    {
-      "wait_until": {
-        "exists": {
-          "kind": "item",
-          "prefab": "fabricator"
-        },
-        "count": 2
-      },
-      "timeout": 5
-    },
-    {
-      "call": "world_list",
-      "args": {
-        "kind": "item",
-        "prefab": "fabricator",
-        "near": "$supplies",
-        "radius": 150
-      },
-      "ref": "fab2"
-    },
-    {
-      "call": "world_set",
-      "args": {
-        "filter": {
-          "kind": "item",
-          "prefab": "fabricator"
-        },
-        "match": "all",
-        "component": "Fabricator",
-        "property": "PowerConsumption",
-        "value": 0
-      }
-    },
-    {
-      "comment": "Round-start loot is random and can fill the 6-slot supply cabinet: empty it so the spawned items fit.",
-      "call": "world_remove",
-      "args": {
-        "filter": {
-          "kind": "item",
-          "container": "$supplies"
-        },
-        "match": "all",
-        "max": 60
-      }
-    },
-    {
-      "comment": "One weldingfueltank at least, so the removal below always matches (world_remove fails on no match).",
-      "call": "world_spawn",
-      "args": {
-        "kind": "item",
-        "prefab": "weldingfueltank",
-        "inventory": "$supplies"
-      }
-    },
-    {
-      "wait_until": {
-        "exists": {
-          "kind": "item",
-          "prefab": "weldingfueltank"
-        },
-        "min": 1
-      },
-      "timeout": 5
-    },
-    {
-      "call": "world_remove",
-      "args": {
-        "filter": {
-          "kind": "item",
-          "prefab": "weldingfueltank"
-        },
-        "match": "all"
-      }
-    },
-    {
-      "comment": "One ethanol at least, so the removal below always matches (world_remove fails on no match).",
-      "call": "world_spawn",
-      "args": {
-        "kind": "item",
-        "prefab": "ethanol",
-        "inventory": "$supplies"
-      }
-    },
-    {
-      "wait_until": {
-        "exists": {
-          "kind": "item",
-          "prefab": "ethanol"
-        },
-        "min": 1
-      },
-      "timeout": 5
-    },
-    {
-      "call": "world_remove",
-      "args": {
-        "filter": {
-          "kind": "item",
-          "prefab": "ethanol"
-        },
-        "match": "all"
-      }
-    },
-    {
-      "wait_until": {
-        "all": [
-          {
-            "exists": {
-              "kind": "item",
-              "prefab": "weldingfueltank"
-            },
-            "max": 0
-          },
-          {
-            "exists": {
-              "kind": "item",
-              "prefab": "ethanol"
-            },
-            "max": 0
-          }
-        ]
-      },
-      "timeout": 5
-    },
-    {
-      "call": "world_spawn",
-      "args": {
-        "kind": "item",
-        "prefab": "weldingfueltank",
-        "inventory": "$supplies",
-        "condition": 0
-      }
-    },
-    {
-      "call": "world_spawn",
-      "args": {
-        "kind": "item",
-        "prefab": "weldingfueltank",
-        "inventory": "$supplies",
-        "condition": 0
-      }
-    },
-    {
-      "call": "world_spawn",
-      "args": {
-        "kind": "item",
-        "prefab": "ethanol",
-        "inventory": "$supplies"
-      }
-    },
-    {
-      "call": "world_spawn",
-      "args": {
-        "kind": "item",
-        "prefab": "ethanol",
-        "inventory": "$supplies"
-      }
-    },
-    {
-      "call": "character_order",
-      "args": {
-        "character": "$crew1",
-        "action": "order",
-        "order": "bloat_crewexpanded_recycle",
-        "option": "toolfuel"
-      }
-    },
-    {
-      "call": "character_order",
-      "args": {
-        "character": "$crew2",
-        "action": "order",
-        "order": "bloat_crewexpanded_recycle",
-        "option": "toolfuel"
-      }
-    },
-    {
-      "wait_until": {
-        "all": [
-          {
-            "exists": {
-              "kind": "item",
-              "prefab": "weldingfueltank"
-            },
-            "count": 2
-          },
-          {
-            "property": "ConditionPercentage",
-            "of": {
-              "kind": "item",
-              "prefab": "weldingfueltank"
-            },
-            "match": "all",
-            "op": "ge",
-            "value": 99
-          },
-          {
-            "exists": {
-              "kind": "item",
-              "prefab": "weldingfueltank",
-              "container": "$fabricator"
-            },
-            "max": 0
-          },
-          {
-            "exists": {
-              "kind": "item",
-              "prefab": "weldingfueltank",
-              "container": "$fab2"
-            },
-            "max": 0
-          },
-          {
-            "exists": {
-              "kind": "item",
-              "prefab": "weldingfueltank",
-              "container": "$crew1"
-            },
-            "max": 0
-          },
-          {
-            "exists": {
-              "kind": "item",
-              "prefab": "weldingfueltank",
-              "container": "$crew2"
-            },
-            "max": 0
-          }
-        ]
-      },
-      "timeout": 240
-    }
+    {"call": "console_exec", "args": {"command": "enablecheats"}},
+    {"call": "console_exec", "args": {"command": "power"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_recycletrace on"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_spawnfixture fabricator ${supplies}"}},
+    {"wait_until": {"exists": {"kind": "item", "prefab": "fabricator"}, "count": 2}, "timeout": 5},
+    {"call": "world_list", "args": {"kind": "item", "prefab": "fabricator", "near": "$supplies", "radius": 150}, "ref": "fab2"},
+    {"call": "world_set", "args": {"filter": {"kind": "item", "prefab": "fabricator"}, "match": "all", "component": "Fabricator", "property": "PowerConsumption", "value": 0}},
+    {"comment": "Round-start loot is random and can fill the 6-slot supply cabinet: empty it so the spawned items fit.", "call": "world_remove", "args": {"filter": {"kind": "item", "container": "$supplies"}, "match": "all", "max": 60}},
+    {"comment": "One weldingfueltank at least, so the removal below always matches (world_remove fails on no match).", "call": "world_spawn", "args": {"kind": "item", "prefab": "weldingfueltank", "inventory": "$supplies"}},
+    {"wait_until": {"exists": {"kind": "item", "prefab": "weldingfueltank"}, "min": 1}, "timeout": 5},
+    {"call": "world_remove", "args": {"filter": {"kind": "item", "prefab": "weldingfueltank"}, "match": "all"}},
+    {"comment": "One ethanol at least, so the removal below always matches (world_remove fails on no match).", "call": "world_spawn", "args": {"kind": "item", "prefab": "ethanol", "inventory": "$supplies"}},
+    {"wait_until": {"exists": {"kind": "item", "prefab": "ethanol"}, "min": 1}, "timeout": 5},
+    {"call": "world_remove", "args": {"filter": {"kind": "item", "prefab": "ethanol"}, "match": "all"}},
+    {"wait_until": {"all": [{"exists": {"kind": "item", "prefab": "weldingfueltank"}, "max": 0}, {"exists": {"kind": "item", "prefab": "ethanol"}, "max": 0}]}, "timeout": 5},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "weldingfueltank", "inventory": "$supplies", "condition": 0}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "weldingfueltank", "inventory": "$supplies", "condition": 0}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "ethanol", "inventory": "$supplies"}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "ethanol", "inventory": "$supplies"}},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "bloat_crewexpanded_recycle", "option": "toolfuel"}},
+    {"call": "character_order", "args": {"character": "$crew2", "action": "order", "order": "bloat_crewexpanded_recycle", "option": "toolfuel"}},
+    {"wait_until": {"all": [{"exists": {"kind": "item", "prefab": "weldingfueltank"}, "count": 2}, {"property": "ConditionPercentage", "of": {"kind": "item", "prefab": "weldingfueltank"}, "match": "all", "op": "ge", "value": 99}, {"exists": {"kind": "item", "prefab": "weldingfueltank", "container": "$fabricator"}, "max": 0}, {"exists": {"kind": "item", "prefab": "weldingfueltank", "container": "$fab2"}, "max": 0}, {"exists": {"kind": "item", "prefab": "weldingfueltank", "container": "$crew1"}, "max": 0}, {"exists": {"kind": "item", "prefab": "weldingfueltank", "container": "$crew2"}, "max": 0}]}, "timeout": 240}
   ],
   "assert": [
-    {
-      "exists": {
-        "kind": "item",
-        "prefab": "ethanol"
-      },
-      "max": 0
-    },
-    {
-      "log": "started weldingfueltank on Fabricator (${fabricator})",
-      "min": 1
-    },
-    {
-      "log": "started weldingfueltank on Fabricator (${fab2})",
-      "min": 1
-    },
-    {
-      "log": "failed:",
-      "max": 0
-    }
+    {"exists": {"kind": "item", "prefab": "ethanol"}, "max": 0},
+    {"log": "started weldingfueltank on Fabricator (${fabricator})", "min": 1},
+    {"log": "started weldingfueltank on Fabricator (${fab2})", "min": 1},
+    {"log": "failed:", "max": 0}
   ]
 }

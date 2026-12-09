@@ -2,537 +2,60 @@
   "name": "CrewExpanded Recycle: Ammo refills a coilgun and a chaingun box, each into its own kind, and leaves tanks and rods alone",
   "description": "RECYCLE.md R2, '*Ammo*: an empty coilgun box becomes a coilgun box; the same for another box type' and '*Ammo* never touches oxygenite tanks and fuel rods'; decision R3. Every coilgun and chaingun ammo box aboard (the loaders' too), all lead, copper, uranium and liquid oxygenite are removed. An empty coilgun box and an empty chaingun box go into an emptied coilgun ammo shelf; into the supplies cabinet go five lead (munition cores: 2 + 3), an empty oxygenite tank with two liquid oxygenite and an empty fuel rod with a uranium. The box recipes take any empty ammo box (tag ammobox); each must come back as its own kind. With the Ammo option the bot must refill both boxes, and 30 s later the oxygenite tank and the fuel rod must still be empty and their ingredients unused.",
   "setup": {
-    "mods": [
-      "CrewExpanded"
-    ],
-    "round": {
-      "mode": "sandbox",
-      "submarine": "Humpback",
-      "level_seed": "baroremote",
-      "bots": 1,
-      "jobs": [
-        "mechanic"
-      ],
-      "difficulty": 0,
-      "lock_sub": true
-    },
+    "mods": ["CrewExpanded"],
+    "round": {"mode": "sandbox", "submarine": "Humpback", "level_seed": "baroremote", "bots": 1, "jobs": ["mechanic"], "difficulty": 0, "lock_sub": true},
     "refs": {
-      "fabricator": {
-        "kind": "item",
-        "prefab": "fabricator"
-      },
-      "supplies": {
-        "kind": "item",
-        "prefab": "suppliescabinet"
-      }
+      "fabricator": {"kind": "item", "prefab": "fabricator"},
+      "supplies": {"kind": "item", "prefab": "suppliescabinet"}
     }
   },
   "steps": [
-    {
-      "call": "console_exec",
-      "args": {
-        "command": "enablecheats"
-      }
-    },
-    {
-      "call": "console_exec",
-      "args": {
-        "command": "power"
-      }
-    },
-    {
-      "call": "console_exec",
-      "args": {
-        "command": "bloat_crewexpanded_recycletrace on"
-      }
-    },
-    {
-      "comment": "Round-start loot is random and can fill the 6-slot supply cabinet: empty it so the spawned items fit.",
-      "call": "world_remove",
-      "args": {
-        "filter": {
-          "kind": "item",
-          "container": "$supplies"
-        },
-        "match": "all",
-        "max": 60
-      }
-    },
-    {
-      "call": "world_remove",
-      "args": {
-        "filter": {
-          "kind": "item",
-          "prefab": "coilgunammobox"
-        },
-        "match": "all"
-      }
-    },
-    {
-      "call": "world_remove",
-      "args": {
-        "filter": {
-          "kind": "item",
-          "prefab": "chaingunammobox"
-        },
-        "match": "all"
-      }
-    },
-    {
-      "comment": "One lead at least, so the removal below always matches (world_remove fails on no match).",
-      "call": "world_spawn",
-      "args": {
-        "kind": "item",
-        "prefab": "lead",
-        "inventory": "$supplies"
-      }
-    },
-    {
-      "wait_until": {
-        "exists": {
-          "kind": "item",
-          "prefab": "lead"
-        },
-        "min": 1
-      },
-      "timeout": 5
-    },
-    {
-      "call": "world_remove",
-      "args": {
-        "filter": {
-          "kind": "item",
-          "prefab": "lead"
-        },
-        "match": "all"
-      }
-    },
-    {
-      "comment": "One copper at least, so the removal below always matches (world_remove fails on no match).",
-      "call": "world_spawn",
-      "args": {
-        "kind": "item",
-        "prefab": "copper",
-        "inventory": "$supplies"
-      }
-    },
-    {
-      "wait_until": {
-        "exists": {
-          "kind": "item",
-          "prefab": "copper"
-        },
-        "min": 1
-      },
-      "timeout": 5
-    },
-    {
-      "call": "world_remove",
-      "args": {
-        "filter": {
-          "kind": "item",
-          "prefab": "copper"
-        },
-        "match": "all"
-      }
-    },
-    {
-      "comment": "One uranium at least, so the removal below always matches (world_remove fails on no match).",
-      "call": "world_spawn",
-      "args": {
-        "kind": "item",
-        "prefab": "uranium",
-        "inventory": "$supplies"
-      }
-    },
-    {
-      "wait_until": {
-        "exists": {
-          "kind": "item",
-          "prefab": "uranium"
-        },
-        "min": 1
-      },
-      "timeout": 5
-    },
-    {
-      "call": "world_remove",
-      "args": {
-        "filter": {
-          "kind": "item",
-          "prefab": "uranium"
-        },
-        "match": "all"
-      }
-    },
-    {
-      "comment": "One liquidoxygenite at least, so the removal below always matches (world_remove fails on no match).",
-      "call": "world_spawn",
-      "args": {
-        "kind": "item",
-        "prefab": "liquidoxygenite",
-        "inventory": "$supplies"
-      }
-    },
-    {
-      "wait_until": {
-        "exists": {
-          "kind": "item",
-          "prefab": "liquidoxygenite"
-        },
-        "min": 1
-      },
-      "timeout": 5
-    },
-    {
-      "call": "world_remove",
-      "args": {
-        "filter": {
-          "kind": "item",
-          "prefab": "liquidoxygenite"
-        },
-        "match": "all"
-      }
-    },
-    {
-      "comment": "One oxygenitetank at least, so the removal below always matches (world_remove fails on no match).",
-      "call": "world_spawn",
-      "args": {
-        "kind": "item",
-        "prefab": "oxygenitetank",
-        "inventory": "$supplies"
-      }
-    },
-    {
-      "wait_until": {
-        "exists": {
-          "kind": "item",
-          "prefab": "oxygenitetank"
-        },
-        "min": 1
-      },
-      "timeout": 5
-    },
-    {
-      "call": "world_remove",
-      "args": {
-        "filter": {
-          "kind": "item",
-          "prefab": "oxygenitetank"
-        },
-        "match": "all"
-      }
-    },
-    {
-      "wait_until": {
-        "all": [
-          {
-            "exists": {
-              "kind": "item",
-              "prefab": "coilgunammobox"
-            },
-            "max": 0
-          },
-          {
-            "exists": {
-              "kind": "item",
-              "prefab": "chaingunammobox"
-            },
-            "max": 0
-          },
-          {
-            "exists": {
-              "kind": "item",
-              "prefab": "lead"
-            },
-            "max": 0
-          },
-          {
-            "exists": {
-              "kind": "item",
-              "prefab": "copper"
-            },
-            "max": 0
-          },
-          {
-            "exists": {
-              "kind": "item",
-              "prefab": "uranium"
-            },
-            "max": 0
-          },
-          {
-            "exists": {
-              "kind": "item",
-              "prefab": "liquidoxygenite"
-            },
-            "max": 0
-          },
-          {
-            "exists": {
-              "kind": "item",
-              "prefab": "oxygenitetank"
-            },
-            "max": 0
-          }
-        ]
-      },
-      "timeout": 5
-    },
-    {
-      "comment": "The Humpback's coilgun ammo shelf on the supply cabinet's deck, by the coilgun loaders (the bots can't reach the first one in the list).",
-      "call": "world_list",
-      "args": {
-        "kind": "item",
-        "prefab": "coilgunammoshelf",
-        "near": "$supplies",
-        "radius": 600
-      },
-      "ref": "shelf"
-    },
-    {
-      "comment": "Ammo boxes don't fit a supply cabinet (it takes small and medium items only): the empty box goes into an emptied coilgun ammo shelf, which takes any ammo box.",
-      "call": "world_remove",
-      "args": {
-        "filter": {
-          "kind": "item",
-          "container": "$shelf"
-        },
-        "match": "all",
-        "max": 60
-      }
-    },
-    {
-      "call": "world_spawn",
-      "args": {
-        "kind": "item",
-        "prefab": "coilgunammobox",
-        "inventory": "$shelf",
-        "condition": 0
-      }
-    },
-    {
-      "call": "world_spawn",
-      "args": {
-        "kind": "item",
-        "prefab": "chaingunammobox",
-        "inventory": "$shelf",
-        "condition": 0
-      }
-    },
-    {
-      "call": "world_spawn",
-      "args": {
-        "kind": "item",
-        "prefab": "lead",
-        "inventory": "$supplies"
-      }
-    },
-    {
-      "call": "world_spawn",
-      "args": {
-        "kind": "item",
-        "prefab": "lead",
-        "inventory": "$supplies"
-      }
-    },
-    {
-      "call": "world_spawn",
-      "args": {
-        "kind": "item",
-        "prefab": "lead",
-        "inventory": "$supplies"
-      }
-    },
-    {
-      "call": "world_spawn",
-      "args": {
-        "kind": "item",
-        "prefab": "lead",
-        "inventory": "$supplies"
-      }
-    },
-    {
-      "call": "world_spawn",
-      "args": {
-        "kind": "item",
-        "prefab": "lead",
-        "inventory": "$supplies"
-      }
-    },
-    {
-      "call": "world_spawn",
-      "args": {
-        "kind": "item",
-        "prefab": "oxygenitetank",
-        "inventory": "$supplies",
-        "condition": 0
-      },
-      "ref": "oxy"
-    },
-    {
-      "call": "world_spawn",
-      "args": {
-        "kind": "item",
-        "prefab": "liquidoxygenite",
-        "inventory": "$supplies"
-      }
-    },
-    {
-      "call": "world_spawn",
-      "args": {
-        "kind": "item",
-        "prefab": "liquidoxygenite",
-        "inventory": "$supplies"
-      }
-    },
-    {
-      "call": "world_spawn",
-      "args": {
-        "kind": "item",
-        "prefab": "fuelrod",
-        "inventory": "$supplies",
-        "condition": 0
-      },
-      "ref": "rod"
-    },
-    {
-      "call": "world_spawn",
-      "args": {
-        "kind": "item",
-        "prefab": "uranium",
-        "inventory": "$supplies"
-      }
-    },
-    {
-      "call": "character_order",
-      "args": {
-        "character": "$crew1",
-        "action": "order",
-        "order": "bloat_crewexpanded_recycle",
-        "option": "ammo"
-      }
-    },
-    {
-      "wait_until": {
-        "all": [
-          {
-            "exists": {
-              "kind": "item",
-              "prefab": "coilgunammobox"
-            },
-            "count": 1
-          },
-          {
-            "property": "ConditionPercentage",
-            "of": {
-              "kind": "item",
-              "prefab": "coilgunammobox"
-            },
-            "match": "all",
-            "op": "ge",
-            "value": 99
-          },
-          {
-            "exists": {
-              "kind": "item",
-              "prefab": "coilgunammobox",
-              "container": "$fabricator"
-            },
-            "max": 0
-          },
-          {
-            "exists": {
-              "kind": "item",
-              "prefab": "chaingunammobox"
-            },
-            "count": 1
-          },
-          {
-            "property": "ConditionPercentage",
-            "of": {
-              "kind": "item",
-              "prefab": "chaingunammobox"
-            },
-            "match": "all",
-            "op": "ge",
-            "value": 99
-          },
-          {
-            "exists": {
-              "kind": "item",
-              "prefab": "chaingunammobox",
-              "container": "$fabricator"
-            },
-            "max": 0
-          },
-          {
-            "exists": {
-              "kind": "item",
-              "prefab": "coilgunammobox",
-              "container": "$crew1"
-            },
-            "max": 0
-          },
-          {
-            "exists": {
-              "kind": "item",
-              "prefab": "chaingunammobox",
-              "container": "$crew1"
-            },
-            "max": 0
-          }
-        ]
-      },
-      "timeout": 300
-    },
-    {
-      "tick": 30
-    }
+    {"call": "console_exec", "args": {"command": "enablecheats"}},
+    {"call": "console_exec", "args": {"command": "power"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_recycletrace on"}},
+    {"comment": "Round-start loot is random and can fill the 6-slot supply cabinet: empty it so the spawned items fit.", "call": "world_remove", "args": {"filter": {"kind": "item", "container": "$supplies"}, "match": "all", "max": 60}},
+    {"call": "world_remove", "args": {"filter": {"kind": "item", "prefab": "coilgunammobox"}, "match": "all"}},
+    {"call": "world_remove", "args": {"filter": {"kind": "item", "prefab": "chaingunammobox"}, "match": "all"}},
+    {"comment": "One lead at least, so the removal below always matches (world_remove fails on no match).", "call": "world_spawn", "args": {"kind": "item", "prefab": "lead", "inventory": "$supplies"}},
+    {"wait_until": {"exists": {"kind": "item", "prefab": "lead"}, "min": 1}, "timeout": 5},
+    {"call": "world_remove", "args": {"filter": {"kind": "item", "prefab": "lead"}, "match": "all"}},
+    {"comment": "One copper at least, so the removal below always matches (world_remove fails on no match).", "call": "world_spawn", "args": {"kind": "item", "prefab": "copper", "inventory": "$supplies"}},
+    {"wait_until": {"exists": {"kind": "item", "prefab": "copper"}, "min": 1}, "timeout": 5},
+    {"call": "world_remove", "args": {"filter": {"kind": "item", "prefab": "copper"}, "match": "all"}},
+    {"comment": "One uranium at least, so the removal below always matches (world_remove fails on no match).", "call": "world_spawn", "args": {"kind": "item", "prefab": "uranium", "inventory": "$supplies"}},
+    {"wait_until": {"exists": {"kind": "item", "prefab": "uranium"}, "min": 1}, "timeout": 5},
+    {"call": "world_remove", "args": {"filter": {"kind": "item", "prefab": "uranium"}, "match": "all"}},
+    {"comment": "One liquidoxygenite at least, so the removal below always matches (world_remove fails on no match).", "call": "world_spawn", "args": {"kind": "item", "prefab": "liquidoxygenite", "inventory": "$supplies"}},
+    {"wait_until": {"exists": {"kind": "item", "prefab": "liquidoxygenite"}, "min": 1}, "timeout": 5},
+    {"call": "world_remove", "args": {"filter": {"kind": "item", "prefab": "liquidoxygenite"}, "match": "all"}},
+    {"comment": "One oxygenitetank at least, so the removal below always matches (world_remove fails on no match).", "call": "world_spawn", "args": {"kind": "item", "prefab": "oxygenitetank", "inventory": "$supplies"}},
+    {"wait_until": {"exists": {"kind": "item", "prefab": "oxygenitetank"}, "min": 1}, "timeout": 5},
+    {"call": "world_remove", "args": {"filter": {"kind": "item", "prefab": "oxygenitetank"}, "match": "all"}},
+    {"wait_until": {"all": [{"exists": {"kind": "item", "prefab": "coilgunammobox"}, "max": 0}, {"exists": {"kind": "item", "prefab": "chaingunammobox"}, "max": 0}, {"exists": {"kind": "item", "prefab": "lead"}, "max": 0}, {"exists": {"kind": "item", "prefab": "copper"}, "max": 0}, {"exists": {"kind": "item", "prefab": "uranium"}, "max": 0}, {"exists": {"kind": "item", "prefab": "liquidoxygenite"}, "max": 0}, {"exists": {"kind": "item", "prefab": "oxygenitetank"}, "max": 0}]}, "timeout": 5},
+    {"comment": "The Humpback's coilgun ammo shelf on the supply cabinet's deck, by the coilgun loaders (the bots can't reach the first one in the list).", "call": "world_list", "args": {"kind": "item", "prefab": "coilgunammoshelf", "near": "$supplies", "radius": 600}, "ref": "shelf"},
+    {"comment": "Ammo boxes don't fit a supply cabinet (it takes small and medium items only): the empty box goes into an emptied coilgun ammo shelf, which takes any ammo box.", "call": "world_remove", "args": {"filter": {"kind": "item", "container": "$shelf"}, "match": "all", "max": 60}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "coilgunammobox", "inventory": "$shelf", "condition": 0}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "chaingunammobox", "inventory": "$shelf", "condition": 0}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "lead", "inventory": "$supplies"}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "lead", "inventory": "$supplies"}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "lead", "inventory": "$supplies"}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "lead", "inventory": "$supplies"}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "lead", "inventory": "$supplies"}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "oxygenitetank", "inventory": "$supplies", "condition": 0}, "ref": "oxy"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "liquidoxygenite", "inventory": "$supplies"}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "liquidoxygenite", "inventory": "$supplies"}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "fuelrod", "inventory": "$supplies", "condition": 0}, "ref": "rod"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "uranium", "inventory": "$supplies"}},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "bloat_crewexpanded_recycle", "option": "ammo"}},
+    {"wait_until": {"all": [{"exists": {"kind": "item", "prefab": "coilgunammobox"}, "count": 1}, {"property": "ConditionPercentage", "of": {"kind": "item", "prefab": "coilgunammobox"}, "match": "all", "op": "ge", "value": 99}, {"exists": {"kind": "item", "prefab": "coilgunammobox", "container": "$fabricator"}, "max": 0}, {"exists": {"kind": "item", "prefab": "chaingunammobox"}, "count": 1}, {"property": "ConditionPercentage", "of": {"kind": "item", "prefab": "chaingunammobox"}, "match": "all", "op": "ge", "value": 99}, {"exists": {"kind": "item", "prefab": "chaingunammobox", "container": "$fabricator"}, "max": 0}, {"exists": {"kind": "item", "prefab": "coilgunammobox", "container": "$crew1"}, "max": 0}, {"exists": {"kind": "item", "prefab": "chaingunammobox", "container": "$crew1"}, "max": 0}]}, "timeout": 300},
+    {"tick": 30}
   ],
   "assert": [
-    {
-      "exists": {
-        "kind": "item",
-        "prefab": "lead"
-      },
-      "max": 0
-    },
-    {
-      "property": "ConditionPercentage",
-      "of": {
-        "id": "$oxy"
-      },
-      "value": 0
-    },
-    {
-      "property": "ConditionPercentage",
-      "of": {
-        "id": "$rod"
-      },
-      "value": 0
-    },
-    {
-      "exists": {
-        "kind": "item",
-        "prefab": "liquidoxygenite"
-      },
-      "count": 2
-    },
-    {
-      "exists": {
-        "kind": "item",
-        "prefab": "uranium"
-      },
-      "count": 1
-    },
-    {
-      "property": "IsActive",
-      "component": "Fabricator",
-      "of": {
-        "id": "$fabricator"
-      },
-      "value": false
-    }
+    {"exists": {"kind": "item", "prefab": "lead"}, "max": 0},
+    {"property": "ConditionPercentage", "of": {"id": "$oxy"}, "value": 0},
+    {"property": "ConditionPercentage", "of": {"id": "$rod"}, "value": 0},
+    {"exists": {"kind": "item", "prefab": "liquidoxygenite"}, "count": 2},
+    {"exists": {"kind": "item", "prefab": "uranium"}, "count": 1},
+    {"property": "IsActive", "component": "Fabricator", "of": {"id": "$fabricator"}, "value": false}
   ]
 }
