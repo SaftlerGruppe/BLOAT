@@ -1,6 +1,6 @@
 {
   "name": "CrewExpanded settings: every setting is registered under its order's heading, and every label, tooltip and heading has its text",
-  "description": "docs/SETTINGS.md. The bloat_crewexpanded_settings cheat lists the settings by heading and every text key a setting or heading uses that no loaded text file defines. All eight headings must be there with their settings, advanced ones marked, each order's heading must be the order's name as the order menu shows it, and no text may be missing. Fails without the settings registry (no command), and whenever a setting is added without its English label or tooltip.",
+  "description": "docs/SETTINGS.md. The bloat_crewexpanded_settings cheat lists the settings by heading and every text key a setting or heading uses that no loaded text file defines. All ten headings must be there with their settings, advanced ones marked, each order's heading must be the order's name as the order menu shows it, and no text may be missing. Fails without the settings registry (no command), and whenever a setting is added without its English label or tooltip.",
   "setup": {
     "mods": ["CrewExpanded"],
     "round": { "mode": "sandbox", "submarine": "Humpback", "level_seed": "baroremote", "bots": 0, "difficulty": 0 }
@@ -21,6 +21,8 @@
     { "log": "[deconstruct] deconstructenabled, deconstructautonomousenabled, deconstructautonomousjobs, deconstructautonomousfallback, deconstructmaxload", "min": 1 },
     { "log": "[recycle] recycleenabled, recycleautonomousenabled, recycleautonomousjobs, recycleautonomousfallback, recyclelastingredient", "min": 1 },
     { "log": "[loot] lootenabled, lootautonomousenabled", "min": 1 },
+    { "log": "[gunnery] gunneryswitchturrets, gunneryswitchdelay (advanced), gunneryreturndelay (advanced)", "min": 1 },
+    { "log": "[helm] helmdock, helmdockincampaign, helmdockrange (advanced), helmdocktimeout (advanced)", "min": 1 },
     { "log": "[sort] sortenabled, sortautonomousenabled, sortautonomousjobs, sortautonomousfallback, sortpockets, sortrackedcrates, sortkeepheldweapon", "min": 1 },
     { "log": "Heading [general]: All orders", "min": 1 },
     { "log": "Heading [restock]: Load Items", "min": 1 },
@@ -28,6 +30,8 @@
     { "log": "Heading [clean]: Cleanup Items: Stains", "min": 1 },
     { "log": "Heading [deconstruct]: Deconstruct items", "min": 1 },
     { "log": "Heading [recycle]: Recycle", "min": 1 },
+    { "log": "Heading [gunnery]: Operate Weapons", "min": 1 },
+    { "log": "Heading [helm]: Steer", "min": 1 },
     { "log": "Heading [loot]: Cleanup Items: Loose items", "min": 1 },
     { "log": "Heading [sort]: Cleanup Items: Storage", "min": 1 }
   ]

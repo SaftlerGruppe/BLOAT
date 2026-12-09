@@ -219,6 +219,30 @@
   <bloat_crewexpanded_setting_sortspeechinterval>Intervalo da linha de status</bloat_crewexpanded_setting_sortspeechinterval>
   <bloat_crewexpanded_setting_sortspeechinterval_tooltip>Tempo mínimo antes de um bot repetir a mesma linha de status, ex.: que não há nada para fazer.</bloat_crewexpanded_setting_sortspeechinterval_tooltip>
 
+  <!-- Settings: Operate Weapons and Steer (1.11.0). These lines were added with the feature and have not been reviewed by the translator yet. -->
+  <bloat_crewexpanded_settinggroup_gunnery_description>Um bot em Operar Armas vai para outra torreta quando a sua não alcança o que está atacando o submarino.</bloat_crewexpanded_settinggroup_gunnery_description>
+  <bloat_crewexpanded_setting_gunneryswitchturrets>Trocar de torreta</bloat_crewexpanded_setting_gunneryswitchturrets>
+  <bloat_crewexpanded_setting_gunneryswitchturrets_tooltip>Ligado: quando não há nada dentro do alcance e do arco da torreta de um artilheiro, mas há algo dentro dos de outra torreta livre, o artilheiro assume essa, e volta para a torreta que você ordenou quando tudo estiver calmo. Ele nunca toma uma torreta em que outra pessoa está ou para a qual foi ordenada. Desligado: os artilheiros ficam na sua torreta, como no jogo sem mods.</bloat_crewexpanded_setting_gunneryswitchturrets_tooltip>
+  <bloat_crewexpanded_setting_gunneryswitchdelay>Deixar uma torreta após</bloat_crewexpanded_setting_gunneryswitchdelay>
+  <bloat_crewexpanded_setting_gunneryswitchdelay_tooltip>Por quanto tempo a torreta de um artilheiro precisa ficar sem nada ao alcance antes de ele ir para outra. Um valor maior evita que os artilheiros saiam andando quando uma criatura só circula o submarino.</bloat_crewexpanded_setting_gunneryswitchdelay_tooltip>
+  <bloat_crewexpanded_setting_gunneryreturndelay>Voltar à torreta ordenada após</bloat_crewexpanded_setting_gunneryreturndelay>
+  <bloat_crewexpanded_setting_gunneryreturndelay_tooltip>Por quanto tempo nenhuma torreta precisa ficar sem nada ao alcance antes de o artilheiro voltar para a torreta que lhe foi ordenada.</bloat_crewexpanded_setting_gunneryreturndelay_tooltip>
+  <bloat_crewexpanded_settinggroup_helm_description>Um bot em Conduzir que navega até um posto avançado alinha o submarino com a porta de acoplagem do posto e acopla.</bloat_crewexpanded_settinggroup_helm_description>
+  <bloat_crewexpanded_setting_helmdock>Acoplar no destino</bloat_crewexpanded_setting_helmdock>
+  <bloat_crewexpanded_setting_helmdock_tooltip>Ligado: um bot com a ordem de navegar até o destino (ou de volta) leva o submarino para baixo da porta de acoplagem do posto avançado, sobe e acopla. Enquanto isso, a ordem dele passa a ser "manter posição". Só para portas de acoplagem no topo do submarino controladas pelo botão Acoplar do terminal de navegação. Desligado: o piloto automático para perto do posto avançado, como no jogo sem mods.</bloat_crewexpanded_setting_helmdock_tooltip>
+  <bloat_crewexpanded_setting_helmdockincampaign>Acoplar também em campanhas</bloat_crewexpanded_setting_helmdockincampaign>
+  <bloat_crewexpanded_setting_helmdockincampaign_tooltip>Em uma campanha, acoplar em um posto avançado encerra o nível. Desligado: o bot leva o submarino até a posição, avisa e espera, e você aperta Acoplar no terminal de navegação quando estiver pronto. Ligado: o bot acopla sozinho.</bloat_crewexpanded_setting_helmdockincampaign_tooltip>
+  <bloat_crewexpanded_setting_helmdockrange>Iniciar a aproximação a menos de</bloat_crewexpanded_setting_helmdockrange>
+  <bloat_crewexpanded_setting_helmdockrange_tooltip>A que distância da porta de acoplagem do posto avançado o submarino precisa estar, com água livre no caminho, para o bot deixar a rota do piloto automático e seguir para a porta.</bloat_crewexpanded_setting_helmdockrange_tooltip>
+  <bloat_crewexpanded_setting_helmdocktimeout>Desistir de uma aproximação após</bloat_crewexpanded_setting_helmdocktimeout>
+  <bloat_crewexpanded_setting_helmdocktimeout_tooltip>Por quanto tempo o bot tenta juntar as portas de acoplagem antes de desistir, avisar e manter a posição.</bloat_crewexpanded_setting_helmdocktimeout_tooltip>
+
+  <!-- Steer: what the bot at the helm says when it docks (1.11.0, not reviewed by the translator yet) -->
+  <bloat_crewexpanded_helm_docking>Acoplando em [name].</bloat_crewexpanded_helm_docking>
+  <bloat_crewexpanded_helm_readytodock>Estamos em posição abaixo de [name]. Acople quando estiver pronto.</bloat_crewexpanded_helm_readytodock>
+  <bloat_crewexpanded_helm_docked>Estamos acoplados em [name].</bloat_crewexpanded_helm_docked>
+  <bloat_crewexpanded_helm_gaveup>Não consigo nos alinhar com a porta de acoplagem de [name]. Mantendo a posição.</bloat_crewexpanded_helm_gaveup>
+
   <!-- What bots say about the settings -->
   <bloat_crewexpanded_order_switchedoff>Essa ordem está desligada nas configurações do mod.</bloat_crewexpanded_order_switchedoff>
   <bloat_crewexpanded_recycle_keeplast>Esse é o último [item] a bordo, estou guardando.</bloat_crewexpanded_recycle_keeplast>

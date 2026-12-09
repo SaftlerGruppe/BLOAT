@@ -39,9 +39,11 @@ public sealed class SettingGroup
     public static readonly SettingGroup Recycle = new("recycle", "bloat_crewexpanded_recycle");
     public static readonly SettingGroup Loot = new("loot", "cleanupitems", "items");
     public static readonly SettingGroup Sort = new("sort", "cleanupitems", "storage");
+    public static readonly SettingGroup Gunnery = new("gunnery", "operateweapons");
+    public static readonly SettingGroup Helm = new("helm", "steer");
 
     /// <summary>The order of the headings on the settings page: as in the order menu (Maintenance, Operate, Movement).</summary>
-    public static readonly IReadOnlyList<SettingGroup> All = [General, Restock, Loot, Clean, Sort, Deconstruct, Recycle, Mine];
+    public static readonly IReadOnlyList<SettingGroup> All = [General, Restock, Loot, Clean, Sort, Deconstruct, Recycle, Gunnery, Helm, Mine];
 
     /// <summary>The text tag listing the option names of <see cref="OrderIdentifier"/>, when the heading is an option.</summary>
     public string? OptionsTag => Option != null ? $"orderoptions.{OrderIdentifier}" : null;

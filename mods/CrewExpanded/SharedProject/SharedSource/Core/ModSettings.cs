@@ -27,6 +27,8 @@ public static class ModSettings
         Recycle.Register();
         Loot.Register();
         Sort.Register();
+        Gunnery.Register();
+        Helm.Register();
     }
 
     /// <summary>What every order shares.</summary>
@@ -266,6 +268,47 @@ public static class ModSettings
             RescanInterval = SettingsRegistry.Float(group, "sortrescaninterval", 30f, 5f, 300f, 5f, SettingUnit.Seconds, advanced: true);
             RetryDelay = SettingsRegistry.Float(group, "sortretrydelay", 30f, 10f, 300f, 5f, SettingUnit.Seconds, advanced: true);
             SpeechInterval = SettingsRegistry.Float(group, "sortspeechinterval", 30f, 10f, 300f, 10f, SettingUnit.Seconds, advanced: true);
+        }
+    }
+
+    /// <summary>What the mod adds to vanilla's Operate Weapons (docs/GUNNERY_AND_HELM.md).</summary>
+    public static class Gunnery
+    {
+        /// <summary>A gunner whose turret can't reach anything moves to one that can.</summary>
+        public static BoolOption SwitchTurrets { get; private set; } = null!;
+        /// <summary>Advanced: seconds a turret must have had nothing in reach before its gunner leaves it.</summary>
+        public static FloatOption SwitchDelay { get; private set; } = null!;
+        /// <summary>Advanced: quiet seconds before a gunner goes back to the turret it was ordered to.</summary>
+        public static FloatOption ReturnDelay { get; private set; } = null!;
+
+        internal static void Register()
+        {
+            SettingGroup group = SettingGroup.Gunnery;
+            SwitchTurrets = SettingsRegistry.Bool(group, "gunneryswitchturrets", true);
+            SwitchDelay = SettingsRegistry.Float(group, "gunneryswitchdelay", 2f, 0.5f, 15f, 0.5f, SettingUnit.Seconds, advanced: true);
+            ReturnDelay = SettingsRegistry.Float(group, "gunneryreturndelay", 20f, 5f, 120f, 5f, SettingUnit.Seconds, advanced: true);
+        }
+    }
+
+    /// <summary>What the mod adds to vanilla's Steer (docs/GUNNERY_AND_HELM.md).</summary>
+    public static class Helm
+    {
+        /// <summary>A bot navigating to an outpost docks there.</summary>
+        public static BoolOption Dock { get; private set; } = null!;
+        /// <summary>Off: in a campaign the bot lines the sub up and leaves the docking, which changes the level, to the players.</summary>
+        public static BoolOption DockInCampaign { get; private set; } = null!;
+        /// <summary>Advanced: the approach starts this close to the outpost's port, in meters.</summary>
+        public static FloatOption DockRange { get; private set; } = null!;
+        /// <summary>Advanced: seconds before a bot gives up on an approach.</summary>
+        public static FloatOption DockTimeout { get; private set; } = null!;
+
+        internal static void Register()
+        {
+            SettingGroup group = SettingGroup.Helm;
+            Dock = SettingsRegistry.Bool(group, "helmdock", true);
+            DockInCampaign = SettingsRegistry.Bool(group, "helmdockincampaign", false);
+            DockRange = SettingsRegistry.Float(group, "helmdockrange", 150f, 30f, 400f, 10f, SettingUnit.Meters, advanced: true);
+            DockTimeout = SettingsRegistry.Float(group, "helmdocktimeout", 300f, 60f, 900f, 30f, SettingUnit.Seconds, advanced: true);
         }
     }
 }

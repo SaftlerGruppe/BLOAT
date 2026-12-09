@@ -25,6 +25,12 @@
   <ordername.bloat_crewexpanded_sortstorage>Sort Storage</ordername.bloat_crewexpanded_sortstorage>
   <bloat_crewexpanded_sort_done>The storage is sorted.</bloat_crewexpanded_sort_done>
 
+  <!-- Steer: what the bot at the helm says when it docks at the outpost it navigated to (docs/GUNNERY_AND_HELM.md) -->
+  <bloat_crewexpanded_helm_docking>Docking with [name].</bloat_crewexpanded_helm_docking>
+  <bloat_crewexpanded_helm_readytodock>We're in position below [name]. Dock when you're ready.</bloat_crewexpanded_helm_readytodock>
+  <bloat_crewexpanded_helm_docked>We're docked with [name].</bloat_crewexpanded_helm_docked>
+  <bloat_crewexpanded_helm_gaveup>I can't line us up with [name]'s docking port. Holding position.</bloat_crewexpanded_helm_gaveup>
+
   <!-- Mine Nearby: what bots say (at most once a minute) -->
   <bloat_crewexpanded_mine_nothingnearby>Nothing to collect within [range] m of the sub.</bloat_crewexpanded_mine_nothingnearby>
   <bloat_crewexpanded_mine_waitingforstop>Waiting for the sub to stop before I head out.</bloat_crewexpanded_mine_waitingforstop>
@@ -218,4 +224,24 @@
   <!-- What bots say about the settings -->
   <bloat_crewexpanded_order_switchedoff>That order is switched off in the mod settings.</bloat_crewexpanded_order_switchedoff>
   <bloat_crewexpanded_recycle_keeplast>That's the last [item] aboard, I'm keeping it.</bloat_crewexpanded_recycle_keeplast>
+
+  <!-- Settings: Operate Weapons (vanilla's order; the heading is its name) -->
+  <bloat_crewexpanded_settinggroup_gunnery_description>A bot on Operate Weapons moves to another turret when its own can't reach what is attacking the sub.</bloat_crewexpanded_settinggroup_gunnery_description>
+  <bloat_crewexpanded_setting_gunneryswitchturrets>Switch turrets</bloat_crewexpanded_setting_gunneryswitchturrets>
+  <bloat_crewexpanded_setting_gunneryswitchturrets_tooltip>On: when nothing is inside the range and arc of a gunner's turret, but something is inside another free turret's, the gunner takes that one, and goes back to the turret you ordered it to once things are quiet. It never takes a turret someone else is at or ordered to. Off: gunners stay at their turret, as in the unmodded game.</bloat_crewexpanded_setting_gunneryswitchturrets_tooltip>
+  <bloat_crewexpanded_setting_gunneryswitchdelay>Leave a turret after</bloat_crewexpanded_setting_gunneryswitchdelay>
+  <bloat_crewexpanded_setting_gunneryswitchdelay_tooltip>How long a gunner's turret must have had nothing in reach before the gunner moves to another one. Longer keeps gunners from walking off when a creature only circles the sub.</bloat_crewexpanded_setting_gunneryswitchdelay_tooltip>
+  <bloat_crewexpanded_setting_gunneryreturndelay>Return to the ordered turret after</bloat_crewexpanded_setting_gunneryreturndelay>
+  <bloat_crewexpanded_setting_gunneryreturndelay_tooltip>How long no turret must have had anything in reach before a gunner goes back to the turret it was ordered to.</bloat_crewexpanded_setting_gunneryreturndelay_tooltip>
+
+  <!-- Settings: Steer (vanilla's order; the heading is its name) -->
+  <bloat_crewexpanded_settinggroup_helm_description>A bot on Steer that navigates to an outpost lines the sub up with the outpost's docking port and docks.</bloat_crewexpanded_settinggroup_helm_description>
+  <bloat_crewexpanded_setting_helmdock>Dock at the destination</bloat_crewexpanded_setting_helmdock>
+  <bloat_crewexpanded_setting_helmdock_tooltip>On: a bot ordered to navigate to the destination (or back) brings the sub under the outpost's docking port, rises and docks. Its order becomes "maintain position" while it does. Only for docking ports on top of the sub that the navigation terminal's Dock button controls. Off: the autopilot stops near the outpost, as in the unmodded game.</bloat_crewexpanded_setting_helmdock_tooltip>
+  <bloat_crewexpanded_setting_helmdockincampaign>Dock in campaigns too</bloat_crewexpanded_setting_helmdockincampaign>
+  <bloat_crewexpanded_setting_helmdockincampaign_tooltip>In a campaign, docking with an outpost leaves the level. Off: the bot brings the sub into position, says so and waits, and you press Dock on the navigation terminal when you're ready. On: the bot docks by itself.</bloat_crewexpanded_setting_helmdockincampaign_tooltip>
+  <bloat_crewexpanded_setting_helmdockrange>Start the approach within</bloat_crewexpanded_setting_helmdockrange>
+  <bloat_crewexpanded_setting_helmdockrange_tooltip>How close the sub must be to the outpost's docking port, with open water in between, before the bot leaves the autopilot's route and heads for the port.</bloat_crewexpanded_setting_helmdockrange_tooltip>
+  <bloat_crewexpanded_setting_helmdocktimeout>Give up an approach after</bloat_crewexpanded_setting_helmdocktimeout>
+  <bloat_crewexpanded_setting_helmdocktimeout_tooltip>How long a bot tries to bring the docking ports together before it gives up, says so and holds position.</bloat_crewexpanded_setting_helmdocktimeout_tooltip>
 </infotexts>

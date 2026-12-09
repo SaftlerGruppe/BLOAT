@@ -1,0 +1,149 @@
+{
+  "name": "CrewExpanded gunnery: switching 'Switch turrets' off sends a gunner that is away from its post back to it",
+  "description": "docs/GUNNERY_AND_HELM.md, Off. The security officer is ordered to the Dugong's lower coilgun and made to change to the upper one (test command bloat_crewexpanded_gunnerswitch, standing in for a creature only the upper gun can reach). Then gunneryswitchturrets is switched off: the gunner must go back to the lower gun's periscope, the turret it was ordered to, and its order must still be Operate Weapons. Fails without the change: switching off only forgot the gunner, which stayed at the upper gun for good.",
+  "setup": {
+    "mods": [
+      "CrewExpanded"
+    ],
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Dugong",
+      "level_seed": "baroremote",
+      "jobs": [
+        "securityofficer",
+        "engineer"
+      ],
+      "lock_sub": true,
+      "difficulty": 0
+    },
+    "refs": {
+      "lower_gun": {
+        "kind": "item",
+        "prefab": "coilgun"
+      },
+      "upper_periscope": {
+        "kind": "item",
+        "prefab": "periscope"
+      }
+    }
+  },
+  "steps": [
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "enablecheats"
+      }
+    },
+    {
+      "call": "world_list",
+      "args": {
+        "kind": "item",
+        "prefab": "coilgun",
+        "offset": 1,
+        "limit": 1
+      },
+      "ref": "upper_gun",
+      "comment": "The Dugong's items in the game's order: the lower coilgun and the upper gun's periscope come first."
+    },
+    {
+      "call": "world_list",
+      "args": {
+        "kind": "item",
+        "prefab": "periscope",
+        "offset": 1,
+        "limit": 1
+      },
+      "ref": "lower_periscope"
+    },
+    {
+      "call": "character_order",
+      "args": {
+        "character": "$crew2",
+        "action": "order",
+        "order": "operatereactor",
+        "option": "powerup"
+      }
+    },
+    {
+      "call": "character_order",
+      "args": {
+        "character": "$crew1",
+        "action": "order",
+        "order": "operateweapons",
+        "target": "$lower_gun"
+      }
+    },
+    {
+      "wait_until": {
+        "property": "SelectedItem",
+        "of": {
+          "id": "$crew1"
+        },
+        "value": "$lower_periscope"
+      },
+      "timeout": 60
+    },
+    {
+      "tick": 1,
+      "comment": "The mod looks at gunners twice a second: give it one look at this one."
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_crewexpanded_gunnerswitch ${crew1} ${upper_gun}"
+      },
+      "comment": "A server without players has no active creatures, so the change a creature would cause is made by the test command."
+    },
+    {
+      "wait_until": {
+        "property": "SelectedItem",
+        "of": {
+          "id": "$crew1"
+        },
+        "value": "$upper_periscope"
+      },
+      "timeout": 30
+    },
+    {
+      "call": "mods_settings_set",
+      "args": {
+        "package": "CrewExpanded",
+        "setting": "gunneryswitchturrets",
+        "value": false
+      }
+    },
+    {
+      "wait_until": {
+        "property": "SelectedItem",
+        "of": {
+          "id": "$crew1"
+        },
+        "value": "$lower_periscope"
+      },
+      "timeout": 60
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_crewexpanded_gunners"
+      }
+    }
+  ],
+  "assert": [
+    {
+      "property": "Order",
+      "of": {
+        "id": "$crew1"
+      },
+      "value": "operateweapons"
+    },
+    {
+      "log": "changes to",
+      "min": 1
+    },
+    {
+      "log": "Gunners: 0",
+      "min": 1
+    }
+  ]
+}

@@ -13,6 +13,10 @@ items*, *Cleanup Items: Stains* and *Cleanup Items: Storage*.
 4. **Advanced** tuning: timing and distances. It is hidden until *Show advanced settings* is ticked at the top of the
    page, because the defaults are the ones the test scenarios cover.
 
+The two vanilla orders the mod only adds to, *Operate Weapons* and *Steer* (1.11.0,
+[GUNNERY_AND_HELM.md](GUNNERY_AND_HELM.md)), have no Enabled switch and no idle mode: they stay vanilla's orders. Their
+first setting switches the mod's addition on or off, and takes effect at once.
+
 Every label and every control has a tooltip. In multiplayer the server's values apply; clients need the *Manage round*
 permission to change them. *Reset* puts every setting, advanced ones included, back to its default. The defaults keep
 the behaviour the mod had before each setting existed.
@@ -167,6 +171,27 @@ Bots on Recycle, or idle bots, refill empty ammo boxes, fuel tanks and more at a
 | Use the last ingredient aboard | `recyclelastingredient` | on |  | On: a bot given the order uses up the last of an ingredient (e.g. the last ethanol) and says so. Off: that refill waits until there is more aboard, and the bot says it is keeping it. Idle bots always keep the last one. |
 | Retry delay *(advanced)* | `recycleretrydelay` | 30 s | 10 s to 300 s | How long an item or fabricator the bot gave up on is left alone before it tries again. |
 | Status line interval *(advanced)* | `recyclespeechinterval` | 30 s | 10 s to 300 s | Shortest time before a bot repeats the same status line, e.g. that there is nothing to do. |
+
+### Operate Weapons
+
+A bot on Operate Weapons moves to another turret when its own can't reach what is attacking the sub.
+
+| Setting | Identifier | Default | Range | What it does |
+| --- | --- | --- | --- | --- |
+| Switch turrets | `gunneryswitchturrets` | on |  | On: when nothing is inside the range and arc of a gunner's turret, but something is inside another free turret's, the gunner takes that one, and goes back to the turret you ordered it to once things are quiet. It never takes a turret someone else is at or ordered to. Off: gunners stay at their turret, as in the unmodded game. |
+| Leave a turret after *(advanced)* | `gunneryswitchdelay` | 2 s | 0.5 s to 15 s | How long a gunner's turret must have had nothing in reach before the gunner moves to another one. Longer keeps gunners from walking off when a creature only circles the sub. |
+| Return to the ordered turret after *(advanced)* | `gunneryreturndelay` | 20 s | 5 s to 120 s | How long no turret must have had anything in reach before a gunner goes back to the turret it was ordered to. |
+
+### Steer
+
+A bot on Steer that navigates to an outpost lines the sub up with the outpost's docking port and docks.
+
+| Setting | Identifier | Default | Range | What it does |
+| --- | --- | --- | --- | --- |
+| Dock at the destination | `helmdock` | on |  | On: a bot ordered to navigate to the destination (or back) brings the sub under the outpost's docking port, rises and docks. Its order becomes "maintain position" while it does. Only for docking ports on top of the sub that the navigation terminal's Dock button controls. Off: the autopilot stops near the outpost, as in the unmodded game. |
+| Dock in campaigns too | `helmdockincampaign` | off |  | In a campaign, docking with an outpost leaves the level. Off: the bot brings the sub into position, says so and waits, and you press Dock on the navigation terminal when you're ready. On: the bot docks by itself. |
+| Start the approach within *(advanced)* | `helmdockrange` | 150 m | 30 m to 400 m | How close the sub must be to the outpost's docking port, with open water in between, before the bot leaves the autopilot's route and heads for the port. |
+| Give up an approach after *(advanced)* | `helmdocktimeout` | 300 s | 60 s to 900 s | How long a bot tries to bring the docking ports together before it gives up, says so and holds position. |
 
 ### Mine Nearby
 
