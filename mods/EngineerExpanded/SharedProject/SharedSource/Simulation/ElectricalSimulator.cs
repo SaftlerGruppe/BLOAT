@@ -1,4 +1,5 @@
 using Barotrauma;
+using FarseerPhysics;
 using Barotrauma.Items.Components;
 using EngineerExpanded.Core;
 using Microsoft.Xna.Framework;
@@ -136,6 +137,24 @@ public static class ElectricalSimulator
         }
     }
 
+    // Passive wear per powered second at wear rate 1, for a device of average pace. Contacts reach the advisory
+    // threshold (5 %) after about 55 minutes under way, between 37 and 111 minutes depending on the device, and
+    // terminals take about twice as long: something for the next outpost stop, not for the middle of a mission.
+    private const float CorrosionWearPerSecond = 0.000015f;
+    private const float LooseWearPerSecond = 0.000007f;
+
+    /// <summary>
+    /// Slow wear of a powered device under way (none at friendly outposts, half when fine-tuned).
+    /// </summary>
+    public static void ApplyPassiveWear(ElectricalDeviceState state, float wearRate, float dt)
+    {
+        if (wearRate <= 0f || dt <= 0f) { return; }
+
+        float pace = wearRate * (state.FineTunedBonus > 0.05f ? 0.50f : 1.0f) * dt;
+        state.Corrosion = Math.Min(1.0f, state.Corrosion + CorrosionWearPerSecond * state.CorrosionWearFactor * pace);
+        state.LooseTerminal = Math.Min(1.0f, state.LooseTerminal + LooseWearPerSecond * state.LooseWearFactor * pace);
+    }
+
     private static void UpdateWearAndCascades(Item item, ElectricalDeviceState state, bool energized, bool inOutpost, float wearRate, float dt)
     {
         // The surge buffer drains only between surges. Draining it during one made every overvoltage
@@ -158,12 +177,9 @@ public static class ElectricalSimulator
             state.EmpStress = Math.Max(0f, state.EmpStress - 0.10f * dt);
         }
 
-        // Gentle calm-cruising wear across missions (disabled at friendly outposts; halved when fine-tuned).
-        float tunedWearMult = state.FineTunedBonus > 0.05f ? 0.50f : 1.0f;
-        if (!inOutpost && energized && wearRate > 0f)
+        if (!inOutpost && energized)
         {
-            state.Corrosion = Math.Min(1.0f, state.Corrosion + 0.00018f * wearRate * tunedWearMult * dt);
-            state.LooseTerminal = Math.Min(1.0f, state.LooseTerminal + 0.00008f * wearRate * tunedWearMult * dt);
+            ApplyPassiveWear(state, wearRate, dt);
         }
 
         if (state.FineTunedBonus > 0f && energized)
@@ -334,19 +350,46 @@ public static class ElectricalSimulator
         item.Condition = maxCondition;
     }
 
+    // How far along the floor an open, live housing reaches someone standing in water, and how long it then
+    // leaves everyone alone. The pause is longer than the stun, so the victim can get away.
+    private const float OpenHousingShockReach = 150.0f;
+    private const float OpenHousingShockPause = 5.0f;
+    private const float MinShockWaterDepth = 8.0f;
+
     private static void CheckOpenHousingHazard(Item item, ElectricalDeviceState state, bool energized)
     {
         if (!state.HousingOpen || !energized || openShockCooldown > 0f) { return; }
 
+        Hull? hull = item.CurrentHull;
+        if (hull == null) { return; }
+
         foreach (Character c in Character.CharacterList)
         {
-            if (c.IsDead || c.Removed || !c.InWater || c.CurrentHull != item.CurrentHull) { continue; }
-            if (Vector2.DistanceSquared(c.WorldPosition, item.WorldPosition) > 45.0f * 45.0f) { continue; }
+            if (c.IsDead || c.Removed || c.CurrentHull != hull) { continue; }
+            if (MathF.Abs(c.WorldPosition.X - item.WorldPosition.X) > OpenHousingShockReach) { continue; }
+            if (!StandsInWater(c, hull)) { continue; }
 
             SafetyAndRepair.ApplyShock(c, baseBurn: 12.0f, baseStun: 1.5f, sourceItem: item, knockbackStrength: 0.90f);
-            openShockCooldown = 3.0f;
+            state.OpenHousingShockCount++;
+            openShockCooldown = OpenHousingShockPause;
             break;
         }
+    }
+
+    /// <summary>
+    /// Wading counts, not only swimming: Character.InWater turns true when the water is about chest-deep, and
+    /// by then it has usually reached the box as well and tripped its breaker.
+    /// </summary>
+    private static bool StandsInWater(Character character, Hull hull)
+    {
+        if (character.InWater) { return true; }
+        if (character.AnimController == null) { return false; }
+
+        float floorY = hull.Rect.Y - hull.Rect.Height;
+        if (hull.Surface - floorY < MinShockWaterDepth) { return false; }
+
+        float feetY = ConvertUnits.ToDisplayUnits(character.AnimController.GetColliderBottom().Y);
+        return feetY < hull.Surface;
     }
 
     /// <summary>

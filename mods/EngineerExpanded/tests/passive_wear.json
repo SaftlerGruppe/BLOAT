@@ -1,0 +1,94 @@
+{
+  "name": "passive wear is slow and differs from box to box",
+  "description": "A powered box is still healthy after 7 minutes under way (the old rate made every box advisory after 4.6 minutes). An hour of wear leaves some boxes healthy and some advisory, because each box wears at its own pace.",
+  "setup": {
+    "mods": [
+      "EngineerExpanded"
+    ],
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Humpback",
+      "level_seed": "baroremote",
+      "jobs": [
+        "engineer"
+      ],
+      "lock_sub": true,
+      "difficulty": 0
+    },
+    "refs": {
+      "jb": {
+        "kind": "item",
+        "tag": "junctionbox"
+      }
+    }
+  },
+  "steps": [
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "enablecheats"
+      }
+    },
+    {
+      "call": "character_order",
+      "args": {
+        "character": "$crew1",
+        "action": "order",
+        "order": "operatereactor"
+      }
+    },
+    {
+      "wait_until": {
+        "property": "Voltage",
+        "component": "PowerTransfer",
+        "of": {
+          "id": "$jb"
+        },
+        "op": "gt",
+        "value": 0.5
+      },
+      "timeout": 60
+    },
+    {
+      "tick": 420
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_inspect ${jb}"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_wear 3600"
+      }
+    }
+  ],
+  "assert": [
+    {
+      "log": "Severity=Healthy Open=False"
+    },
+    {
+      "not": {
+        "log": "Severity=Advisory"
+      }
+    },
+    {
+      "log": "Wear +3600 s:"
+    },
+    {
+      "not": {
+        "log": " Healthy=0 "
+      }
+    },
+    {
+      "not": {
+        "log": " Advisory=0 "
+      }
+    },
+    {
+      "log": " Degraded=0 "
+    }
+  ]
+}

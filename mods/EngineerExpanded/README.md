@@ -31,7 +31,7 @@ Sealed housings have buffers: a short flood, a small hit or a brief voltage spik
 - Carrying a **Multimeter** adds voltage, resistance, leakage and temperature readouts and fuse lights to the popup. Engineers spawn with one.
 - Drag a tool or part from your inventory onto the Maintenance window to use it. Each action takes a few seconds, less with a higher Electrical skill.
 - Working on a live box can shock you. Steel Wool or a Soldering Iron on a live box always goes wrong. The breaker makes work safe; an Insulated Screwdriver, Engineer clothing and dry feet lower the risk.
-- An open housing floods at once and shocks crew standing in water next to it.
+- An open housing floods at once. While it is live it shocks anyone wading or swimming in the same room within about 150 px of it, at most once every 5 seconds.
 - A healthy box can be **fine-tuned** (Electrical 65+, Screwdriver and Multimeter): it wears half as fast and takes surges better until the tuning fades.
 - The Status Monitor's electrical view shows green / yellow / orange / red per box, not the fault itself.
 
@@ -55,12 +55,11 @@ In the game's mod settings, set by the host: passive wear rate, housing resilien
 
 - **Not tested with a game client:** the Maintenance window, the Multimeter readouts, the Status Monitor colours, particles and sounds, and what other players see in multiplayer.
 - **Not tested in a real campaign:** device state is written to and read from the campaign save by tested code, but the game's own save and load around it have only been read in its source.
-- Passive wear makes every powered box turn yellow (advisory) on the Status Monitor after about five minutes of a round, all at once.
 - No `preview.jpg` and no Workshop page yet.
 
 ## Console commands
 
-Cheat commands for testing (`enablecheats` first): `ee_list`, `ee_inspect <id>`, `ee_fault <id> <fault> [0..1]`, `ee_clear <id>`, `ee_stress <id> <kind> <amount>`, `ee_action <id> <action> [characterId]`, `ee_rescan`, `ee_persist <save|load>`. `help <command>` shows the details.
+Cheat commands for testing (`enablecheats` first): `ee_list`, `ee_inspect <id>`, `ee_fault <id> <fault> [0..1]`, `ee_clear <id>`, `ee_stress <id> <kind> <amount>`, `ee_action <id> <action> [characterId]`, `ee_rescan`, `ee_persist <save|load>`, `ee_wear <seconds>`, `ee_bystander <id> <characterId> <dx> [waterDepth]`. `help <command>` shows the details.
 
 ## Building and testing
 

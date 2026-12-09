@@ -1,5 +1,7 @@
+using System.Linq;
 using System.Globalization;
 using Barotrauma;
+using Microsoft.Xna.Framework;
 using Barotrauma.Items.Components;
 using Barotrauma.Plugins;
 using EngineerExpanded.Simulation;
@@ -37,6 +39,14 @@ public static class DebugCommands
             + "ee_stress <itemId> surge <excessVoltage> <seconds>: holds an overvoltage on it. "
             + "ee_stress <itemId> explosion <itemDamage>: sets off a real explosion at it.",
             InjectStress);
+
+        Register("ee_wear",
+            "ee_wear <seconds>: Ages every managed Junction Box by that many powered seconds under way, and counts them by severity.",
+            AgeDevices);
+
+        Register("ee_bystander",
+            "ee_bystander <itemId> <characterId> <dx> [waterDepth]: Puts a character on the floor dx pixels beside a managed device, and sets the water in that room to a depth in pixels.",
+            PlaceBystander);
 
         Register("ee_rescan",
             "ee_rescan: Starts managing Junction Boxes that appeared after the round started.",
@@ -113,7 +123,8 @@ public static class DebugCommands
 
         reply($"[EngineerExpanded] #{item.ID} {item.Name} [{state.Archetype}] Severity={state.Severity} Open={state.HousingOpen} BreakerOff={state.BreakerOff} Cond={item.Condition:0.#}/{item.MaxCondition:0.#} CanTransfer={(canTransfer?.ToString() ?? "N/A")}");
         reply($"  Faults: Moisture={state.Moisture:0.00} Corrosion={state.Corrosion:0.00} FuseBlown={state.FuseBlown} FuseBypassed={state.FuseBypassed} Loose={state.LooseTerminal:0.00} Cap={state.CapacitorDamage:0.00} Insul={state.InsulationDamage:0.00} Taped={state.InsulationTaped} BoardFried={state.ControlBoardFried} FineTuned={state.FineTunedBonus:0.00}");
-        reply($"  Stress: M={state.MoistureStress:0.00} I={state.ImpactStress:0.00} O={state.OverloadStress:0.00} E={state.EmpStress:0.00} Cutouts={state.IntermittentCutoutCount}");
+        reply($"  Stress: M={state.MoistureStress:0.00} I={state.ImpactStress:0.00} O={state.OverloadStress:0.00} E={state.EmpStress:0.00} Cutouts={state.IntermittentCutoutCount} Shocks={state.OpenHousingShockCount}");
+        reply($"  Wear pace: Corrosion x{state.CorrosionWearFactor:0.00} Loose x{state.LooseWearFactor:0.00}");
         reply($"  Meter: V={r.VoltagePercent:0.0}% (±{r.VoltageJitter:0.0}) Cont={r.Continuity} R={r.ResistanceOhms:0.0}Ohm Leak={r.LeakageMilliamps:0}mA Temp={r.TemperatureCelsius:0.0}C Ctrl={(r.HasControlBoard ? (r.ControlSignalOk ? "OK" : "FAULT") : "N/A")}");
     }
 
@@ -161,6 +172,51 @@ public static class DebugCommands
         if (!TryResolveState(args, reply, out Item item, out ElectricalDeviceState state)) { return; }
         state.ResetToHealthy();
         reply($"[EngineerExpanded] Cleared #{item.ID} {item.Name}: Severity={state.Severity}");
+    }
+
+    private static void AgeDevices(string[] args, Action<string> reply)
+    {
+        if (args.Length < 1 || !float.TryParse(args[0], NumberStyles.Float, CultureInfo.InvariantCulture, out float seconds) || seconds <= 0f)
+        {
+            reply("Usage: ee_wear <seconds>");
+            return;
+        }
+
+        var counts = new int[4];
+        foreach (ElectricalDeviceState state in ElectricalDeviceRegistry.AllStates.Values)
+        {
+            ElectricalSimulator.ApplyPassiveWear(state, Math.Max(0f, ModSettings.WearRate), seconds);
+            state.MarkDirty();
+            counts[(int)state.Severity]++;
+        }
+        reply($"[EngineerExpanded] Wear +{seconds:0} s: Healthy={counts[(int)FaultSeverity.Healthy]} Advisory={counts[(int)FaultSeverity.Advisory]} Degraded={counts[(int)FaultSeverity.Degraded]} Critical={counts[(int)FaultSeverity.Critical]}");
+    }
+
+    private static void PlaceBystander(string[] args, Action<string> reply)
+    {
+        if (args.Length < 3 || !ushort.TryParse(args[1], out ushort characterId)
+            || !float.TryParse(args[2], NumberStyles.Float, CultureInfo.InvariantCulture, out float dx))
+        {
+            reply("Usage: ee_bystander <itemId> <characterId> <dx> [waterDepth]");
+            return;
+        }
+        if (!TryResolveState(args, reply, out Item item, out _)) { return; }
+
+        Hull? hull = item.CurrentHull;
+        Character? bystander = Entity.FindEntityByID(characterId) as Character;
+        if (hull == null || bystander == null)
+        {
+            reply("[EngineerExpanded] The device is in no room, or there is no such character.");
+            return;
+        }
+
+        // Standing height above the floor, so the character does not have to fall there first.
+        bystander.TeleportTo(new Vector2(item.WorldPosition.X + dx, hull.WorldRect.Y - hull.Rect.Height + 110f));
+        if (args.Length > 3 && float.TryParse(args[3], NumberStyles.Float, CultureInfo.InvariantCulture, out float depth))
+        {
+            hull.WaterVolume = Math.Clamp(depth, 0f, hull.Rect.Height) * hull.Rect.Width;
+        }
+        reply($"[EngineerExpanded] Bystander {bystander.Name} placed {dx:0} px beside #{item.ID}.");
     }
 
     private static void InjectStress(string[] args, Action<string> reply)

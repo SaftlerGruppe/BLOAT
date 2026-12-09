@@ -259,5 +259,5 @@ public static class CampaignPersistence
         return entries;
     }
 
-    private static string Format(float value, string format = "0.###") => value.ToString(format, CultureInfo.InvariantCulture);
+    private static string Format(float value, string format = "0.#####") => value.ToString(format, CultureInfo.InvariantCulture);
 }

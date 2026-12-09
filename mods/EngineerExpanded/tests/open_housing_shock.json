@@ -1,0 +1,153 @@
+{
+  "name": "an open live box shocks crew wading next to it",
+  "description": "Knee-deep water (40 px) in the engine room, an open and powered box: someone 600 px away is left alone, at 100 px they are shocked, once within 2 s. The old check wanted the victim swimming within 45 px, which hardly ever happened.",
+  "setup": {
+    "mods": [
+      "EngineerExpanded"
+    ],
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Humpback",
+      "level_seed": "baroremote",
+      "jobs": [
+        "engineer"
+      ],
+      "lock_sub": true,
+      "difficulty": 0
+    },
+    "refs": {}
+  },
+  "steps": [
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "enablecheats"
+      }
+    },
+    {
+      "comment": "The engine room is the lowest room: its water does not drain away.",
+      "call": "world_list",
+      "ref": "room",
+      "args": {
+        "kind": "hull",
+        "name": "Engine room",
+        "limit": 1
+      }
+    },
+    {
+      "call": "world_list",
+      "ref": "jb",
+      "args": {
+        "kind": "item",
+        "tag": "junctionbox",
+        "hull": "$room",
+        "limit": 1
+      }
+    },
+    {
+      "call": "character_order",
+      "args": {
+        "character": "$crew1",
+        "action": "order",
+        "order": "operatereactor"
+      }
+    },
+    {
+      "comment": "The grid reads full voltage for a moment at round start and then dips until the reactor is up.",
+      "tick": 15
+    },
+    {
+      "wait_until": {
+        "property": "Voltage",
+        "component": "PowerTransfer",
+        "of": {
+          "id": "$jb"
+        },
+        "op": "gt",
+        "value": 0.5
+      },
+      "timeout": 60
+    },
+    {
+      "comment": "The reactor stands in the same room, so its operator leaves it; it keeps running.",
+      "call": "character_order",
+      "args": {
+        "character": "$crew1",
+        "action": "dismiss"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_fault ${jb} open 1"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_bystander ${jb} ${crew1} -600 40"
+      }
+    },
+    {
+      "tick": 3
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_inspect ${jb}"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_bystander ${jb} ${crew1} 100 40"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_inspect ${jb}"
+      }
+    },
+    {
+      "comment": "Staying there for 20 s more must not kill: the pause between shocks outlasts the stun.",
+      "call": "console_exec",
+      "args": {
+        "command": "ee_bystander ${jb} ${crew1} 100 40"
+      }
+    },
+    {
+      "tick": 20
+    }
+  ],
+  "assert": [
+    {
+      "log": "Cutouts=0 Shocks=0"
+    },
+    {
+      "log": "Cutouts=0 Shocks=1"
+    },
+    {
+      "log": "Moisture=0.00 Corrosion=0.00 FuseBlown=False"
+    },
+    {
+      "property": "affliction.burn",
+      "of": {
+        "id": "$crew1"
+      },
+      "op": "gt",
+      "value": 1
+    },
+    {
+      "property": "vitality",
+      "of": {
+        "id": "$crew1"
+      },
+      "op": "gt",
+      "value": 40
+    }
+  ]
+}

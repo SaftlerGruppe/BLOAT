@@ -132,6 +132,8 @@ Scope is **Junction Boxes only** (`junctionbox` tag + `PowerTransfer` + `Repaira
 - **Surge buffer:** fills while the voltage is above the box's overload voltage and drains only between surges. An intact fuse blows when it is full; a bridged fuse lets the surge damage capacitor and insulation.
 - **Repairs with nothing to repair** (fuse into an intact slot, wire bridge without a blown fuse, tape or new wire on sound wiring, spray in a dry box) are refused before a part is used. Swapping a capacitor or scrubbing contacts on a guess still costs the part: those faults are not visible without measuring.
 - **Campaign:** `CampaignPersistence` holds the crew submarine's non-default devices between rounds (taken when a round ends, because the game saves after the round-end hook), writes them on every save and applies them at round start. A device is found again by prefab, submarine name and its position in the submarine, not by entity id.
+- **Passive wear:** a powered box under way (not at a friendly outpost) reaches the advisory threshold after about 55 minutes at wear rate 1. Each box has its own pace, 0.5 to 1.5 times that, fixed by its place in the submarine, so boxes turn yellow one by one (37 to 111 minutes). Loose terminals take about twice as long. Wear below the threshold is saved with the campaign.
+- **Open-housing shock:** an open, live box shocks a character in the same room whose feet are in water at least 8 px deep and who is within 150 px along the floor, with a 5 s pause between shocks (stun 1.5 s).
 - **Texts:** every interface text and action message is a key in `English.xml` (`Core/Texts.cs`). The server sends the key of an action's result, so each client shows it in its own language.
 - **Unloading:** `Dispose()` lets every box transfer power again and rebuilds the vanilla popups.
 
@@ -148,7 +150,6 @@ Scope is **Junction Boxes only** (`junctionbox` tag + `PowerTransfer` + `Repaira
 
 - Nothing on the client is tested in game: interface, Status Monitor, effects, and what a multiplayer client sees.
 - Saving in a real campaign is untested (BaroRemote starts no campaigns); the hook order was read in the game's code.
-- Balance: passive wear turns every powered box yellow after about five minutes (corrosion reaches the 5 % advisory threshold); the open-housing shock only reaches 45 px.
 - Sabotaging a managed box does nothing.
 - Milestone 5 below.
 

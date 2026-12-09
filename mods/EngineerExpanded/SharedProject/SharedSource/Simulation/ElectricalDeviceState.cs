@@ -1,4 +1,5 @@
 using Barotrauma;
+using Microsoft.Xna.Framework;
 using EngineerExpanded.Core;
 
 namespace EngineerExpanded.Simulation;
@@ -51,6 +52,16 @@ public sealed class ElectricalDeviceState
     /// <summary>How many intermittent cutouts this device has had this round (shown by ee_inspect).</summary>
     public int IntermittentCutoutCount { get; set; }
 
+    /// <summary>How many times the open, live housing has shocked someone this round (shown by ee_inspect).</summary>
+    public int OpenHousingShockCount { get; set; }
+
+    /// <summary>
+    /// How fast this device's contacts corrode and its terminals work loose from passive wear, 0.5 to 1.5 times
+    /// the usual rate. Each device has its own pace, so they do not all need service at the same moment.
+    /// </summary>
+    public float CorrosionWearFactor { get; }
+    public float LooseWearFactor { get; }
+
     // Sustained synthetic overvoltage from "ee_stress <id> surge", for deterministic tests.
     public float DebugSurgeExcess { get; set; }
     public float DebugSurgeTimer { get; set; }
@@ -64,6 +75,26 @@ public sealed class ElectricalDeviceState
         ItemId = item.ID;
         Archetype = archetype;
         HasControlBoard = hasControlBoard;
+
+        uint seed = WearSeed(item);
+        CorrosionWearFactor = 0.5f + (seed & 0xFFFF) / 65535f;
+        LooseWearFactor = 0.5f + (seed >> 16) / 65535f;
+    }
+
+    /// <summary>
+    /// The same number for the same device in every round and on every machine: it comes from the device's place
+    /// in its submarine. (string.GetHashCode and HashCode differ from one process to the next.)
+    /// </summary>
+    private static uint WearSeed(Item item)
+    {
+        Vector2 place = item.Position - (item.Submarine?.HiddenSubPosition ?? Vector2.Zero);
+        uint h = unchecked((uint)(int)MathF.Round(place.X) * 73856093u ^ (uint)(int)MathF.Round(place.Y) * 19349663u);
+        h ^= h >> 16;
+        h *= 0x85EBCA6Bu;
+        h ^= h >> 13;
+        h *= 0xC2B2AE35u;
+        h ^= h >> 16;
+        return h;
     }
 
     public bool IsOperational => !BreakerOff && !FuseBlown && !(HasControlBoard && ControlBoardFried);
@@ -77,9 +108,17 @@ public sealed class ElectricalDeviceState
 
     public bool IsDefaultState =>
         !HousingOpen && !BreakerOff && FineTunedBonus <= 0.01f
-        && Severity == FaultSeverity.Healthy
+        && Severity == FaultSeverity.Healthy && !HasWear
         && MoistureStress <= 0.01f && ImpactStress <= 0.01f
         && OverloadStress <= 0.01f && EmpStress <= 0.01f;
+
+    /// <summary>
+    /// Wear below the advisory threshold. It shows nowhere yet, but it has to be saved: passive wear takes
+    /// several missions to show, and would start from zero every round otherwise.
+    /// </summary>
+    public bool HasWear =>
+        Moisture > 0.0005f || Corrosion > 0.0005f || LooseTerminal > 0.0005f
+        || CapacitorDamage > 0.0005f || InsulationDamage > 0.0005f;
 
     public FaultSeverity Severity
     {
@@ -134,6 +173,7 @@ public sealed class ElectricalDeviceState
         FireHeatTimer = 0f;
         SurgeApplied = false;
         IntermittentCutoutCount = 0;
+        OpenHousingShockCount = 0;
         DebugSurgeExcess = 0f;
         DebugSurgeTimer = 0f;
         LastReadings = null;

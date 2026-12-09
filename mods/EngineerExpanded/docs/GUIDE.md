@@ -33,7 +33,7 @@ Whenever a device acts up or shows an alert on the Status Monitor:
 - **Insulated Screwdriver (VDE):** Dramatically lowers shock risk when you have to open or tighten a live box in combat.
 - **Never Scrub Live Contacts:** **Steel Wool** is conductive metal—touching live terminals with it causes an instant short circuit and electric shock.
 - **Never Solder Live:** Using a **Soldering Iron** on a powered device creates an arc flash, burns you, blows the fuse, and can fry nearby components.
-- **Always Close the Housing:** An open box is an exposed hazard—small leaks flood it immediately, and passing crewmates can get shocked.
+- **Always Close the Housing:** An open box is an exposed hazard—small leaks flood it immediately, and while it is live it shocks anyone wading through water within a few steps of it.
 
 ---
 

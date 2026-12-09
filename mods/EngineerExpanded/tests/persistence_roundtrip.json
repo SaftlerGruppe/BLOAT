@@ -27,6 +27,8 @@
     {"call": "console_exec", "args": {"command": "ee_fault ${jb} corrosion 0.5"}},
     {"call": "console_exec", "args": {"command": "ee_fault ${jb} fuse 1"}},
     {"call": "console_exec", "args": {"command": "ee_fault ${jb} open 1"}},
+    {"comment": "Wear below the 5 % advisory threshold has to be kept too, or slow wear never adds up.", "call": "world_list", "ref": "worn", "args": {"kind": "item", "tag": "junctionbox", "limit": 1, "offset": 1}},
+    {"call": "console_exec", "args": {"command": "ee_fault ${worn} corrosion 0.03"}},
     {"call": "console_exec", "args": {"command": "ee_persist save"}},
     {"call": "round_end"},
     {"call": "round_start", "args": {"mode": "sandbox", "submarine": "Humpback", "level_seed": "baroremote", "jobs": ["engineer"], "lock_sub": true, "difficulty": 0}},
@@ -34,13 +36,16 @@
     {"call": "console_exec", "args": {"command": "enablecheats"}},
     {"call": "console_exec", "args": {"command": "ee_inspect ${again}"}},
     {"call": "console_exec", "args": {"command": "ee_persist load"}},
+    {"call": "world_list", "ref": "wornagain", "args": {"kind": "item", "tag": "junctionbox", "limit": 1, "offset": 1}},
+    {"call": "console_exec", "args": {"command": "ee_inspect ${wornagain}"}},
     {"call": "console_exec", "args": {"command": "ee_inspect ${again}"}}
   ],
   "assert": [
-    {"log": "Persist: kept 1 device(s)."},
-    {"log": "Persist: restored 1 device(s)."},
+    {"log": "Persist: kept 2 device(s)."},
+    {"log": "Persist: restored 2 device(s)."},
     {"log": "Severity=Healthy Open=False"},
     {"log": "Severity=Critical Open=True"},
-    {"log": "Faults: Moisture=0.00 Corrosion=0.50 FuseBlown=True"}
+    {"log": "Faults: Moisture=0.00 Corrosion=0.50 FuseBlown=True"},
+    {"log": "Faults: Moisture=0.00 Corrosion=0.03 FuseBlown=False"}
   ]
 }
