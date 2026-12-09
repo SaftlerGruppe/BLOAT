@@ -1,0 +1,35 @@
+{
+  "name": "CrewExpanded: Mine Nearby (minerals) swaps welding fuel in the plasma cutter for oxygen, then cuts a mineral free with no player nearby",
+  "description": "One trip of a mechanic ordered to mine minerals (mechanic for its mechanical skill, fewer missed shots; the sub is locked in place so the order doesn't wait for it to stop). Phase 1, MINE_NEARBY.md M7, rule 5 (welding fuel must never stay in the cutter: it explodes): every plasma cutter aboard is removed and one is spawned into a cabinet with a welding fuel tank in it; minerals are placed outside. The bot must fetch that cutter, take the fuel tank out and load an oxygen tank before it starts cutting: the fuel tank leaves the cutter, an oxygen tank is in it, and the first 'cutter firing' trace comes only after that. Phase 2, regression test for the simple-physics bug: on a server, vanilla puts a bot into simple physics when it is farther than about 100 m outdoors from every player (AICharacter.Update). With no client connected that distance is infinite, so the bot is always in simple physics: its limbs are disabled, the held plasma cutter can't aim, and before the fix every mineral was given up after 45 s of firing ('couldn't cut it free'). The order now keeps the bot in full physics while it closes in on and cuts a mineral, so the mineral comes loose and is collected.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": {"mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "jobs": ["mechanic"], "lock_sub": true, "difficulty": 0},
+    "refs": {
+      "cabinet": {"kind": "item", "prefab": "mediumsteelcabinet"}
+    }
+  },
+  "steps": [
+    {"comment": "Phase 1: the welding fuel comes out of the cutter and oxygen goes in before the first shot.", "call": "console_exec", "args": {"command": "enablecheats"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_minetrace on"}},
+    {"call": "world_remove", "args": {"filter": {"kind": "item", "prefab": "plasmacutter"}, "match": "all"}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "plasmacutter", "inventory": "$cabinet"}, "ref": "cutter"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "weldingfueltank", "inventory": "$cutter"}, "ref": "fuel"},
+    {"wait_until": {"property": "Container", "of": {"id": "$fuel"}, "value": "$cutter"}, "timeout": 2},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_spawnresources minerals 3"}},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "bloat_crewexpanded_minenearby", "option": "minerals"}},
+    {"wait_until": {"all": [{"property": "Container", "of": {"id": "$fuel"}, "op": "ne", "value": "$cutter"}, {"exists": {"kind": "item", "prefab": "oxygentank", "container": "$cutter"}}]}, "timeout": 180},
+    {"wait_until": {"log": "cutter firing", "max": 0}, "timeout": 1},
+    {"wait_until": {"log": "cutter firing"}, "timeout": 300},
+    {"wait_until": {"all": [{"property": "Container", "of": {"id": "$fuel"}, "op": "ne", "value": "$cutter"}, {"exists": {"kind": "item", "prefab": "weldingfueltank", "container": "$cutter"}, "max": 0}]}, "timeout": 1},
+    {"comment": "Phase 2: the same trip goes on; far from every player, the mineral comes loose and is collected.", "wait_until": {"log": "came loose"}, "timeout": 120},
+    {"wait_until": {"log": "collected:"}, "timeout": 60}
+  ],
+  "assert": [
+    {"property": "Order", "of": {"id": "$crew1"}, "value": "bloat_crewexpanded_minenearby"},
+    {"log": "came loose", "min": 1},
+    {"log": "collected:", "min": 1},
+    {"log": "couldn't cut it free", "max": 0},
+    {"property": "Container", "of": {"id": "$fuel"}, "op": "ne", "value": "$cutter"},
+    {"exists": {"kind": "item", "prefab": "weldingfueltank", "container": "$cutter"}, "max": 0}
+  ]
+}

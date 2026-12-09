@@ -182,8 +182,14 @@ public sealed class AIObjectiveDeconstruct : AIObjective, IWatchedOrder
         }
     }
 
+    /// <summary>Set by <see cref="OnDismissed"/>; the objective is inert from then on.</summary>
+    private bool dismissed;
+
     protected override void Act(float deltaTime)
     {
+        // Dismissed, but vanilla keeps running its current objective until it sorts again: do nothing more, or what
+        // this objective picked up now would belong to nobody (OrderWatcher already has what it carried).
+        if (dismissed) { return; }
         if (character.AIController is not HumanAIController ai) { return; }
         // A step that left the list without its callback (e.g. removed by vanilla) counts as over.
         if (store != null && !SubObjectives.Contains(store)) { store = null; }
@@ -849,6 +855,7 @@ public sealed class AIObjectiveDeconstruct : AIObjective, IWatchedOrder
 
     public IReadOnlyCollection<Item> OnDismissed()
     {
+        dismissed = true;
         var items = new List<Item>(carried);
         // The marked items gathered for a load: put away too, they stay marked for the next order.
         items.AddRange(gathered.Where(item => !item.Removed && character.HasItem(item) && !items.Contains(item)));

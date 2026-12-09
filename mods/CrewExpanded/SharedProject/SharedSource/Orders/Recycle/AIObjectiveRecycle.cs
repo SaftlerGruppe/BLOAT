@@ -152,8 +152,14 @@ public sealed class AIObjectiveRecycle : AIObjective, IWatchedOrder
     /// <summary>A job or its storing is under way, or the bot still carries what a job made it take.</summary>
     private bool IsBusy => fabricate != null || store != null || carried.Any(item => !item.Removed && character.HasItem(item));
 
+    /// <summary>Set by <see cref="OnDismissed"/>; the objective is inert from then on.</summary>
+    private bool dismissed;
+
     protected override void Act(float deltaTime)
     {
+        // Dismissed, but vanilla keeps running its current objective until it sorts again: do nothing more, or what
+        // this objective picked up now would belong to nobody (OrderWatcher already has what it carried).
+        if (dismissed) { return; }
         if (character.AIController is not HumanAIController ai) { return; }
         if (store != null && !SubObjectives.Contains(store)) { store = null; }
         if (fabricate != null && !SubObjectives.Contains(fabricate)) { EndJob(); }
@@ -531,6 +537,7 @@ public sealed class AIObjectiveRecycle : AIObjective, IWatchedOrder
 
     public IReadOnlyCollection<Item> OnDismissed()
     {
+        dismissed = true;
         var items = new List<Item>(carried);
         if (fabricate != null)
         {

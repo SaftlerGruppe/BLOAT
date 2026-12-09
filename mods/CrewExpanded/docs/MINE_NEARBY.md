@@ -194,7 +194,7 @@ airlock targeting and retry/unstuck logic. Fallbacks, in order: create vanilla's
 
 ### 4.6 A swim that gets stuck outside
 
-Found while fixing 4.5 (`mine_death_releases_claim` failed in about half of all server processes, on main too).
+Found while fixing 4.5 (`mine_claims` failed in about half of all server processes, on main too).
 Outside, `AIObjectiveGoTo` paths over waypoints, and the sub's own outer waypoints count as level waypoints for a
 swimmer outside (`PathFinder.FindPath`, `includeOutsideSubWaypoints`). Now and then the path ends at the Dugong's stern
 waypoints, 50 m short of the spot; the GoTo reaches that end, plans the same short path again every second or so
@@ -393,7 +393,7 @@ had returned the cleared result, so a trip ended after two plants). Then the who
     setting `SimplePhysicsEnabled` directly would flip it every frame). The hold is renewed every update and lapses
     0.5 s after the bot stops cutting; dead and incapacitated bots are never held. Swimming, picking plants, taking a
     freed mineral and the way back don't need limbs (positions and `CanInteractWith` use the collider), so they stay
-    as vanilla decides. Tested by `tests/mine_minerals_cut_far_from_players.json`.
+    as vanilla decides. Tested by `tests/mine_minerals_fuel_swap_then_cut.json`.
 - Facts checked for M7: the cutter's beam hits sensors (`RepairTool.Repair`, `ignoreSensors: false`), so it reaches the
   mineral's trigger body; a swimming, aiming bot turns towards the cursor by itself (`HumanoidAnimController`); the AI
   clears all inputs at the start of each update, so a bot pulled off a cut stops firing; vanilla only puts away held items
@@ -430,6 +430,13 @@ had returned the cleared result, so a trip ended after two plants). Then the who
     (if the order fetched it) into storage once the bot is back inside. If the bot still has another Mine Nearby order,
     that order takes the haul over. Vanilla may clear the put-away objective (`CreateAutonomousObjectives`); the watcher
     adds it back while items are left.
+    Since 1.10.1 a dismissed objective does nothing more: vanilla keeps running its current objective until it sorts
+    its objectives again, and an order changed in the middle of a pick went on collecting into a haul nobody unloaded
+    (`tests/core_mine_order_changed_mid_pick.json`). The harvest's target counts as haul when the bot already holds
+    it, and a plant whose timed pick is still running is put away (or taken over) once it arrives. While a rebuilt
+    idle entry of the same order is still scheduled (vanilla adds it after up to 0.5 s), the watcher waits for it
+    to take the items over instead of starting the put-away, which could store a sprayer first
+    (`tests/clean_idle_yields_to_order.json`).
   - The trace logs, per target, the distance, the oxygen budget and the tank, and after it the time and tank used; per
     trip the measured drain.
 - Facts checked for M8: suit tanks drain 0.3 %/s (oxygenite 0.5, `divinggear.xml`); bots swim fast outside once more
@@ -475,18 +482,18 @@ were tested by hand; these scenarios repeat the ones a server without clients ca
 | --- | --- |
 | M6 suit up, go out, pick, return, store | `mine_plants_full_trip` |
 | M6/M8 sub moving: turns back at once, mid-harvest | `mine_turnback_sub_moving` |
-| M6/M8 time limit, counted from leaving the sub | `mine_turnback_time_limit` |
-| M6/M8 hurt bot stays in; hurt outside turns back | `mine_turnback_health` |
-| M8 tank low outside turns back | `mine_turnback_low_tank` |
+| M6/M8 time limit, counted from leaving the sub | `mine_turnback_rules` |
+| M6/M8 hurt bot stays in; hurt outside turns back | `mine_turnback_rules` |
+| M8 tank low outside turns back | `mine_turnback_rules` |
 | M8 enemy nearby turns back | `known_failing/mine_turnback_enemy` (known failing, see tests/README.md) |
 | M8 every spare tank low: stays in | `mine_low_spare_tank_stays_inside` |
-| M8 three bots, own targets | `mine_three_bots_spread` |
-| M8 a bot dying outside leaves no claim | `mine_death_releases_claim` |
-| M7 cut a mineral free and collect it | `mine_minerals_cut_far_from_players` |
+| M8 three bots, own targets | `mine_claims` |
+| M8 a bot dying outside leaves no claim | `mine_claims` |
+| M7 cut a mineral free and collect it | `mine_minerals_fuel_swap_then_cut` |
 | 4.5 stand-off: a mineral sunk into the wall, cut with the muzzle clear, in full physics | `mine_minerals_wall_standoff` |
-| M7 welding fuel swapped for an oxygen tank | `mine_minerals_welding_fuel_swapped` |
+| M7 welding fuel swapped for an oxygen tank | `mine_minerals_fuel_swap_then_cut` |
 | M7 All with no cutter aboard: plants only | `mine_all_without_cutter_picks_plants` |
-| M7 the cutter fetched for the order goes back | `core_mine_dismiss_returns_cutter` |
+| M7 the cutter fetched for the order goes back | `core_mine_dismiss` |
 | M8 dismissal, put-away, re-order, option change | `core_mine_*` |
 
 Manual only:

@@ -87,7 +87,7 @@ Runs in this order. The first failure stops the scenario; the assertions are the
 
 | Key | Meaning |
 | --- | --- |
-| `mods` | Package names that must be enabled. The scenario does not enable them: start the server with them (`barotest.sh --mod Name`) or call `mods_set_enabled` first. Their plugin settings are set to their defaults for the scenario (and put back afterwards), so a test never depends on what the host's settings file holds: the game client on the same machine shares it. |
+| `mods` | Package names that must be enabled. The scenario does not enable them: start the server with them (`barotest.sh --mod Name`) or call `mods_set_enabled` first. Their plugin settings are set to their defaults for the scenario (and put back afterwards), so a test never depends on what the host's settings file holds: the game client on the same machine shares it. A `mods_reload` step makes a plugin read that file again, so after one the defaults and the scenario's `settings` are applied again; a setting changed by an earlier step is not. |
 | `round` | Arguments of `round_start`, among them `bots`, `jobs` (job identifiers for the bots, in crew order), `lock_sub` (hold the submarine in place), `control` (client only: `first` makes the first crew member the player's character; by default the whole crew are bots, as on a server) and `level_data`, `mirror`, `sub_position` (a given level; see [A level from a campaign](#a-level-from-a-campaign)). A round that is still running is ended first. Without `round` nothing is started or ended: the scenario runs in the round that is running, or in the lobby (for mod tools, or when the steps start rounds themselves). |
 | `spawns` | A list of `world_spawn` argument objects. `ref` names the spawned entity. |
 | `refs` | Names for entities that already exist: name → filter as in `world_list`. The first match is taken; no match is a failure. |
@@ -286,4 +286,4 @@ it runs, `steps_done` shows how far it is. Only one scenario runs at a time.
 - `tests/vanilla_events_list.json`: a mission round, listing the random events and their hidden monsters.
 - `tests/vanilla_level_data.json`: a campaign level rebuilt from its level data, the submarine placed above a cave.
 - `tests/failing_on_purpose.json`: fails by design; used to check that the test loop reports failures.
-- `../CrewExpanded/tests/loaditems_refills_oxygen_tank.json`: a test for a code mod of this repository.
+- `../CrewExpanded/tests/loaditems_options.json`: a test for a code mod of this repository.

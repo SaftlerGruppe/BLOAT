@@ -444,6 +444,33 @@ public static class ScenarioRunner
                 state.Record("steps", $"#{index} call {tool}", ok, detail, call.Result.Data);
                 if (!ok) { break; }
 
+                // A reloaded plugin reads its settings from the host's settings file again: the mods under test go
+                // back to their defaults and to the scenario's own settings, as in setup.
+                if (tool == "mods_reload" && !call.Result.IsError)
+                {
+                    foreach (JsonNode? mod in Args.Arr(setup, "mods") ?? [])
+                    {
+                        string modName = mod?.ToString() ?? "";
+                        List<string> reset = ModSettingsTools.ResetToDefaults(modName);
+                        if (reset.Count > 0)
+                        {
+                            state.Record("steps", $"#{index} mod {modName} settings at their defaults again ({string.Join(", ", reset)} reset)", true, null);
+                        }
+                    }
+                    bool settingsOk = true;
+                    foreach (JsonNode? settingNode in Args.Arr(setup, "settings") ?? [])
+                    {
+                        if (settingNode is not JsonObject setting) { continue; }
+                        var again = new SubCall("mods_settings_set", (JsonObject)setting.DeepClone());
+                        while (!again.Step()) { yield return null; }
+                        if (!again.Result!.IsError) { continue; }
+                        state.Record("steps", $"#{index} setting {Args.Str(setting, "package")}/{Args.Str(setting, "setting")} after the reload", false, ErrorOf(again.Result));
+                        settingsOk = false;
+                        break;
+                    }
+                    if (!settingsOk) { break; }
+                }
+
                 // "ref" names the entity a call returned: the spawned one, or the first one of a list.
                 if (Args.Str(step, "ref") is { } refName)
                 {

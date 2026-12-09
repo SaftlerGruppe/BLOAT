@@ -1,0 +1,55 @@
+{
+  "name": "CrewExpanded: idle restocking goes to the preferred jobs; others step in only as the fallback, and not at all with AutonomousFallback off",
+  "description": "Plan M3, two phases in one round. The bots are spawned with fixed names so vanilla's console commands (giveaffliction, heal) can reach them; nobody runs the reactor, so it is switched on with the power cheat. 1) AutonomousFallback off, the only bot a mechanic: with the defaults it would restock as the fallback; now it must not, for 40 s, with an empty tank in a cabinet and a free shelf slot. Then AutonomousJobs is set to mechanic: now it must restock (shows the setup really offered a job). Both settings are set back to their defaults. 2) AutonomousJobs = assistant, AutonomousFallback on (the defaults): an assistant is spawned. a) An empty tank and a free shelf slot appear: the assistant restocks, and the mechanic's objective is not loaditems meanwhile. b) The assistant is knocked out (internal damage): the mechanic takes over the next job. c) The assistant is healed: within a few seconds the mechanic stops restocking.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": {"mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 0, "difficulty": 0},
+    "spawns": [
+      {"ref": "mechanic", "kind": "character", "prefab": "human", "job": "mechanic", "name": "Mekano"}
+    ],
+    "refs": {
+      "cabinet": {"kind": "item", "prefab": "mediumsteelcabinet"},
+      "supplies": {"kind": "item", "prefab": "suppliescabinet"},
+      "shelf": {"kind": "item", "prefab": "oxygentankshelf2"},
+      "generator": {"kind": "item", "prefab": "oxygenerator"}
+    }
+  },
+  "steps": [
+    {"comment": "Phase 1: AutonomousFallback off: a mechanic alone doesn't restock until AutonomousJobs names it.", "call": "mods_settings_set", "args": {"package": "CrewExpanded", "setting": "autonomousfallback", "value": false}},
+    {"comment": "Nobody runs the reactor in a round started without bots, and vanilla never restocks a refiller without power (shelves and the oxygen generator need it).", "call": "console_exec", "args": {"command": "enablecheats"}},
+    {"call": "console_exec", "args": {"command": "power"}},
+    {"wait_until": {"property": "Voltage", "component": "Powered", "of": {"id": "$shelf"}, "op": "ge", "value": 0.5}, "timeout": 5},
+    {"call": "world_list", "args": {"kind": "item", "prefab": "oxygentank", "container": "$shelf"}, "ref": "full0"},
+    {"call": "world_remove", "args": {"id": "$full0"}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "oxygentank", "inventory": "$cabinet", "condition": 0}, "ref": "tank0"},
+    {"tick": 40},
+    {"wait_until": {"all": [{"property": "Container", "of": {"id": "$tank0"}, "value": "$cabinet"}, {"not": {"property": "Objective", "of": {"id": "$mechanic"}, "op": "contains", "value": "loaditems"}}]}, "timeout": 1},
+    {"call": "mods_settings_set", "args": {"package": "CrewExpanded", "setting": "autonomousjobs", "value": "mechanic"}},
+    {"wait_until": {"any": [{"property": "Container", "of": {"id": "$tank0"}, "value": "$shelf"}, {"property": "Container", "of": {"id": "$tank0"}, "value": "$generator"}]}, "timeout": 300},
+    {"wait_until": {"property": "Order", "of": {"id": "$mechanic"}, "op": "ne", "value": "loaditems"}, "timeout": 1},
+    {"call": "mods_settings_set", "args": {"package": "CrewExpanded", "setting": "autonomousjobs", "value": "assistant"}},
+    {"call": "mods_settings_set", "args": {"package": "CrewExpanded", "setting": "autonomousfallback", "value": true}},
+    {"comment": "Phase 2: the defaults again, and an assistant comes aboard.", "call": "world_spawn", "args": {"kind": "character", "prefab": "human", "job": "assistant", "name": "Asisto"}, "ref": "assistant"},
+    {"comment": "With an assistant aboard the mechanic is no longer the fallback.", "tick": 10},
+    {"call": "world_list", "args": {"kind": "item", "prefab": "oxygentank", "container": "$shelf"}, "ref": "full1"},
+    {"call": "world_remove", "args": {"id": "$full1"}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "oxygentank", "inventory": "$cabinet", "condition": 0}, "ref": "tank1"},
+    {"comment": "1) The assistant restocks; the mechanic doesn't.", "wait_until": {"property": "Objective", "of": {"id": "$assistant"}, "op": "contains", "value": "loaditems"}, "timeout": 120},
+    {"wait_until": {"not": {"property": "Objective", "of": {"id": "$mechanic"}, "op": "contains", "value": "loaditems"}}, "timeout": 1},
+    {"wait_until": {"any": [{"property": "Container", "of": {"id": "$tank1"}, "value": "$shelf"}, {"property": "Container", "of": {"id": "$tank1"}, "value": "$generator"}]}, "timeout": 300},
+    {"wait_until": {"not": {"property": "Objective", "of": {"id": "$mechanic"}, "op": "contains", "value": "loaditems"}}, "timeout": 1},
+    {"comment": "2) Assistant knocked out: the mechanic restocks.", "call": "console_exec", "args": {"command": "giveaffliction internaldamage 130 Asisto"}},
+    {"wait_until": {"property": "IsUnconscious", "of": {"id": "$assistant"}, "value": true}, "timeout": 5},
+    {"call": "world_list", "args": {"kind": "item", "prefab": "oxygentank", "container": "$shelf"}, "ref": "full2"},
+    {"call": "world_remove", "args": {"id": "$full2"}},
+    {"comment": "Round-start loot is random and can fill the 6-slot supply cabinet: empty it so the spawned items fit.", "call": "world_remove", "args": {"filter": {"kind": "item", "container": "$supplies"}, "match": "all", "max": 60}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "oxygentank", "inventory": "$supplies", "condition": 0}, "ref": "tank2"},
+    {"wait_until": {"property": "Objective", "of": {"id": "$mechanic"}, "op": "contains", "value": "loaditems"}, "timeout": 120},
+    {"comment": "3) Assistant back: the mechanic stops within seconds.", "call": "console_exec", "args": {"command": "heal Asisto all"}},
+    {"wait_until": {"property": "IsUnconscious", "of": {"id": "$assistant"}, "value": false}, "timeout": 10},
+    {"wait_until": {"not": {"property": "Objective", "of": {"id": "$mechanic"}, "op": "contains", "value": "loaditems"}}, "timeout": 10}
+  ],
+  "assert": [
+    {"property": "IsDead", "of": {"id": "$assistant"}, "value": false}
+  ]
+}

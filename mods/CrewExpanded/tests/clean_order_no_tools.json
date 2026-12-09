@@ -1,0 +1,41 @@
+{
+  "name": "CrewExpanded Clean Stains C1/C2: stains are recorded and listed, the order can be given; without sprayer or ethanol the bot says so and waits",
+  "description": "One round, one order. Phase 1 (C1): StainRegistry (postfix on Hull.AddDecal) and the cheat-only test commands. Three vomit stains are added next to a marker in the crew quarters with bloat_crewexpanded_spawnstains, bloat_crewexpanded_stains must list exactly those three, and the only bot gets the Clean Stains order: it is the bot's current order. Phase 2 (C2): no ethanol and no sprayer are aboard; two blood stains are added. The ordered bot must say it can't find a sprayer (the trace logs what it says; the line may already date from phase 1, it is the same order). A sprayer without ethanol is then put into a cabinet: after its one-minute retry the bot fetches it and says it has no ethanol. Nothing gets cleaned. Fails without the mod's code: the commands and the order don't exist, and nothing says these lines.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": {"mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 1, "difficulty": 0},
+    "refs": {
+      "room": {"kind": "hull", "name": "crew"},
+      "cabinet": {"kind": "item", "prefab": "mediumsteelcabinet"}
+    }
+  },
+  "steps": [
+    {"call": "console_exec", "args": {"command": "enablecheats"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_cleantrace on"}},
+    {"comment": "The sandbox round stocks some ethanol of its own; how many varies from round to round. Remove all of it so phase 2 has none.", "call": "world_remove", "args": {"filter": {"kind": "item", "prefab": "ethanol"}, "match": "all"}},
+    {"wait_until": {"not": {"exists": {"kind": "item", "prefab": "ethanol"}}}, "timeout": 5},
+    {"comment": "Phase 1: stains are recorded and listed, the order can be given.", "call": "world_spawn", "args": {"kind": "item", "prefab": "steel", "hull": "$room"}, "ref": "marker1"},
+    {"tick": 1},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_spawnstains vomitsplatter 3 steel"}},
+    {"wait_until": {"log": "Placed 3 vomitsplatter stain(s)"}, "timeout": 5},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_stains"}},
+    {"wait_until": {"log": "count=3, cleanable=3."}, "timeout": 5},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "bloat_crewexpanded_cleanstains"}},
+    {"tick": 3},
+    {"comment": "Checked here, before phase 2 lists the stains again.", "wait_until": {"all": [{"property": "Order", "of": {"id": "$crew1"}, "value": "bloat_crewexpanded_cleanstains"}, {"log": "vomitsplatter in Crew", "min": 3}]}, "timeout": 1},
+    {"comment": "Phase 2: no sprayer, then no ethanol: the ordered bot says so.", "call": "world_spawn", "args": {"kind": "item", "prefab": "steel", "hull": "$room"}, "ref": "marker2"},
+    {"tick": 1},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_spawnstains blood 2 steel"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_stains"}},
+    {"wait_until": {"log": "Placed 2 blood stain(s)"}, "timeout": 5},
+    {"wait_until": {"log": "says bloat_crewexpanded_clean_nosprayer"}, "timeout": 20},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "sprayer", "inventory": "$cabinet"}, "ref": "sprayer"},
+    {"wait_until": {"log": "says bloat_crewexpanded_clean_noethanol"}, "timeout": 150}
+  ],
+  "assert": [
+    {"property": "Order", "of": {"id": "$crew1"}, "value": "bloat_crewexpanded_cleanstains"},
+    {"log": "vomitsplatter in Crew", "min": 3},
+    {"log": "cleaned blood in", "max": 0},
+    {"log": "no ethanol to be had", "min": 1}
+  ]
+}

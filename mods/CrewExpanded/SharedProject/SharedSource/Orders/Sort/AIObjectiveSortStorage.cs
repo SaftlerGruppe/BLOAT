@@ -159,8 +159,14 @@ public sealed class AIObjectiveSortStorage : AIObjective, IWatchedOrder
         }
     }
 
+    /// <summary>Set by <see cref="OnDismissed"/>; the objective is inert from then on.</summary>
+    private bool dismissed;
+
     protected override void Act(float deltaTime)
     {
+        // Dismissed, but vanilla keeps running its current objective until it sorts again: do nothing more, or what
+        // this objective picked up now would belong to nobody (OrderWatcher already has what it carried).
+        if (dismissed) { return; }
         // A delivery that left the list without its callback (e.g. removed by vanilla) counts as over.
         if (deliver != null && !SubObjectives.Contains(deliver)) { Finish(delivered: false); }
         if (deliver != null || planned is not SortMove next) { return; }
@@ -265,6 +271,7 @@ public sealed class AIObjectiveSortStorage : AIObjective, IWatchedOrder
 
     public IReadOnlyCollection<Item> OnDismissed()
     {
+        dismissed = true;
         var items = new List<Item>();
         // What the bot carries at dismissal goes to the shared put-away (3.5).
         if (move?.Item is Item carried && !carried.Removed && character.HasItem(carried) && move.Source != null) { items.Add(carried); }

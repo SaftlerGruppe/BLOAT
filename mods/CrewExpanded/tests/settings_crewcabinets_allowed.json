@@ -2,109 +2,29 @@
   "name": "CrewExpanded settings: with crew cabinets allowed, storage keeps choosing a primary cabinet a player tagged as a personal locker",
   "description": "docs/SETTINGS.md, storagenocrewcabinets off. Same setup as core_storage_primary_no_crewcab: once the primary cabinet for titanite is tagged crewcab, FindStorage must still choose it (rank 3) instead of falling back to the secondary cabinet. Fails without the setting (the crewcab check always applies).",
   "setup": {
-    "mods": [
-      "CrewExpanded"
-    ],
-    "round": {
-      "mode": "sandbox",
-      "submarine": "Humpback",
-      "level_seed": "baroremote",
-      "bots": 1,
-      "difficulty": 0
-    },
+    "mods": ["CrewExpanded"],
+    "round": {"mode": "sandbox", "submarine": "Humpback", "level_seed": "baroremote", "bots": 1, "difficulty": 0},
     "refs": {
-      "mineral": {
-        "kind": "item",
-        "prefab": "steelcabinet",
-        "tag": "mineralcab"
-      },
-      "storage": {
-        "kind": "item",
-        "prefab": "mediumsteelcabinet",
-        "tag": "storagecab"
-      }
+      "mineral": {"kind": "item", "prefab": "steelcabinet", "tag": "mineralcab"},
+      "storage": {"kind": "item", "prefab": "mediumsteelcabinet", "tag": "storagecab"}
     },
     "settings": [
-      {
-        "package": "CrewExpanded",
-        "setting": "storagenocrewcabinets",
-        "value": false
-      }
+      {"package": "CrewExpanded", "setting": "storagenocrewcabinets", "value": false}
     ]
   },
   "steps": [
-    {
-      "call": "console_exec",
-      "args": {
-        "command": "enablecheats"
-      }
-    },
-    {
-      "call": "world_spawn",
-      "args": {
-        "kind": "item",
-        "prefab": "titanite",
-        "inventory": "$crew1"
-      },
-      "ref": "ore"
-    },
-    {
-      "tick": 1
-    },
-    {
-      "comment": "1) Primary beats secondary.",
-      "call": "console_exec",
-      "args": {
-        "command": "bloat_crewexpanded_storage ${ore}"
-      }
-    },
-    {
-      "wait_until": {
-        "log": "): steelcabinet (${mineral}), rank 3",
-        "min": 1
-      },
-      "timeout": 5
-    },
-    {
-      "comment": "2) The primary cabinet becomes a personal locker (the Tags setter keeps the prefab's own tags).",
-      "call": "world_set",
-      "args": {
-        "id": "$mineral",
-        "property": "Tags",
-        "value": "storagecab,mineralcab,crewcab"
-      }
-    },
-    {
-      "call": "console_exec",
-      "args": {
-        "command": "bloat_crewexpanded_storage ${ore}"
-      }
-    },
-    {
-      "wait_until": {
-        "log": "): steelcabinet (${mineral}), rank 3",
-        "min": 2
-      },
-      "timeout": 5
-    }
+    {"call": "console_exec", "args": {"command": "enablecheats"}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "titanite", "inventory": "$crew1"}, "ref": "ore"},
+    {"tick": 1},
+    {"comment": "1) Primary beats secondary.", "call": "console_exec", "args": {"command": "bloat_crewexpanded_storage ${ore}"}},
+    {"wait_until": {"log": "): steelcabinet (${mineral}), rank 3", "min": 1}, "timeout": 5},
+    {"comment": "2) The primary cabinet becomes a personal locker (the Tags setter keeps the prefab's own tags).", "call": "world_set", "args": {"id": "$mineral", "property": "Tags", "value": "storagecab,mineralcab,crewcab"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_storage ${ore}"}},
+    {"wait_until": {"log": "): steelcabinet (${mineral}), rank 3", "min": 2}, "timeout": 5}
   ],
   "assert": [
-    {
-      "property": "Tags",
-      "of": {
-        "id": "$mineral"
-      },
-      "op": "contains",
-      "value": "crewcab"
-    },
-    {
-      "log": "): steelcabinet (${mineral}), rank 3",
-      "min": 2,
-      "max": 2
-    },
-    {
-      "log": "): mediumsteelcabinet (${storage})",
-      "max": 0
-    }
+    {"property": "Tags", "of": {"id": "$mineral"}, "op": "contains", "value": "crewcab"},
+    {"log": "): steelcabinet (${mineral}), rank 3", "min": 2, "max": 2},
+    {"log": "): mediumsteelcabinet (${storage})", "max": 0}
   ]
 }

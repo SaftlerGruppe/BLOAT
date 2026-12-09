@@ -1,0 +1,43 @@
+{
+  "name": "CrewExpanded idle modes: Deconstruct items' idle mode is off by default, deconstructs marked items when on, and follows the order's own switch",
+  "description": "docs/SETTINGS.md, deconstructautonomousenabled and deconstructenabled. The deconstructor is made to work without power (no reactor runs in a sandbox round). Phase 1: two iron ores in the Humpback's supplies cabinet are marked for deconstruction. With the defaults the idle assistant leaves them alone (as vanilla, which has no idle deconstructing, X4). Switched on, it carries both to the deconstructor without an order and the ore is deconstructed. Fails without the change: no idle entry, the ore stays. Phase 2: with idle deconstructing still on, the order is switched off and the bot rebuilds its idle objectives: the job entry the mod added must still get the mod's objective, which stays idle while the order is off (two new marked ores stay for 60 s) and starts deconstructing as soon as it is switched on again. Fails without the factory's idle-entry check: vanilla then builds its own objective for the entry, which never deconstructs as an idle task, so the ore stays even after the order is switched on (checked 2026-12-08).",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": {"mode": "sandbox", "submarine": "Humpback", "level_seed": "baroremote", "bots": 1, "jobs": ["assistant"], "difficulty": 0},
+    "refs": {
+      "decon": {"kind": "item", "prefab": "deconstructor"},
+      "supplies": {"kind": "item", "prefab": "suppliescabinet"}
+    },
+    "set": [{"id": "$decon", "component": "Deconstructor", "property": "PowerConsumption", "value": 0}]
+  },
+  "steps": [
+    {"comment": "Phase 1: idle deconstructing is off by default and works when switched on.", "call": "console_exec", "args": {"command": "enablecheats"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_deconstructtrace on"}},
+    {"comment": "Round-start loot is random and can fill the 6-slot supply cabinet: empty it so the spawned items fit.", "call": "world_remove", "args": {"filter": {"kind": "item", "container": "$supplies"}, "match": "all", "max": 60}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "ironore", "inventory": "$supplies"}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "ironore", "inventory": "$supplies"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_markdeconstruct ironore 2 ${supplies}"}},
+    {"comment": "Off by default: the ore stays.", "tick": 40},
+    {"wait_until": {"exists": {"kind": "item", "prefab": "ironore", "container": "$supplies"}, "count": 2}, "timeout": 1},
+    {"call": "mods_settings_set", "args": {"package": "CrewExpanded", "setting": "deconstructautonomousenabled", "value": true}},
+    {"wait_until": {"exists": {"kind": "item", "prefab": "ironore"}, "max": 0}, "timeout": 300},
+    {"wait_until": {"all": [{"property": "Order", "of": {"id": "$crew1"}, "op": "ne", "value": "deconstructitems"}, {"exists": {"kind": "item", "prefab": "ironore"}, "max": 0}]}, "timeout": 1},
+    {"comment": "Let the bot put the output away before the next part.", "tick": 20},
+    {"comment": "Phase 2: with the order switched off the idle entry stays the mod's and does nothing; switched on again it deconstructs.", "call": "mods_settings_set", "args": {"package": "CrewExpanded", "setting": "deconstructenabled", "value": false}},
+    {"call": "mods_settings_set", "args": {"package": "CrewExpanded", "setting": "deconstructautonomousenabled", "value": true}},
+    {"comment": "The bot built its idle objectives at round start; rebuild them with the switch off.", "call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "wait"}},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "dismiss"}},
+    {"comment": "The bot may have stored the output of phase 1 here: empty the cabinet again.", "call": "world_remove", "args": {"filter": {"kind": "item", "container": "$supplies"}, "match": "all", "max": 60}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "ironore", "inventory": "$supplies"}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "ironore", "inventory": "$supplies"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_markdeconstruct ironore 2 ${supplies}"}},
+    {"tick": 60},
+    {"wait_until": {"exists": {"kind": "item", "prefab": "ironore", "container": "$supplies"}, "count": 2}, "timeout": 1},
+    {"call": "mods_settings_set", "args": {"package": "CrewExpanded", "setting": "deconstructenabled", "value": true}},
+    {"wait_until": {"exists": {"kind": "item", "prefab": "ironore"}, "max": 0}, "timeout": 300},
+    {"comment": "Back to the default.", "call": "mods_settings_set", "args": {"package": "CrewExpanded", "setting": "deconstructautonomousenabled", "value": false}}
+  ],
+  "assert": [
+    {"exists": {"kind": "item", "prefab": "ironore"}, "max": 0}
+  ]
+}

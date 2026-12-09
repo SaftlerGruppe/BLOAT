@@ -2,15 +2,15 @@
   "name": "expected failure: a wrong assertion",
   "description": "Fails on purpose. Used to check that the test loop reports failures and returns a non-zero exit code.",
   "setup": {
-    "round": { "mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 1, "difficulty": 0 },
+    "round": {"mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 1, "difficulty": 0},
     "spawns": [
-      { "ref": "tank", "kind": "item", "prefab": "oxygentank", "inventory": "$crew1" }
+      {"ref": "tank", "kind": "item", "prefab": "oxygentank", "inventory": "$crew1"}
     ],
     "set": [
-      { "id": "$tank", "property": "Condition", "value": 25 }
+      {"id": "$tank", "property": "Condition", "value": 25}
     ]
   },
   "assert": [
-    { "property": "Condition", "of": { "id": "$tank" }, "op": "eq", "value": 100, "tolerance": 0.5 }
+    {"property": "Condition", "of": {"id": "$tank"}, "op": "eq", "value": 100, "tolerance": 0.5}
   ]
 }
