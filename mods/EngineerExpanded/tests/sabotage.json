@@ -1,0 +1,168 @@
+{
+  "name": "a traitor can sabotage a managed box",
+  "description": "The game's own sabotage lowers the condition, which a managed box keeps at full, and its button is hidden there. The mod's sabotage is refused for an honest crew member and leaves the box alone; for a traitor it loosens the terminals and nicks the insulation, and the powered box then cuts out. The breaker is off while tampering, so no shock roll decides the result.",
+  "setup": {
+    "mods": [
+      "EngineerExpanded"
+    ],
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Humpback",
+      "level_seed": "baroremote",
+      "jobs": [
+        "engineer"
+      ],
+      "lock_sub": true,
+      "difficulty": 0
+    },
+    "refs": {
+      "jb": {
+        "kind": "item",
+        "tag": "junctionbox"
+      }
+    }
+  },
+  "steps": [
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "enablecheats"
+      }
+    },
+    {
+      "call": "character_order",
+      "args": {
+        "character": "$crew1",
+        "action": "order",
+        "order": "operatereactor"
+      }
+    },
+    {
+      "comment": "The grid reads full voltage for a moment at round start and then dips until the reactor is up.",
+      "tick": 15
+    },
+    {
+      "wait_until": {
+        "property": "Voltage",
+        "component": "PowerTransfer",
+        "of": {
+          "id": "$jb"
+        },
+        "op": "gt",
+        "value": 0.5
+      },
+      "timeout": 60
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_fault ${jb} open 1"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_fault ${jb} breaker 1"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_action ${jb} sabotage ${crew1}"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_inspect ${jb}"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_traitor ${crew1} 1"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_action ${jb} sabotage ${crew1}"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_action ${jb} sabotage ${crew1}"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_fault ${jb} breaker 0"
+      }
+    },
+    {
+      "tick": 20
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_inspect ${jb}"
+      }
+    }
+  ],
+  "assert": [
+    {
+      "log": "Action=Sabotage Outcome=NotApplicable Detail=msg_not_traitor Text=\"Only a traitor would do that.\""
+    },
+    {
+      "log": "Loose=0.00 Cap=0.00 Insul=0.00"
+    },
+    {
+      "log": "Action=Sabotage Outcome=Success Detail=msg_sabotaged"
+    },
+    {
+      "log": "Action=Sabotage Outcome=NotApplicable Detail=msg_already_sabotaged"
+    },
+    {
+      "log": "Loose=0.80 Cap=0.00 Insul=0.3"
+    },
+    {
+      "any": [
+        {
+          "log": "Cutouts=1 "
+        },
+        {
+          "log": "Cutouts=2 "
+        },
+        {
+          "log": "Cutouts=3 "
+        },
+        {
+          "log": "Cutouts=4 "
+        },
+        {
+          "log": "Cutouts=5 "
+        },
+        {
+          "log": "Cutouts=6 "
+        },
+        {
+          "log": "Cutouts=7 "
+        },
+        {
+          "log": "Cutouts=8 "
+        },
+        {
+          "log": "Cutouts=9 "
+        },
+        {
+          "log": "Cutouts=10 "
+        },
+        {
+          "log": "Cutouts=11 "
+        }
+      ]
+    }
+  ]
+}

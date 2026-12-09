@@ -1,7 +1,6 @@
 {
   "name": "m2: no HP bar, sealed flood buffer, grid CanTransfer, and overvoltage fuse vs bypass",
   "description": "Verifies condition interception keeps HP at 100%, sealed housings resist brief flooding while open housings flood fast, blown fuses cut PowerTransfer.CanTransfer, and fuses protect internals unless bypassed.",
-  "time_scale": 4,
   "setup": {
     "mods": ["EngineerExpanded"],
     "round": {"mode": "sandbox", "submarine": "Humpback", "level_seed": "baroremote", "jobs": ["engineer"], "lock_sub": true, "difficulty": 0},

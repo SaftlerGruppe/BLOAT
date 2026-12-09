@@ -1,4 +1,5 @@
 using Barotrauma;
+using FarseerPhysics;
 using Barotrauma.Items.Components;
 using EngineerExpanded.Core;
 using Microsoft.Xna.Framework;
@@ -23,8 +24,8 @@ public static class ElectricalSimulator
 
     public static void Update(float deltaTime)
     {
-        if (GameMain.NetworkMember is { IsClient: true }) { return; }
         if (GameMain.GameSession == null || !GameMain.GameSession.IsRunning) { return; }
+        bool isClient = GameMain.NetworkMember is { IsClient: true };
 
         // Per-frame cutout timer decay so loose-terminal flickers feel responsive.
         foreach (ElectricalDeviceState state in ElectricalDeviceRegistry.AllStates.Values)
@@ -32,6 +33,15 @@ public static class ElectricalSimulator
             if (state.IntermittentCutoutTimer > 0f)
             {
                 state.IntermittentCutoutTimer = Math.Max(0f, state.IntermittentCutoutTimer - deltaTime);
+            }
+
+            if (state.DebugSurgeTimer > 0f && !isClient)
+            {
+                state.DebugSurgeTimer -= deltaTime;
+                if (state.IsOperational && !state.Item.Removed)
+                {
+                    ApplyOvervoltageStress(state.Item, state, state.DebugSurgeExcess, deltaTime);
+                }
             }
         }
 
@@ -46,13 +56,26 @@ public static class ElectricalSimulator
         float dt = stepAccumulator;
         stepAccumulator = 0f;
 
+        ElectricalDeviceRegistry.RemoveStale();
+
+        if (isClient)
+        {
+            // Clients compute the power grid themselves and the game does not sync CanTransfer, so the
+            // faults the server reported have to cut and load the local grid as well.
+            foreach (ElectricalDeviceState state in ElectricalDeviceRegistry.AllStates.Values)
+            {
+                ApplyPowerTransferEffects(state.Item, state);
+            }
+            return;
+        }
+
         float resilience = Math.Max(0.25f, ModSettings.HousingResilience);
         float wearRate = Math.Max(0f, ModSettings.WearRate);
         bool inFriendlyOutpost = Level.IsLoadedFriendlyOutpost;
 
         foreach (ElectricalDeviceState state in ElectricalDeviceRegistry.AllStates.Values)
         {
-            if (Entity.FindEntityByID(state.ItemId) is not Item item || item.Removed) { continue; }
+            Item item = state.Item;
 
             FaultSeverity prevSeverity = state.Severity;
             bool prevOperational = state.IsOperational;
@@ -114,15 +137,35 @@ public static class ElectricalSimulator
         }
     }
 
+    // Passive wear per powered second at wear rate 1, for a device of average pace. Contacts reach the advisory
+    // threshold (5 %) after about 55 minutes under way, between 37 and 111 minutes depending on the device, and
+    // terminals take about twice as long: something for the next outpost stop, not for the middle of a mission.
+    private const float CorrosionWearPerSecond = 0.000015f;
+    private const float LooseWearPerSecond = 0.000007f;
+
+    /// <summary>
+    /// Slow wear of a powered device under way (none at friendly outposts, half when fine-tuned).
+    /// </summary>
+    public static void ApplyPassiveWear(ElectricalDeviceState state, float wearRate, float dt)
+    {
+        if (wearRate <= 0f || dt <= 0f) { return; }
+
+        float pace = wearRate * (state.FineTunedBonus > 0.05f ? 0.50f : 1.0f) * dt;
+        state.Corrosion = Math.Min(1.0f, state.Corrosion + CorrosionWearPerSecond * state.CorrosionWearFactor * pace);
+        state.LooseTerminal = Math.Min(1.0f, state.LooseTerminal + LooseWearPerSecond * state.LooseWearFactor * pace);
+    }
+
     private static void UpdateWearAndCascades(Item item, ElectricalDeviceState state, bool energized, bool inOutpost, float wearRate, float dt)
     {
-        if (state.OverloadStress > 0f && energized)
+        // The surge buffer drains only between surges. Draining it during one made every overvoltage
+        // below about 2.7 times the nominal voltage harmless, however long it lasted.
+        if (state.SurgeApplied)
         {
-            state.OverloadStress = Math.Max(0f, state.OverloadStress - 0.25f * dt);
+            state.SurgeApplied = false;
         }
-        else if (!energized)
+        else if (state.OverloadStress > 0f)
         {
-            state.OverloadStress = Math.Max(0f, state.OverloadStress - 0.40f * dt);
+            state.OverloadStress = Math.Max(0f, state.OverloadStress - (energized ? 0.25f : 0.40f) * dt);
         }
 
         if (state.ImpactStress > 0f)
@@ -134,12 +177,9 @@ public static class ElectricalSimulator
             state.EmpStress = Math.Max(0f, state.EmpStress - 0.10f * dt);
         }
 
-        // Gentle calm-cruising wear across missions (disabled at friendly outposts; halved when fine-tuned).
-        float tunedWearMult = state.FineTunedBonus > 0.05f ? 0.50f : 1.0f;
-        if (!inOutpost && energized && wearRate > 0f)
+        if (!inOutpost && energized)
         {
-            state.Corrosion = Math.Min(1.0f, state.Corrosion + 0.00018f * wearRate * tunedWearMult * dt);
-            state.LooseTerminal = Math.Min(1.0f, state.LooseTerminal + 0.00008f * wearRate * tunedWearMult * dt);
+            ApplyPassiveWear(state, wearRate, dt);
         }
 
         if (state.FineTunedBonus > 0f && energized)
@@ -216,19 +256,24 @@ public static class ElectricalSimulator
 
     private static void UpdateIntermittentCutouts(ElectricalDeviceState state, bool energized, float dt)
     {
-        if (!energized || state.LooseTerminal < 0.35f)
+        if (state.LooseTerminal < 0.35f)
         {
             state.IntermittentCooldownTimer = 0f;
             return;
         }
 
-        if (state.InIntermittentCutout) { return; }
+        // A cut-out box is disconnected and reads 0 V, also for a moment after the cutout ends. That
+        // only pauses the wait for the next cutout: restarting it made the box cut out again at once.
+        if (state.InIntermittentCutout || !energized) { return; }
 
         state.IntermittentCooldownTimer -= dt;
         if (state.IntermittentCooldownTimer <= 0f)
         {
             state.IntermittentCutoutTimer = Rand.Range(0.4f, 1.0f);
+            state.IntermittentCutoutCount++;
             state.IntermittentCooldownTimer = MathHelper.Lerp(14.0f, 4.0f, state.LooseTerminal);
+            // Clients cut their own grid for the same time (DeviceStatePacket).
+            state.MarkDirty();
         }
     }
 
@@ -245,27 +290,106 @@ public static class ElectricalSimulator
         if (shouldTransfer)
         {
             float insulWaste = state.InsulationTaped ? state.InsulationDamage * 30.0f : state.InsulationDamage * 250.0f;
-            float wasteLoad = state.Corrosion * 120.0f + insulWaste;
-            if (wasteLoad > 5.0f)
+            float extraLoad = state.Corrosion * 120.0f + insulWaste + GetCapacitorRipple(pt, state);
+            // The game lets ExtraLoad fall back to zero a second after it was last set.
+            if (extraLoad > 5.0f)
             {
-                pt.ExtraLoad = Math.Max(pt.ExtraLoad, wasteLoad);
+                pt.ExtraLoad = extraLoad;
             }
         }
     }
+
+    /// <summary>
+    /// A failed capacitor no longer smooths the supply: the box draws an unsteady share of what its grid
+    /// carries, which everything on that grid sees as a wavering voltage.
+    /// </summary>
+    private static float GetCapacitorRipple(PowerTransfer pt, ElectricalDeviceState state)
+    {
+        if (state.CapacitorDamage <= 0.1f || pt.PowerConnections.Count == 0 || pt.PowerConnections[0].Grid == null)
+        {
+            return 0f;
+        }
+
+        float gridLoad = Math.Max(0f, pt.PowerConnections[0].Grid.Load - pt.ExtraLoad);
+        return gridLoad * state.CapacitorDamage * 0.35f * Rand.Range(0f, 1f);
+    }
+
+    /// <summary>Lets every managed box transfer power again, for when the mod stops managing them.</summary>
+    public static void RestoreVanillaPower()
+    {
+        foreach (ElectricalDeviceState state in ElectricalDeviceRegistry.AllStates.Values)
+        {
+            if (!state.Item.Removed && state.Item.GetComponent<PowerTransfer>() is { CanTransfer: false } pt)
+            {
+                pt.CanTransfer = true;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Turns the vanilla damage a box carries when the mod starts managing it (a beacon station, a wreck,
+    /// a save from before the mod) into faults and restores its condition. Vanilla repairing is switched
+    /// off for managed boxes, so the damage could never be repaired otherwise.
+    /// </summary>
+    public static void AdoptVanillaDamage(Item item, ElectricalDeviceState state)
+    {
+        float maxCondition = item.MaxCondition;
+        if (maxCondition <= 0f || item.Condition >= maxCondition - 0.01f) { return; }
+
+        if (item.Condition <= 0f)
+        {
+            state.FuseBlown = true;
+            state.Corrosion = Math.Max(state.Corrosion, 0.6f);
+        }
+        else
+        {
+            state.Corrosion = Math.Max(state.Corrosion, Math.Clamp(1.0f - item.Condition / maxCondition, 0f, 1f));
+        }
+
+        state.MarkDirty();
+        item.Condition = maxCondition;
+    }
+
+    // How far along the floor an open, live housing reaches someone standing in water, and how long it then
+    // leaves everyone alone. The pause is longer than the stun, so the victim can get away.
+    private const float OpenHousingShockReach = 150.0f;
+    private const float OpenHousingShockPause = 5.0f;
+    private const float MinShockWaterDepth = 8.0f;
 
     private static void CheckOpenHousingHazard(Item item, ElectricalDeviceState state, bool energized)
     {
         if (!state.HousingOpen || !energized || openShockCooldown > 0f) { return; }
 
+        Hull? hull = item.CurrentHull;
+        if (hull == null) { return; }
+
         foreach (Character c in Character.CharacterList)
         {
-            if (c.IsDead || c.Removed || !c.InWater || c.CurrentHull != item.CurrentHull) { continue; }
-            if (Vector2.DistanceSquared(c.WorldPosition, item.WorldPosition) > 45.0f * 45.0f) { continue; }
+            if (c.IsDead || c.Removed || c.CurrentHull != hull) { continue; }
+            if (MathF.Abs(c.WorldPosition.X - item.WorldPosition.X) > OpenHousingShockReach) { continue; }
+            if (!StandsInWater(c, hull)) { continue; }
 
             SafetyAndRepair.ApplyShock(c, baseBurn: 12.0f, baseStun: 1.5f, sourceItem: item, knockbackStrength: 0.90f);
-            openShockCooldown = 3.0f;
+            state.OpenHousingShockCount++;
+            openShockCooldown = OpenHousingShockPause;
             break;
         }
+    }
+
+    /// <summary>
+    /// Wading counts, not only swimming: Character.InWater turns true when the water is about chest-deep, and
+    /// by then it has usually reached the box as well and tripped its breaker.
+    /// </summary>
+    private static bool StandsInWater(Character character, Hull hull)
+    {
+        if (character.InWater) { return true; }
+        if (character.AnimController == null) { return false; }
+
+        float floorY = hull.Rect.Y - hull.Rect.Height;
+        if (hull.Surface - floorY < MinShockWaterDepth) { return false; }
+
+        float feetY = ConvertUnits.ToDisplayUnits(character.AnimController.GetColliderBottom().Y);
+        return feetY < hull.Surface;
     }
 
     /// <summary>
@@ -276,6 +400,7 @@ public static class ElectricalSimulator
     {
         float resilience = Math.Max(0.25f, ModSettings.HousingResilience);
         float tunedMult = state.FineTunedBonus > 0.05f ? 0.70f : 1.0f;
+        state.SurgeApplied = true;
         state.OverloadStress += (Math.Max(0.1f, excessVoltageRatio) * 0.35f * tunedMult / resilience) * dt;
         if (state.OverloadStress < 1.0f) { return; }
 

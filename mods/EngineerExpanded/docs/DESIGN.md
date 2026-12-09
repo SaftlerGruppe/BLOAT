@@ -1,6 +1,6 @@
 # EngineerExpanded — Gameplay Design
 
-Status: **Gameplay design settled (2026-12-08).** No code or XML implemented yet. Next step: research Barotrauma's electrical internals and author the technical architecture in `PLAN.md`.
+Status: **Gameplay design, settled 2026-12-08.** This is the intent, not a description of the mod: Junction Boxes are implemented (version 0.2.0), and where the code differs from this document, the code is what the mod continues from. What is built, and how it differs, is listed in [`PLAN.md`](PLAN.md) section 5; the player-facing description is the [`README`](../README.md).
 
 - **Mod Name:** EngineerExpanded
 - **Folder:** `mods/EngineerExpanded`

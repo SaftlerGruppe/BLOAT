@@ -66,6 +66,9 @@ public enum RepairActionKind
     TapeInsulation = 12,
     ReplaceControlBoard = 13,
     FineTune = 14,
+
+    /// <summary>Traitors only: stands in for the game's own sabotage, which works on the condition a managed device no longer uses.</summary>
+    Sabotage = 15,
 }
 
 /// <summary>

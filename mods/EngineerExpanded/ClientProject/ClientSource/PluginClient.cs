@@ -28,7 +28,7 @@ public partial class Plugin
 
     public partial void DisposeProjectSpecific()
     {
-        JunctionBoxUi.Clear();
+        JunctionBoxUi.DetachAll();
         ElectricalVfx.Dispose();
         SymptomIcons.Dispose();
         DiegeticCues.Reset();

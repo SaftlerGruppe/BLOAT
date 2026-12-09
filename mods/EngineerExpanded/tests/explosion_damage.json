@@ -1,0 +1,36 @@
+{
+  "name": "an explosion loosens terminals instead of lowering the condition",
+  "description": "The game's own damage path (Explosion -> Item.Condition), not a property written by the test.",
+  "setup": {
+    "mods": [
+      "EngineerExpanded"
+    ],
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Humpback",
+      "level_seed": "baroremote",
+      "jobs": [
+        "engineer"
+      ],
+      "lock_sub": true,
+      "difficulty": 0
+    },
+    "refs": {
+      "jb": {
+        "kind": "item",
+        "tag": "junctionbox"
+      }
+    }
+  },
+  "steps": [
+    {"call": "console_exec", "args": {"command": "enablecheats"}},
+    {"tick": 6},
+    {"call": "console_exec", "args": {"command": "ee_stress ${jb} explosion 200"}},
+    {"tick": 1},
+    {"call": "console_exec", "args": {"command": "ee_inspect ${jb}"}}
+  ],
+  "assert": [
+    {"property": "ConditionPercentage", "of": {"id": "$jb"}, "value": 100, "tolerance": 0.5},
+    {"log": "Loose=0.45 Cap=0.00"}
+  ]
+}

@@ -1,5 +1,7 @@
+using System.Linq;
 using System.Globalization;
 using Barotrauma;
+using Microsoft.Xna.Framework;
 using Barotrauma.Items.Components;
 using Barotrauma.Plugins;
 using EngineerExpanded.Simulation;
@@ -17,7 +19,7 @@ public static class DebugCommands
     public static void RegisterAll()
     {
         Register("ee_list",
-            "ee_list: Lists all managed Screwdriver-repaired electrical devices grouped by archetype.",
+            "ee_list: Lists the Junction Boxes the mod manages, grouped by archetype.",
             ListDevices);
 
         Register("ee_inspect",
@@ -33,8 +35,53 @@ public static class DebugCommands
             ClearDevice);
 
         Register("ee_stress",
-            "ee_stress <itemId> <moisture|impact|overload|emp> <amount>: Injects tolerance stress into a managed device.",
+            "ee_stress <itemId> <moisture|impact|overload|emp> <amount>: Injects tolerance stress into a managed device. "
+            + "ee_stress <itemId> surge <excessVoltage> <seconds>: holds an overvoltage on it. "
+            + "ee_stress <itemId> explosion <itemDamage>: sets off a real explosion at it.",
             InjectStress);
+
+        Register("ee_wear",
+            "ee_wear <seconds>: Ages every managed Junction Box by that many powered seconds under way, and counts them by severity.",
+            AgeDevices);
+
+        Register("ee_bystander",
+            "ee_bystander <itemId> <characterId> <dx> [waterDepth]: Puts a character on the floor dx pixels beside a managed device, and sets the water in that room to a depth in pixels.",
+            PlaceBystander);
+
+        Register("ee_traitor",
+            "ee_traitor <characterId> <0|1>: Marks a character as a traitor or clears the mark, to test sabotage.",
+            static (args, reply) =>
+            {
+                if (args.Length < 2 || !ushort.TryParse(args[0], out ushort id) || Entity.FindEntityByID(id) is not Character character)
+                {
+                    reply("Usage: ee_traitor <characterId> <0|1>");
+                    return;
+                }
+                character.IsTraitor = args[1] == "1";
+                reply($"[EngineerExpanded] {character.Name}: traitor={character.IsTraitor}");
+            });
+
+        Register("ee_rescan",
+            "ee_rescan: Starts managing Junction Boxes that appeared after the round started.",
+            static (_, reply) => reply($"[EngineerExpanded] Rescan: {ElectricalDeviceRegistry.RegisterMissing()} new device(s)."));
+
+        Register("ee_persist",
+            "ee_persist <save|load>: Keeps the state of the crew submarine's devices as a campaign save would, or applies what was kept (also in a later round).",
+            static (args, reply) =>
+            {
+                switch (args.Length > 0 ? args[0].ToLowerInvariant() : string.Empty)
+                {
+                    case "save":
+                        reply($"[EngineerExpanded] Persist: kept {CampaignPersistence.DebugSave()} device(s).");
+                        break;
+                    case "load":
+                        reply($"[EngineerExpanded] Persist: restored {CampaignPersistence.DebugLoad()} device(s).");
+                        break;
+                    default:
+                        reply("Usage: ee_persist <save|load>");
+                        break;
+                }
+            });
 
         Register("ee_action",
             "ee_action <itemId> <action> [characterId]: Executes a RepairActionKind on a managed device.",
@@ -72,9 +119,9 @@ public static class DebugCommands
 
         foreach (ElectricalDeviceState state in states.Take(15))
         {
-            Item? item = Entity.FindEntityByID(state.ItemId) as Item;
-            string name = item?.Name ?? "<missing>";
-            string hull = item?.CurrentHull?.DisplayName.Value ?? "outside";
+            Item item = state.Item;
+            string name = item.Name;
+            string hull = item.CurrentHull?.DisplayName.Value ?? "outside";
             reply($"  #{state.ItemId} {name} [{state.Archetype}] ({hull}) -> {state.Severity}");
         }
     }
@@ -89,7 +136,8 @@ public static class DebugCommands
 
         reply($"[EngineerExpanded] #{item.ID} {item.Name} [{state.Archetype}] Severity={state.Severity} Open={state.HousingOpen} BreakerOff={state.BreakerOff} Cond={item.Condition:0.#}/{item.MaxCondition:0.#} CanTransfer={(canTransfer?.ToString() ?? "N/A")}");
         reply($"  Faults: Moisture={state.Moisture:0.00} Corrosion={state.Corrosion:0.00} FuseBlown={state.FuseBlown} FuseBypassed={state.FuseBypassed} Loose={state.LooseTerminal:0.00} Cap={state.CapacitorDamage:0.00} Insul={state.InsulationDamage:0.00} Taped={state.InsulationTaped} BoardFried={state.ControlBoardFried} FineTuned={state.FineTunedBonus:0.00}");
-        reply($"  Stress: M={state.MoistureStress:0.00} I={state.ImpactStress:0.00} O={state.OverloadStress:0.00} E={state.EmpStress:0.00}");
+        reply($"  Stress: M={state.MoistureStress:0.00} I={state.ImpactStress:0.00} O={state.OverloadStress:0.00} E={state.EmpStress:0.00} Cutouts={state.IntermittentCutoutCount} Shocks={state.OpenHousingShockCount}");
+        reply($"  Wear pace: Corrosion x{state.CorrosionWearFactor:0.00} Loose x{state.LooseWearFactor:0.00}");
         reply($"  Meter: V={r.VoltagePercent:0.0}% (±{r.VoltageJitter:0.0}) Cont={r.Continuity} R={r.ResistanceOhms:0.0}Ohm Leak={r.LeakageMilliamps:0}mA Temp={r.TemperatureCelsius:0.0}C Ctrl={(r.HasControlBoard ? (r.ControlSignalOk ? "OK" : "FAULT") : "N/A")}");
     }
 
@@ -139,6 +187,51 @@ public static class DebugCommands
         reply($"[EngineerExpanded] Cleared #{item.ID} {item.Name}: Severity={state.Severity}");
     }
 
+    private static void AgeDevices(string[] args, Action<string> reply)
+    {
+        if (args.Length < 1 || !float.TryParse(args[0], NumberStyles.Float, CultureInfo.InvariantCulture, out float seconds) || seconds <= 0f)
+        {
+            reply("Usage: ee_wear <seconds>");
+            return;
+        }
+
+        var counts = new int[4];
+        foreach (ElectricalDeviceState state in ElectricalDeviceRegistry.AllStates.Values)
+        {
+            ElectricalSimulator.ApplyPassiveWear(state, Math.Max(0f, ModSettings.WearRate), seconds);
+            state.MarkDirty();
+            counts[(int)state.Severity]++;
+        }
+        reply($"[EngineerExpanded] Wear +{seconds:0} s: Healthy={counts[(int)FaultSeverity.Healthy]} Advisory={counts[(int)FaultSeverity.Advisory]} Degraded={counts[(int)FaultSeverity.Degraded]} Critical={counts[(int)FaultSeverity.Critical]}");
+    }
+
+    private static void PlaceBystander(string[] args, Action<string> reply)
+    {
+        if (args.Length < 3 || !ushort.TryParse(args[1], out ushort characterId)
+            || !float.TryParse(args[2], NumberStyles.Float, CultureInfo.InvariantCulture, out float dx))
+        {
+            reply("Usage: ee_bystander <itemId> <characterId> <dx> [waterDepth]");
+            return;
+        }
+        if (!TryResolveState(args, reply, out Item item, out _)) { return; }
+
+        Hull? hull = item.CurrentHull;
+        Character? bystander = Entity.FindEntityByID(characterId) as Character;
+        if (hull == null || bystander == null)
+        {
+            reply("[EngineerExpanded] The device is in no room, or there is no such character.");
+            return;
+        }
+
+        // Standing height above the floor, so the character does not have to fall there first.
+        bystander.TeleportTo(new Vector2(item.WorldPosition.X + dx, hull.WorldRect.Y - hull.Rect.Height + 110f));
+        if (args.Length > 3 && float.TryParse(args[3], NumberStyles.Float, CultureInfo.InvariantCulture, out float depth))
+        {
+            hull.WaterVolume = Math.Clamp(depth, 0f, hull.Rect.Height) * hull.Rect.Width;
+        }
+        reply($"[EngineerExpanded] Bystander {bystander.Name} placed {dx:0} px beside #{item.ID}.");
+    }
+
     private static void InjectStress(string[] args, Action<string> reply)
     {
         if (args.Length < 3)
@@ -153,7 +246,28 @@ public static class DebugCommands
             return;
         }
 
-        ElectricalSimulator.InjectStress(item, state, args[1], amount);
+        string kind = args[1].ToLowerInvariant();
+        if (kind == "surge")
+        {
+            if (args.Length < 4 || !float.TryParse(args[3], NumberStyles.Float, CultureInfo.InvariantCulture, out float seconds) || seconds <= 0f)
+            {
+                reply("Usage: ee_stress <itemId> surge <excessVoltage> <seconds>");
+                return;
+            }
+            state.DebugSurgeExcess = amount;
+            state.DebugSurgeTimer = seconds;
+            reply($"[EngineerExpanded] Surge on #{item.ID}: +{amount:0.00} over the overload voltage for {seconds:0.#} s.");
+            return;
+        }
+        if (kind == "explosion")
+        {
+            // The game's own damage path (Explosion -> Item.Condition), unlike the direct injections above.
+            new Explosion(range: 300f, force: 0f, damage: 0f, structureDamage: 0f, itemDamage: amount).Explode(item.WorldPosition, damageSource: null);
+            reply($"[EngineerExpanded] Explosion at #{item.ID} (item damage {amount:0.#}): Cond={item.Condition:0.#}/{item.MaxCondition:0.#} Loose={state.LooseTerminal:0.00} Stress I={state.ImpactStress:0.00}");
+            return;
+        }
+
+        ElectricalSimulator.InjectStress(item, state, kind, amount);
         reply($"[EngineerExpanded] Stressed #{item.ID} ({args[1]}={amount:0.00}): Severity={state.Severity} FuseBlown={state.FuseBlown} Cap={state.CapacitorDamage:0.00} Insul={state.InsulationDamage:0.00} Loose={state.LooseTerminal:0.00}");
     }
 
@@ -184,7 +298,8 @@ public static class DebugCommands
         }
 
         RepairActionResult result = SafetyAndRepair.TryExecuteAction(item, operatorChar, action, skipRangeCheck: true);
-        reply($"[EngineerExpanded] Action={action} Outcome={result.Outcome} Detail=\"{result.Detail}\" Severity={state.Severity} FuseBlown={state.FuseBlown}");
+        // Detail is the text key the clients get; Text is what English.xml (or the host's language) makes of it.
+        reply($"[EngineerExpanded] Action={action} Outcome={result.Outcome} Detail={result.Detail} Text=\"{Texts.Get(result.Detail)}\" Severity={state.Severity} FuseBlown={state.FuseBlown}");
         if (result.Readings is MultimeterReadings r)
         {
             reply($"  Meter: V={r.VoltagePercent:0.0}% (±{r.VoltageJitter:0.0}) Cont={r.Continuity} R={r.ResistanceOhms:0.0}Ohm Leak={r.LeakageMilliamps:0}mA Temp={r.TemperatureCelsius:0.0}C");
@@ -211,7 +326,7 @@ public static class DebugCommands
         {
             if (!ElectricalDeviceRegistry.IsManagedElectricalItem(found))
             {
-                reply($"Item #{id} ({found.Name}) is not a managed Screwdriver-repaired electrical device.");
+                reply($"Item #{id} ({found.Name}) is not a Junction Box the mod manages.");
                 return false;
             }
             state = ElectricalDeviceRegistry.GetOrRegister(found);

@@ -23,7 +23,10 @@ internal static class RepairableAndConditionPatches
     [HarmonyPrefix]
     private static bool BlockVanillaRepairProgressBar(Repairable __instance, Repairable.FixActions action, ref bool __result)
     {
-        if (action == Repairable.FixActions.Repair && ElectricalDeviceRegistry.TryGet(__instance.Item, out _))
+        // Vanilla repair and sabotage both work on the condition, which a managed device keeps at full: the
+        // fixer would stay busy forever. Sabotage is RepairActionKind.Sabotage in the Maintenance window instead.
+        if (action is Repairable.FixActions.Repair or Repairable.FixActions.Sabotage
+            && ElectricalDeviceRegistry.TryGet(__instance.Item, out _))
         {
             __result = false;
             return false;

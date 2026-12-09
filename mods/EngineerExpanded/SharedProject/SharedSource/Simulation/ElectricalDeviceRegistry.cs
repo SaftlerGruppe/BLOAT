@@ -61,13 +61,22 @@ public static class ElectricalDeviceRegistry
     public static void RefreshAll()
     {
         States.Clear();
+        RegisterMissing();
+    }
+
+    /// <summary>Registers managed devices that are not tracked yet (spawned mid-round). Returns how many.</summary>
+    public static int RegisterMissing()
+    {
+        int added = 0;
         foreach (Item item in Item.ItemList)
         {
-            if (IsManagedElectricalItem(item))
+            if (IsManagedElectricalItem(item) && !TryGet(item, out _))
             {
                 GetOrRegister(item);
+                added++;
             }
         }
+        return added;
     }
 
     public static bool TryGet(Item? item, out ElectricalDeviceState state)
@@ -78,26 +87,53 @@ public static class ElectricalDeviceRegistry
             return false;
         }
 
-        return States.TryGetValue(item.ID, out state!);
+        // The id of a removed device may belong to another item by now.
+        if (States.TryGetValue(item.ID, out state!) && ReferenceEquals(state.Item, item))
+        {
+            return true;
+        }
+        state = null!;
+        return false;
     }
 
     public static bool TryGetById(ushort itemId, out ElectricalDeviceState state)
     {
-        return States.TryGetValue(itemId, out state!);
+        if (States.TryGetValue(itemId, out state!) && !state.Item.Removed)
+        {
+            return true;
+        }
+        state = null!;
+        return false;
     }
 
     public static ElectricalDeviceState GetOrRegister(Item item)
     {
-        if (States.TryGetValue(item.ID, out ElectricalDeviceState? existing))
+        if (TryGet(item, out ElectricalDeviceState existing))
         {
             return existing;
         }
 
         DeviceArchetype archetype = ClassifyArchetype(item);
         bool hasBoard = ShouldHaveControlBoard(item, archetype);
-        var created = new ElectricalDeviceState(item.ID, archetype, hasBoard);
+        var created = new ElectricalDeviceState(item, archetype, hasBoard);
         States[item.ID] = created;
+        if (GameMain.NetworkMember is not { IsClient: true })
+        {
+            ElectricalSimulator.AdoptVanillaDamage(item, created);
+        }
         return created;
+    }
+
+    /// <summary>Forgets devices whose item is gone, so a reused entity id never inherits their state.</summary>
+    public static void RemoveStale()
+    {
+        List<ushort>? stale = null;
+        foreach ((ushort id, ElectricalDeviceState state) in States)
+        {
+            if (state.Item.Removed) { (stale ??= new List<ushort>()).Add(id); }
+        }
+        if (stale == null) { return; }
+        foreach (ushort id in stale) { States.Remove(id); }
     }
 
     public static void Clear()

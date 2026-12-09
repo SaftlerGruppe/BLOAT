@@ -21,6 +21,7 @@ public enum ActionOutcome
     OutOfRange = 11,
 }
 
+/// <param name="Detail">A text key for <see cref="Texts.Get"/>: the server sends the key, every client shows it in its own language.</param>
 public readonly record struct RepairActionResult(
     ActionOutcome Outcome,
     string Detail,
@@ -83,30 +84,32 @@ public static class SafetyAndRepair
             RepairActionKind.ReflowSolder => (5.5f, 2.4f),
             RepairActionKind.ReplaceCapacitor or RepairActionKind.RewireInsulation => (8.0f, 3.6f),
             RepairActionKind.FineTune => (5.0f, 2.5f),
+            RepairActionKind.Sabotage => (8.0f, 3.6f),
             _ => (2.5f, 1.2f),
         };
 
         return MathHelper.Lerp(low, high, skill01) * mult;
     }
 
+    /// <param name="reason">A text key for <see cref="Texts.Get"/>, empty when the action may start.</param>
     public static bool CanStartAction(Item item, Character character, RepairActionKind action, out string reason)
     {
         reason = string.Empty;
         if (item == null || item.Removed || character == null || character.IsDead || character.IsIncapacitated)
         {
-            reason = "Cannot perform action right now.";
+            reason = "msg_cannot_act";
             return false;
         }
 
         if (!ElectricalDeviceRegistry.TryGet(item, out ElectricalDeviceState state))
         {
-            reason = "Not an electrical device.";
+            reason = "msg_not_managed";
             return false;
         }
 
         if (Vector2.DistanceSquared(character.WorldPosition, item.WorldPosition) > MaxActionRange * MaxActionRange)
         {
-            reason = "Move closer.";
+            reason = "msg_move_closer";
             return false;
         }
 
@@ -117,73 +120,83 @@ public static class SafetyAndRepair
 
         if (action == RepairActionKind.OpenHousing)
         {
-            if (state.HousingOpen) { reason = "Already open."; return false; }
-            if (!TryFindScrewdriver(character, out _, out _)) { reason = "Requires a Screwdriver."; return false; }
+            if (state.HousingOpen) { reason = "msg_already_open"; return false; }
+            if (!TryFindScrewdriver(character, out _, out _)) { reason = "msg_requires_screwdriver"; return false; }
             return true;
         }
 
         if (action == RepairActionKind.CloseHousing)
         {
-            if (!state.HousingOpen) { reason = "Already sealed."; return false; }
-            if (!TryFindScrewdriver(character, out _, out _)) { reason = "Requires a Screwdriver."; return false; }
+            if (!state.HousingOpen) { reason = "msg_already_sealed"; return false; }
+            if (!TryFindScrewdriver(character, out _, out _)) { reason = "msg_requires_screwdriver"; return false; }
             return true;
         }
 
         if (!state.HousingOpen)
         {
-            reason = "Cover is sealed.";
+            reason = "msg_cover_sealed";
             return false;
         }
 
         switch (action)
         {
             case RepairActionKind.ProbeMultimeter:
-                if (FindInventoryItem(character, ItemIds.Multimeter) == null) { reason = "Requires a Multimeter."; return false; }
+                if (FindInventoryItem(character, ItemIds.Multimeter) == null) { reason = "msg_requires_multimeter"; return false; }
                 return true;
             case RepairActionKind.DryMoisture:
-                if (FindInventoryItem(character, ItemIds.DryingSpray) == null) { reason = "Requires Compressed Air Spray."; return false; }
+                if (FindInventoryItem(character, ItemIds.DryingSpray) == null) { reason = "msg_requires_spray"; return false; }
+                if (!NeedsDrying(state)) { reason = NothingToDry; return false; }
                 return true;
             case RepairActionKind.CleanCorrosion:
-                if (FindInventoryItem(character, ItemIds.SteelWool) == null) { reason = "Requires Steel Wool."; return false; }
+                if (FindInventoryItem(character, ItemIds.SteelWool) == null) { reason = "msg_requires_steelwool"; return false; }
                 return true;
             case RepairActionKind.ReplaceFuse:
-                if (FindInventoryItem(character, ItemIds.Fuse) == null) { reason = "Requires an Electrical Fuse."; return false; }
+                if (FindInventoryItem(character, ItemIds.Fuse) == null) { reason = "msg_requires_fuse"; return false; }
+                if (!NeedsFuse(state)) { reason = FuseIntact; return false; }
                 return true;
             case RepairActionKind.BypassFuse:
             case RepairActionKind.RewireInsulation:
                 if (action == RepairActionKind.RewireInsulation && !TryFindScrewdriver(character, out _, out _))
                 {
-                    reason = "Requires a Screwdriver.";
+                    reason = "msg_requires_screwdriver";
                     return false;
                 }
-                if (FindInventoryItem(character, ItemIds.Wire, ItemIds.Copper) == null) { reason = "Requires Copper Wire or Wire."; return false; }
+                if (FindInventoryItem(character, ItemIds.Wire, ItemIds.Copper) == null) { reason = "msg_requires_wire"; return false; }
+                if (action == RepairActionKind.BypassFuse && !state.FuseBlown) { reason = NoBlownFuse; return false; }
+                if (action == RepairActionKind.RewireInsulation && !NeedsRewiring(state)) { reason = WiringSound; return false; }
                 return true;
             case RepairActionKind.TightenTerminal:
-                if (!TryFindScrewdriver(character, out _, out _)) { reason = "Requires a Screwdriver."; return false; }
+                if (!TryFindScrewdriver(character, out _, out _)) { reason = "msg_requires_screwdriver"; return false; }
                 return true;
             case RepairActionKind.ReflowSolder:
-                if (FindInventoryItem(character, ItemIds.SolderingIron) == null) { reason = "Requires a Soldering Iron."; return false; }
+                if (FindInventoryItem(character, ItemIds.SolderingIron) == null) { reason = "msg_requires_solderingiron"; return false; }
                 return true;
             case RepairActionKind.ReplaceCapacitor:
-                if (FindInventoryItem(character, ItemIds.SolderingIron) == null) { reason = "Requires a Soldering Iron."; return false; }
-                if (FindInventoryItem(character, ItemIds.Capacitor) == null) { reason = "Requires a Capacitor."; return false; }
+                if (FindInventoryItem(character, ItemIds.SolderingIron) == null) { reason = "msg_requires_solderingiron"; return false; }
+                if (FindInventoryItem(character, ItemIds.Capacitor) == null) { reason = "msg_requires_capacitor"; return false; }
                 return true;
             case RepairActionKind.TapeInsulation:
-                if (FindInventoryItem(character, ItemIds.ElectricalTape) == null) { reason = "Requires Electrical Tape."; return false; }
+                if (FindInventoryItem(character, ItemIds.ElectricalTape) == null) { reason = "msg_requires_tape"; return false; }
+                if (!NeedsTape(state)) { reason = state.InsulationTaped ? AlreadyTaped : WiringSound; return false; }
                 return true;
             case RepairActionKind.FineTune:
-                if (!state.IsHealthyForTuning) { reason = "Repair all faults first."; return false; }
+                if (!state.IsHealthyForTuning) { reason = "msg_tuning_needs_healthy"; return false; }
                 if (!TryFindScrewdriver(character, out _, out _) || FindInventoryItem(character, ItemIds.Multimeter) == null)
                 {
-                    reason = "Requires Screwdriver & Multimeter.";
+                    reason = "msg_tuning_needs_tools";
                     return false;
                 }
                 bool hasTalent = character.GetStatValue(StatTypes.MaxRepairConditionMultiplierElectrical) > 0f;
                 if (character.GetSkillLevel(ItemIds.ElectricalSkill) < 65.0f && !hasTalent)
                 {
-                    reason = "Requires Electrical skill 65+.";
+                    reason = "msg_tuning_needs_skill";
                     return false;
                 }
+                return true;
+            case RepairActionKind.Sabotage:
+                if (!character.IsTraitor) { reason = "msg_not_traitor"; return false; }
+                if (!TryFindScrewdriver(character, out _, out _)) { reason = "msg_requires_screwdriver"; return false; }
+                if (IsSabotaged(state)) { reason = "msg_already_sabotaged"; return false; }
                 return true;
             default:
                 return false;
@@ -198,17 +211,17 @@ public static class SafetyAndRepair
     {
         if (item == null || item.Removed || character == null || character.IsDead || character.IsIncapacitated)
         {
-            return new RepairActionResult(ActionOutcome.NotApplicable, "Invalid target or operator.");
+            return new RepairActionResult(ActionOutcome.NotApplicable, "msg_cannot_act");
         }
 
         if (!ElectricalDeviceRegistry.TryGet(item, out ElectricalDeviceState state))
         {
-            return new RepairActionResult(ActionOutcome.NotApplicable, "Device is not electrically managed.");
+            return new RepairActionResult(ActionOutcome.NotApplicable, "msg_not_managed");
         }
 
         if (!skipRangeCheck && Vector2.DistanceSquared(character.WorldPosition, item.WorldPosition) > MaxActionRange * MaxActionRange)
         {
-            return new RepairActionResult(ActionOutcome.OutOfRange, "Move closer to service this device.");
+            return new RepairActionResult(ActionOutcome.OutOfRange, "msg_move_closer");
         }
 
         float skill = character.GetSkillLevel(ItemIds.ElectricalSkill);
@@ -227,7 +240,7 @@ public static class SafetyAndRepair
                         state.FuseBlown = true;
                         state.MarkDirty();
                         Plugin.EmitElectricalEffect(item, character, ElectricalEffectKind.WetShort);
-                        return new RepairActionResult(ActionOutcome.WetFuseReblew, "Breaker closed on wet internals — fuse blew immediately!");
+                        return new RepairActionResult(ActionOutcome.WetFuseReblew, "msg_breaker_wet_fuse_blew");
                     }
                     if (state.FuseBypassed)
                     {
@@ -239,89 +252,93 @@ public static class SafetyAndRepair
                         }
                         state.MarkDirty();
                         Plugin.EmitElectricalEffect(item, character, ElectricalEffectKind.WetShort);
-                        return new RepairActionResult(ActionOutcome.WetFuseReblew, "Wet short on bypassed fuse damaged wiring!");
+                        return new RepairActionResult(ActionOutcome.WetFuseReblew, "msg_breaker_wet_bypass");
                     }
                 }
-                return new RepairActionResult(ActionOutcome.Success, state.BreakerOff ? "Local breaker switched OFF (isolated)." : "Local breaker switched ON.");
+                return new RepairActionResult(ActionOutcome.Success, state.BreakerOff ? "msg_breaker_off" : "msg_breaker_on");
 
             case RepairActionKind.OpenHousing:
             {
                 if (state.HousingOpen)
                 {
-                    return new RepairActionResult(ActionOutcome.Success, "Housing is already open.");
+                    return new RepairActionResult(ActionOutcome.Success, "msg_already_open");
                 }
                 if (!TryFindScrewdriver(character, out Item? driver, out bool isVde))
                 {
-                    return new RepairActionResult(ActionOutcome.MissingToolOrPart, "Requires a Screwdriver or Insulated Screwdriver.");
+                    return new RepairActionResult(ActionOutcome.MissingToolOrPart, "msg_requires_screwdriver");
                 }
                 state.HousingOpen = true;
                 state.MarkDirty();
                 if (live && MaybeShockOnLiveWork(character, item, isVde, skill01, state.Archetype))
                 {
-                    return new RepairActionResult(ActionOutcome.Shocked, "Housing opened, but live voltage shocked you!");
+                    return new RepairActionResult(ActionOutcome.Shocked, "msg_opened_shocked");
                 }
-                return new RepairActionResult(ActionOutcome.Success, "Housing opened.");
+                return new RepairActionResult(ActionOutcome.Success, "msg_opened");
             }
 
             case RepairActionKind.CloseHousing:
             {
                 if (!state.HousingOpen)
                 {
-                    return new RepairActionResult(ActionOutcome.Success, "Housing is already closed.");
+                    return new RepairActionResult(ActionOutcome.Success, "msg_already_sealed");
                 }
                 if (!TryFindScrewdriver(character, out _, out _))
                 {
-                    return new RepairActionResult(ActionOutcome.MissingToolOrPart, "Requires a Screwdriver or Insulated Screwdriver.");
+                    return new RepairActionResult(ActionOutcome.MissingToolOrPart, "msg_requires_screwdriver");
                 }
                 state.HousingOpen = false;
                 state.MarkDirty();
-                return new RepairActionResult(ActionOutcome.Success, "Housing secured and sealed.");
+                return new RepairActionResult(ActionOutcome.Success, "msg_closed");
             }
 
             case RepairActionKind.ProbeMultimeter:
             {
                 if (!state.HousingOpen)
                 {
-                    return new RepairActionResult(ActionOutcome.HousingMustBeOpen, "Open the housing before probing.");
+                    return new RepairActionResult(ActionOutcome.HousingMustBeOpen, "msg_open_first");
                 }
                 if (FindInventoryItem(character, ItemIds.Multimeter) == null)
                 {
-                    return new RepairActionResult(ActionOutcome.MissingToolOrPart, "Requires a Multimeter.");
+                    return new RepairActionResult(ActionOutcome.MissingToolOrPart, "msg_requires_multimeter");
                 }
                 float liveVoltage = live ? (item.GetComponent<Powered>()?.Voltage ?? 1.0f) : 0f;
                 MultimeterReadings readings = state.ComputeReadings(skill01, liveVoltage);
-                return new RepairActionResult(ActionOutcome.Success, "Multimeter readings updated.", readings);
+                return new RepairActionResult(ActionOutcome.Success, "msg_probed", readings);
             }
 
             case RepairActionKind.DryMoisture:
             {
                 if (!state.HousingOpen)
                 {
-                    return new RepairActionResult(ActionOutcome.HousingMustBeOpen, "Open the housing first.");
+                    return new RepairActionResult(ActionOutcome.HousingMustBeOpen, "msg_open_first");
                 }
                 Item? spray = FindInventoryItem(character, ItemIds.DryingSpray);
                 if (spray == null)
                 {
-                    return new RepairActionResult(ActionOutcome.MissingToolOrPart, "Requires Compressed Air Spray.");
+                    return new RepairActionResult(ActionOutcome.MissingToolOrPart, "msg_requires_spray");
+                }
+                if (!NeedsDrying(state))
+                {
+                    return new RepairActionResult(ActionOutcome.NotApplicable, NothingToDry);
                 }
                 state.Moisture = 0f;
                 state.MoistureStress = 0f;
                 ConsumeUse(spray, 20.0f);
                 AwardElectricalXp(character);
                 state.MarkDirty();
-                return new RepairActionResult(ActionOutcome.Success, "Internal moisture cleared.");
+                return new RepairActionResult(ActionOutcome.Success, "msg_dried");
             }
 
             case RepairActionKind.CleanCorrosion:
             {
                 if (!state.HousingOpen)
                 {
-                    return new RepairActionResult(ActionOutcome.HousingMustBeOpen, "Open the housing first.");
+                    return new RepairActionResult(ActionOutcome.HousingMustBeOpen, "msg_open_first");
                 }
                 Item? wool = FindInventoryItem(character, ItemIds.SteelWool);
                 if (wool == null)
                 {
-                    return new RepairActionResult(ActionOutcome.MissingToolOrPart, "Requires Steel Wool.");
+                    return new RepairActionResult(ActionOutcome.MissingToolOrPart, "msg_requires_steelwool");
                 }
                 ConsumeUse(wool, 20.0f);
 
@@ -333,83 +350,93 @@ public static class SafetyAndRepair
                         state.FuseBlown = true;
                     }
                     state.MarkDirty();
-                    return new RepairActionResult(ActionOutcome.Shocked, "Steel wool shorted live contacts!");
+                    return new RepairActionResult(ActionOutcome.Shocked, "msg_steelwool_live");
                 }
 
                 if (state.Moisture >= 0.20f)
                 {
                     state.Corrosion = Math.Max(0f, state.Corrosion - 0.12f);
                     state.MarkDirty();
-                    return new RepairActionResult(ActionOutcome.WetContactsIneffective, "Contacts are still wet — dry the housing first or corrosion returns.");
+                    return new RepairActionResult(ActionOutcome.WetContactsIneffective, "msg_clean_wet");
                 }
 
                 state.Corrosion = 0f;
                 AwardElectricalXp(character);
                 state.MarkDirty();
-                return new RepairActionResult(ActionOutcome.Success, "Contacts scrubbed clean.");
+                return new RepairActionResult(ActionOutcome.Success, "msg_cleaned");
             }
 
             case RepairActionKind.ReplaceFuse:
             {
                 if (!state.HousingOpen)
                 {
-                    return new RepairActionResult(ActionOutcome.HousingMustBeOpen, "Open the housing first.");
+                    return new RepairActionResult(ActionOutcome.HousingMustBeOpen, "msg_open_first");
                 }
                 Item? fuse = FindInventoryItem(character, ItemIds.Fuse);
                 if (fuse == null)
                 {
-                    return new RepairActionResult(ActionOutcome.MissingToolOrPart, "Requires an Electrical Fuse.");
+                    return new RepairActionResult(ActionOutcome.MissingToolOrPart, "msg_requires_fuse");
+                }
+                if (!NeedsFuse(state))
+                {
+                    return new RepairActionResult(ActionOutcome.NotApplicable, FuseIntact);
                 }
                 ConsumeSingle(fuse);
                 state.FuseBlown = false;
                 state.FuseBypassed = false;
                 state.OverloadStress = 0f;
 
-                if (IsLive(item, state) && state.Moisture >= 0.25f)
+                // Decided by the breaker like closing it on wet internals: a box whose fuse was out is cut off
+                // from the grid and reads 0 V, so it never counts as live at this moment.
+                if (!state.BreakerOff && state.Moisture >= 0.25f)
                 {
                     state.FuseBlown = true;
                     state.MarkDirty();
                     Plugin.EmitElectricalEffect(item, character, ElectricalEffectKind.WetShort);
-                    return new RepairActionResult(ActionOutcome.WetFuseReblew, "Inserted fuse into wet live circuit — blew immediately!");
+                    return new RepairActionResult(ActionOutcome.WetFuseReblew, "msg_fuse_wet_blew");
                 }
 
                 AwardElectricalXp(character);
                 state.MarkDirty();
-                return new RepairActionResult(ActionOutcome.Success, "New fuse installed.");
+                return new RepairActionResult(ActionOutcome.Success, "msg_fuse_replaced");
             }
 
             case RepairActionKind.BypassFuse:
             {
                 if (!state.HousingOpen)
                 {
-                    return new RepairActionResult(ActionOutcome.HousingMustBeOpen, "Open the housing first.");
+                    return new RepairActionResult(ActionOutcome.HousingMustBeOpen, "msg_open_first");
                 }
                 Item? wire = FindInventoryItem(character, ItemIds.Wire, ItemIds.Copper);
                 if (wire == null)
                 {
-                    return new RepairActionResult(ActionOutcome.MissingToolOrPart, "Requires Copper Wire or Wire.");
+                    return new RepairActionResult(ActionOutcome.MissingToolOrPart, "msg_requires_wire");
+                }
+                if (!state.FuseBlown)
+                {
+                    return new RepairActionResult(ActionOutcome.NotApplicable, NoBlownFuse);
                 }
                 ConsumeSingle(wire);
                 state.FuseBlown = false;
                 state.FuseBypassed = true;
                 state.OverloadStress = 0f;
                 state.MarkDirty();
-                return new RepairActionResult(ActionOutcome.Success, "Fuse bypassed (PROVISIONAL — no surge protection!).");
+                return new RepairActionResult(ActionOutcome.Success, "msg_fuse_bypassed");
             }
 
             case RepairActionKind.TightenTerminal:
             {
                 if (!state.HousingOpen)
                 {
-                    return new RepairActionResult(ActionOutcome.HousingMustBeOpen, "Open the housing first.");
+                    return new RepairActionResult(ActionOutcome.HousingMustBeOpen, "msg_open_first");
                 }
                 if (!TryFindScrewdriver(character, out _, out bool isVde))
                 {
-                    return new RepairActionResult(ActionOutcome.MissingToolOrPart, "Requires a Screwdriver or Insulated Screwdriver.");
+                    return new RepairActionResult(ActionOutcome.MissingToolOrPart, "msg_requires_screwdriver");
                 }
                 if (live && MaybeShockOnLiveWork(character, item, isVde, skill01, state.Archetype))
                 {
-                    return new RepairActionResult(ActionOutcome.Shocked, "Shocked while tightening live terminals!");
+                    return new RepairActionResult(ActionOutcome.Shocked, "msg_tighten_shocked");
                 }
 
                 float reduction = 0.45f + skill01 * 0.55f;
@@ -418,24 +445,24 @@ public static class SafetyAndRepair
                 AwardElectricalXp(character);
                 state.MarkDirty();
                 return new RepairActionResult(ActionOutcome.Success, state.LooseTerminal > 0.05f
-                    ? "Terminal tightened, but solder joint still needs reflowing."
-                    : "Terminals tightened.");
+                    ? "msg_tightened_partly"
+                    : "msg_tightened");
             }
 
             case RepairActionKind.ReflowSolder:
             {
                 if (!state.HousingOpen)
                 {
-                    return new RepairActionResult(ActionOutcome.HousingMustBeOpen, "Open the housing first.");
+                    return new RepairActionResult(ActionOutcome.HousingMustBeOpen, "msg_open_first");
                 }
                 if (FindInventoryItem(character, ItemIds.SolderingIron) == null)
                 {
-                    return new RepairActionResult(ActionOutcome.MissingToolOrPart, "Requires a Soldering Iron.");
+                    return new RepairActionResult(ActionOutcome.MissingToolOrPart, "msg_requires_solderingiron");
                 }
                 if (live)
                 {
                     TriggerArcFlash(character, item, state);
-                    return new RepairActionResult(ActionOutcome.ArcFlash, "Arc flash! Soldering a live circuit caused burns and component damage.");
+                    return new RepairActionResult(ActionOutcome.ArcFlash, "msg_solder_arcflash");
                 }
 
                 // Cold solder risk at low Electrical skill (< 35)
@@ -449,62 +476,66 @@ public static class SafetyAndRepair
                     }
                     AwardElectricalXp(character, 0.35f);
                     state.MarkDirty();
-                    return new RepairActionResult(ActionOutcome.Success, "Cold solder joint — needs reflow.");
+                    return new RepairActionResult(ActionOutcome.Success, "msg_solder_cold");
                 }
 
                 state.LooseTerminal = 0f;
                 state.ImpactStress = 0f;
                 AwardElectricalXp(character);
                 state.MarkDirty();
-                return new RepairActionResult(ActionOutcome.Success, "Solder joints reflowed cleanly.");
+                return new RepairActionResult(ActionOutcome.Success, "msg_soldered");
             }
 
             case RepairActionKind.ReplaceCapacitor:
             {
                 if (!state.HousingOpen)
                 {
-                    return new RepairActionResult(ActionOutcome.HousingMustBeOpen, "Open the housing first.");
+                    return new RepairActionResult(ActionOutcome.HousingMustBeOpen, "msg_open_first");
                 }
                 if (FindInventoryItem(character, ItemIds.SolderingIron) == null)
                 {
-                    return new RepairActionResult(ActionOutcome.MissingToolOrPart, "Requires a Soldering Iron.");
+                    return new RepairActionResult(ActionOutcome.MissingToolOrPart, "msg_requires_solderingiron");
                 }
                 Item? cap = FindInventoryItem(character, ItemIds.Capacitor);
                 if (cap == null)
                 {
-                    return new RepairActionResult(ActionOutcome.MissingToolOrPart, "Requires a replacement Capacitor.");
+                    return new RepairActionResult(ActionOutcome.MissingToolOrPart, "msg_requires_capacitor");
                 }
                 if (live)
                 {
                     TriggerArcFlash(character, item, state);
-                    return new RepairActionResult(ActionOutcome.ArcFlash, "Arc flash! Isolate the breaker before soldering a capacitor.");
+                    return new RepairActionResult(ActionOutcome.ArcFlash, "msg_capacitor_arcflash");
                 }
 
                 ConsumeSingle(cap);
                 state.CapacitorDamage = 0f;
                 AwardElectricalXp(character);
                 state.MarkDirty();
-                return new RepairActionResult(ActionOutcome.Success, "Capacitor desoldered and replaced.");
+                return new RepairActionResult(ActionOutcome.Success, "msg_capacitor_replaced");
             }
 
             case RepairActionKind.RewireInsulation:
             {
                 if (!state.HousingOpen)
                 {
-                    return new RepairActionResult(ActionOutcome.HousingMustBeOpen, "Open the housing first.");
+                    return new RepairActionResult(ActionOutcome.HousingMustBeOpen, "msg_open_first");
                 }
                 if (!TryFindScrewdriver(character, out _, out bool isVde))
                 {
-                    return new RepairActionResult(ActionOutcome.MissingToolOrPart, "Requires a Screwdriver.");
+                    return new RepairActionResult(ActionOutcome.MissingToolOrPart, "msg_requires_screwdriver");
                 }
                 Item? wire = FindInventoryItem(character, ItemIds.Wire, ItemIds.Copper);
                 if (wire == null)
                 {
-                    return new RepairActionResult(ActionOutcome.MissingToolOrPart, "Requires Copper Wire or Wire.");
+                    return new RepairActionResult(ActionOutcome.MissingToolOrPart, "msg_requires_wire");
+                }
+                if (!NeedsRewiring(state))
+                {
+                    return new RepairActionResult(ActionOutcome.NotApplicable, WiringSound);
                 }
                 if (live && MaybeShockOnLiveWork(character, item, isVde, skill01, state.Archetype))
                 {
-                    return new RepairActionResult(ActionOutcome.Shocked, "Shocked while stripping live wiring!");
+                    return new RepairActionResult(ActionOutcome.Shocked, "msg_rewire_shocked");
                 }
 
                 ConsumeSingle(wire);
@@ -513,89 +544,149 @@ public static class SafetyAndRepair
                 state.FireHeatTimer = 0f;
                 AwardElectricalXp(character);
                 state.MarkDirty();
-                return new RepairActionResult(ActionOutcome.Success, "Damaged leads rewired cleanly.");
+                return new RepairActionResult(ActionOutcome.Success, "msg_rewired");
             }
 
             case RepairActionKind.TapeInsulation:
             {
                 if (!state.HousingOpen)
                 {
-                    return new RepairActionResult(ActionOutcome.HousingMustBeOpen, "Open the housing first.");
+                    return new RepairActionResult(ActionOutcome.HousingMustBeOpen, "msg_open_first");
                 }
                 Item? tape = FindInventoryItem(character, ItemIds.ElectricalTape);
                 if (tape == null)
                 {
-                    return new RepairActionResult(ActionOutcome.MissingToolOrPart, "Requires Electrical Tape.");
+                    return new RepairActionResult(ActionOutcome.MissingToolOrPart, "msg_requires_tape");
+                }
+                if (!NeedsTape(state))
+                {
+                    return new RepairActionResult(ActionOutcome.NotApplicable, state.InsulationTaped ? AlreadyTaped : WiringSound);
                 }
                 ConsumeUse(tape, 25.0f);
                 state.InsulationTaped = true;
                 state.MarkDirty();
-                return new RepairActionResult(ActionOutcome.Success, "Scorched wiring wrapped with Electrical Tape (PROVISIONAL).");
+                return new RepairActionResult(ActionOutcome.Success, "msg_taped");
             }
 
             case RepairActionKind.ReplaceControlBoard:
             {
                 if (!state.HasControlBoard)
                 {
-                    return new RepairActionResult(ActionOutcome.NotApplicable, "This device does not contain a control board.");
+                    return new RepairActionResult(ActionOutcome.NotApplicable, "msg_no_control_board");
                 }
                 if (!state.HousingOpen)
                 {
-                    return new RepairActionResult(ActionOutcome.HousingMustBeOpen, "Open the housing first.");
+                    return new RepairActionResult(ActionOutcome.HousingMustBeOpen, "msg_open_first");
                 }
                 if (FindInventoryItem(character, ItemIds.SolderingIron) == null)
                 {
-                    return new RepairActionResult(ActionOutcome.MissingToolOrPart, "Requires a Soldering Iron.");
+                    return new RepairActionResult(ActionOutcome.MissingToolOrPart, "msg_requires_solderingiron");
                 }
                 Item? fpga = FindInventoryItem(character, ItemIds.FpgaCircuit);
                 if (fpga == null)
                 {
-                    return new RepairActionResult(ActionOutcome.MissingToolOrPart, "Requires an FPGA Circuit.");
+                    return new RepairActionResult(ActionOutcome.MissingToolOrPart, "msg_requires_fpga");
                 }
                 ConsumeSingle(fpga);
                 if (live)
                 {
                     TriggerArcFlash(character, item, state);
-                    return new RepairActionResult(ActionOutcome.ArcFlash, "Arc flash destroyed the replacement FPGA circuit! Turn off the breaker first.");
+                    return new RepairActionResult(ActionOutcome.ArcFlash, "msg_board_arcflash");
                 }
 
                 state.ControlBoardFried = false;
                 state.EmpStress = 0f;
                 AwardElectricalXp(character);
                 state.MarkDirty();
-                return new RepairActionResult(ActionOutcome.Success, "Control board replaced.");
+                return new RepairActionResult(ActionOutcome.Success, "msg_board_replaced");
             }
 
             case RepairActionKind.FineTune:
             {
                 if (!state.HousingOpen)
                 {
-                    return new RepairActionResult(ActionOutcome.HousingMustBeOpen, "Open the housing first.");
+                    return new RepairActionResult(ActionOutcome.HousingMustBeOpen, "msg_open_first");
                 }
                 if (!state.IsHealthyForTuning)
                 {
-                    return new RepairActionResult(ActionOutcome.NotHealthyForTuning, "Repair all faults and jury-rigs before fine-tuning.");
+                    return new RepairActionResult(ActionOutcome.NotHealthyForTuning, "msg_tuning_needs_healthy");
                 }
                 if (!TryFindScrewdriver(character, out _, out _) || FindInventoryItem(character, ItemIds.Multimeter) == null)
                 {
-                    return new RepairActionResult(ActionOutcome.MissingToolOrPart, "Fine-tuning requires both a Screwdriver and a Multimeter.");
+                    return new RepairActionResult(ActionOutcome.MissingToolOrPart, "msg_tuning_needs_tools");
                 }
                 bool hasTalent = character.GetStatValue(StatTypes.MaxRepairConditionMultiplierElectrical) > 0f;
                 if (skill < 65.0f && !hasTalent)
                 {
-                    return new RepairActionResult(ActionOutcome.SkillTooLow, "Requires Electrical skill 65+ or an Overclocking talent.");
+                    return new RepairActionResult(ActionOutcome.SkillTooLow, "msg_tuning_needs_skill");
                 }
 
                 state.FineTunedBonus = 1.0f;
                 AwardElectricalXp(character);
                 state.MarkDirty();
-                return new RepairActionResult(ActionOutcome.Success, "Device calibrated and fine-tuned for peak efficiency.");
+                return new RepairActionResult(ActionOutcome.Success, "msg_tuned");
+            }
+
+            case RepairActionKind.Sabotage:
+            {
+                // Checked here and not only in the interface: the server runs whatever action a client asks for.
+                if (!character.IsTraitor)
+                {
+                    return new RepairActionResult(ActionOutcome.NotApplicable, "msg_not_traitor");
+                }
+                if (!state.HousingOpen)
+                {
+                    return new RepairActionResult(ActionOutcome.HousingMustBeOpen, "msg_open_first");
+                }
+                if (!TryFindScrewdriver(character, out _, out bool isVde))
+                {
+                    return new RepairActionResult(ActionOutcome.MissingToolOrPart, "msg_requires_screwdriver");
+                }
+                if (IsSabotaged(state))
+                {
+                    return new RepairActionResult(ActionOutcome.NotApplicable, "msg_already_sabotaged");
+                }
+                if (live && MaybeShockOnLiveWork(character, item, isVde, skill01, state.Archetype))
+                {
+                    return new RepairActionResult(ActionOutcome.Shocked, "msg_sabotage_shocked");
+                }
+
+                // Nothing breaks on the spot: the box starts cutting out and runs hot, and looks worn rather
+                // than tampered with. Both faults are repaired the usual way.
+                state.LooseTerminal = Math.Max(state.LooseTerminal, SabotageLooseTerminal);
+                state.InsulationDamage = Math.Max(state.InsulationDamage, SabotageInsulationDamage);
+                state.FineTunedBonus = 0f;
+                state.MarkDirty();
+                return new RepairActionResult(ActionOutcome.Success, "msg_sabotaged");
             }
 
             default:
-                return new RepairActionResult(ActionOutcome.NotApplicable, "Unknown maintenance action.");
+                return new RepairActionResult(ActionOutcome.NotApplicable, "msg_cannot_act");
         }
     }
+
+    private const float SabotageLooseTerminal = 0.80f;
+    private const float SabotageInsulationDamage = 0.30f;
+
+    private static bool IsSabotaged(ElectricalDeviceState state) =>
+        state.LooseTerminal >= SabotageLooseTerminal && state.InsulationDamage >= SabotageInsulationDamage;
+
+    // A repair with nothing to repair is refused before it uses up a part. Only for faults that are plain to
+    // see in the open housing: swapping a capacitor or scrubbing contacts on a guess still costs the part.
+    private const string NothingToDry = "msg_nothing_to_dry";
+    private const string FuseIntact = "msg_fuse_intact";
+    private const string NoBlownFuse = "msg_no_blown_fuse";
+    private const string WiringSound = "msg_wiring_sound";
+    private const string AlreadyTaped = "msg_already_taped";
+
+    private static bool NeedsDrying(ElectricalDeviceState state) => state.Moisture >= 0.01f;
+
+    /// <summary>A fuse goes into a blown slot or replaces a wire bridge.</summary>
+    private static bool NeedsFuse(ElectricalDeviceState state) => state.FuseBlown || state.FuseBypassed;
+
+    private static bool NeedsRewiring(ElectricalDeviceState state) => state.InsulationDamage >= 0.01f || state.InsulationTaped;
+
+    private static bool NeedsTape(ElectricalDeviceState state) => state.InsulationDamage >= 0.05f && !state.InsulationTaped;
 
     private static bool MaybeShockOnLiveWork(Character character, Item item, bool usingVde, float skill01, DeviceArchetype archetype)
     {

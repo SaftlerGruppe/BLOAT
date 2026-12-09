@@ -31,7 +31,8 @@ public static class DiegeticCues
         foreach (ElectricalDeviceState state in ElectricalDeviceRegistry.AllStates.Values)
         {
             if (state.Severity == FaultSeverity.Healthy) { continue; }
-            if (Entity.FindEntityByID(state.ItemId) is not Item item || item.Removed || item.Submarine != sub) { continue; }
+            Item item = state.Item;
+            if (item.Removed || item.Submarine != sub) { continue; }
 
             bool energized = state.IsOperational && (item.GetComponent<Powered>()?.Voltage ?? 0f) > 0.1f;
 

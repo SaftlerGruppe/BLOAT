@@ -1,6 +1,6 @@
 # EngineerExpanded — Technical Architecture & Implementation Plan
 
-Status: **M1 Ready / Implementing M1 (2026-12-08).** Gameplay contract is locked in [`DESIGN.md`](DESIGN.md). Target game version **1.15.34.1** (NuGet reference assemblies `1.15.36.1`, matching other BLOAT plugins).
+Status: **Version 0.2.0 (2026-12-09): milestones 1 to 4 are implemented for Junction Boxes**, see [section 5](#5-what-is-implemented). The server side is covered by BaroRemote scenarios; the client side is untested in game. Gameplay intent is in [`DESIGN.md`](DESIGN.md). Target game version **1.15.34.1** (NuGet reference assemblies `1.15.36.1`, matching other BLOAT plugins).
 
 - **Mod Name:** EngineerExpanded
 - **Folder:** `mods/EngineerExpanded`
@@ -23,22 +23,29 @@ Status: **M1 Ready / Implementing M1 (2026-12-08).** Gameplay contract is locked
      Services.cs                 PluginServiceProvider accessors
      ModSettings.cs              ServerAuthority balance sliders + ReleaseGameReferences()
      ElectricalTypes.cs          DeviceArchetype, FaultSeverity, FaultKind, RepairActionKind, MultimeterReadings
-     NetProtocol.cs (M3)         Device state sync & client repair action requests
-     DebugCommands.cs            ee_list, ee_inspect, ee_fault, ee_clear (cheat commands)
+     NetProtocol.cs              Device state sync, client repair action requests, effect bursts
+     Texts.cs                    Lookup of the mod's English.xml keys
+     ItemIds.cs                  Identifiers of the mod's and vanilla's tools, parts, skills, afflictions
+     DebugCommands.cs            ee_list, ee_inspect, ee_fault, ee_clear, ee_stress, ee_action, ee_rescan, ee_persist (cheat commands)
    Simulation/
      ElectricalDeviceState.cs    Per-device internal faults, stress buffers, thermal & tuning state
-     ElectricalDeviceRegistry.cs Auto-discovers all Screwdriver-repaired devices (vanilla + modded)
-     ElectricalSimulator.cs (M2) Wear, tolerance buffers, cascades, overheat & fire triggers
-     SafetyAndRepair.cs (M3)     Breaker lockout, VDE/suit insulation, action order & consequences
-   Patches/ (M2/M3)
-     RepairablePatches.cs        Disables vanilla HP deterioration & vanilla repair bar/HUD
-     PowerGridPatches.cs         Applies fault effects to PowerTransfer, Powered, PowerContainer, Reactor
+     ElectricalDeviceRegistry.cs Finds the Junction Boxes of the round (vanilla + modded), no XML overrides
+     ElectricalSimulator.cs      Wear, tolerance buffers, cascades, overheat & fire, power cut and extra load
+     SafetyAndRepair.cs          Breaker lockout, VDE/suit insulation, repair actions & their consequences
+     CampaignPersistence.cs      Device state across campaign rounds, saves and loads
+   Patches/
+     RepairableAndConditionPatches.cs  Disables vanilla deterioration and repairing, turns condition damage into stress
+     PowerGridPatches.cs         Replaces PowerTransfer overvoltage damage; PowerContainer/Reactor hooks for later archetypes
+     EngineerSpawnPatch.cs       Gives new Engineers a Multimeter (Job.GiveJobItems postfix)
 
  ClientProject (UI & Audio/Visual feedback)
-   UI/ (M4)
+   UI/
      JunctionBoxUi.cs            Native PowerTransfer Multimeter extension + side-by-side ItemUI Repair Window
+     RepairableHudPatches.cs     Hooks the popup, inventory drag-and-drop and hides the vanilla repair HUD
      OpenHousingRenderer.cs      In-world open housing interior + OPEN HUD badge
-     DiegeticCues.cs             Sparking, smoke, overheating, and acoustic cues
+     DiegeticCues.cs             Sparks, smoke and bubbles on faulty boxes
+     ElectricalVfx.cs            Sound and particle bursts for shocks, arc flashes, wet shorts, breaker trips
+     SymptomIcons.cs             Fault card icons (Content/UI/SymptomIcons.png)
      StatusMonitorPatch.cs       MiniMap.UpdateElectricalView postfix (Green/Yellow/Orange/Red only)
 ```
 
@@ -113,9 +120,44 @@ Verified against `FakeFishGames/Barotrauma` (`master`):
 
 ---
 
-## 5. Milestones & Acceptance Criteria
+## 5. What Is Implemented
 
-### Milestone 1 — Scaffold, Items, Registry & Diagnostics Core *(Current)*
+Scope is **Junction Boxes only** (`junctionbox` tag + `PowerTransfer` + `Repairable`). The other archetypes of section 3 exist as types and as two dormant patches, nothing more.
+
+**How it works**
+
+- **Condition:** a managed box stays at full condition. A drop in `Item.Condition` is intercepted on the server and turned into impact or EMP stress. Damage a box already carries when it is first managed (beacon stations lower devices to 60–80 %, wrecks, saves from before the mod) becomes corrosion, plus a blown fuse at zero condition, and the condition is restored: vanilla repairing is switched off for managed boxes, so it could not be repaired otherwise.
+- **Power:** the server sets `PowerTransfer.CanTransfer` (breaker, fuse, loose-terminal cutouts) and `ExtraLoad` (corrosion, scorched insulation, capacitor ripple) every 0.25 s. The game does not sync `CanTransfer` and clients compute the grid themselves, so clients apply the same from the synced device state, including the length of a cutout.
+- **A cut-off box reads 0 V** (its connections leave the grid). "Live" therefore only means something for a box that transfers; the wet-fuse rule goes by the breaker, and the wait between cutouts only counts down while the box has power.
+- **Surge buffer:** fills while the voltage is above the box's overload voltage and drains only between surges. An intact fuse blows when it is full; a bridged fuse lets the surge damage capacitor and insulation.
+- **Repairs with nothing to repair** (fuse into an intact slot, wire bridge without a blown fuse, tape or new wire on sound wiring, spray in a dry box) are refused before a part is used. Swapping a capacitor or scrubbing contacts on a guess still costs the part: those faults are not visible without measuring.
+- **Campaign:** `CampaignPersistence` holds the crew submarine's non-default devices between rounds (taken when a round ends, because the game saves after the round-end hook), writes them on every save and applies them at round start. A device is found again by prefab, submarine name and its position in the submarine, not by entity id.
+- **Passive wear:** a powered box under way (not at a friendly outpost) reaches the advisory threshold after about 55 minutes at wear rate 1. Each box has its own pace, 0.5 to 1.5 times that, fixed by its place in the submarine, so boxes turn yellow one by one (37 to 111 minutes). Loose terminals take about twice as long. Wear below the threshold is saved with the campaign.
+- **Open-housing shock:** an open, live box shocks a character in the same room whose feet are in water at least 8 px deep and who is within 150 px along the floor, with a 5 s pause between shocks (stun 1.5 s).
+- **Sabotage:** `RepairActionKind.Sabotage`, for characters with `IsTraitor` only (checked on the server), with the housing open and a Screwdriver: loose terminal to 80 %, insulation damage to 30 %, fine-tuning lost; live work can shock. Vanilla `StartRepairing` is refused for sabotage as for repair, because both work on the condition.
+- **Texts:** every interface text and action message is a key in `English.xml` (`Core/Texts.cs`). The server sends the key of an action's result, so each client shows it in its own language.
+- **Unloading:** `Dispose()` lets every box transfer power again and rebuilds the vanilla popups.
+
+**Differences from DESIGN.md**
+
+- Multimeter readouts show in the power popup whenever a Multimeter is carried, also with the housing closed. Shown are voltage, resistance, leakage, temperature and the fuse state; there is no control-signal reading, since a Junction Box has no control board.
+- Corrosion does not lower the voltage a box passes on: it adds load to the grid and heats the box.
+- Fine-tuning a box halves its wear and makes it take surges better; it gives no output bonus.
+- A breaker trips by itself at 105 °C or 70 % moisture unless the fuse is bridged.
+
+**Tests** (`tests/`, BaroRemote scenarios, run at `--time-scale 16`): items and registry, condition interception by a written property and by a real explosion, flood buffer, overvoltage with intact and bridged fuse, surge buffer, loose-terminal cutouts, capacitor ripple, repair workflow and mistakes, repair guards, wet fuse, pre-damaged boxes, and the campaign state written and read back in a new round.
+
+**Open**
+
+- Nothing on the client is tested in game: interface, Status Monitor, effects, and what a multiplayer client sees.
+- Saving in a real campaign is untested (BaroRemote starts no campaigns); the hook order was read in the game's code.
+- Milestone 5 below.
+
+---
+
+## 6. Milestones & Acceptance Criteria (original plan)
+
+### Milestone 1 — Scaffold, Items, Registry & Diagnostics Core
 - Complete `BaseBaroPlugin` multi-target layout (`SharedProject`, `ClientProject`, `ServerProject`, `ContentPackageBuilder`, `PluginToolbox`, `.sln` files).
 - 8 new XML items + `EngineerItems.png` icon sheet + `English.xml` localization + `ModSettings`.
 - `ElectricalDeviceRegistry` auto-discovering all Screwdriver-repaired items on round start and `DebugCommands` (`ee_list`, `ee_inspect`, `ee_fault`, `ee_clear`).

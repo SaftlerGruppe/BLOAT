@@ -1,0 +1,36 @@
+{
+  "name": "a loose terminal cuts out now and then, not all the time",
+  "description": "At 35 % looseness the box waits 10.5 powered seconds between cutouts: one at once, at most one more within 16 s. It reads 0 V while cut out (and the grid may take seconds to recover), which must not restart the wait: that gave 6 cutouts in 16 s.",
+  "setup": {
+    "mods": [
+      "EngineerExpanded"
+    ],
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Humpback",
+      "level_seed": "baroremote",
+      "jobs": [
+        "engineer"
+      ],
+      "lock_sub": true,
+      "difficulty": 0
+    },
+    "refs": {
+      "jb": {
+        "kind": "item",
+        "tag": "junctionbox"
+      }
+    }
+  },
+  "steps": [
+    {"call": "console_exec", "args": {"command": "enablecheats"}},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "operatereactor"}},
+    {"wait_until": {"property": "Voltage", "component": "PowerTransfer", "of": {"id": "$jb"}, "op": "gt", "value": 0.5}, "timeout": 60},
+    {"call": "console_exec", "args": {"command": "ee_fault ${jb} loose 0.35"}},
+    {"tick": 16},
+    {"call": "console_exec", "args": {"command": "ee_inspect ${jb}"}}
+  ],
+  "assert": [
+    {"any": [{"log": "Cutouts=1"}, {"log": "Cutouts=2"}]}
+  ]
+}

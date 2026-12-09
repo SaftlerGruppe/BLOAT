@@ -1,7 +1,6 @@
 {
   "name": "m3: safety rules, repair workflow, and mistake consequences",
   "description": "Verifies live Steel Wool short/shock, wet fuse re-blow, full dry->clean->replace->probe->close repair sequence, and live Soldering Iron arc flash.",
-  "time_scale": 4,
   "setup": {
     "mods": ["EngineerExpanded"],
     "round": { "mode": "sandbox", "submarine": "Humpback", "level_seed": "baroremote", "jobs": ["engineer"], "lock_sub": true, "difficulty": 0 },
@@ -70,7 +69,7 @@
     { "log": "Action=ReplaceFuse Outcome=Success" },
     { "log": "Action=ProbeMultimeter Outcome=Success" },
     { "log": "Cont=Closed R=0.2Ohm Leak=0mA" },
-    { "log": "Action=CloseHousing Outcome=Success Detail=\"Housing secured and sealed.\" Severity=Healthy FuseBlown=False" },
+    { "log": "Action=CloseHousing Outcome=Success Detail=msg_closed Text=\"Housing secured and sealed.\" Severity=Healthy FuseBlown=False" },
     { "log": "Action=ReflowSolder Outcome=ArcFlash" },
     { "property": "ConditionPercentage", "of": { "id": "$spray" }, "op": "lt", "value": 90 },
     { "property": "ConditionPercentage", "of": { "id": "$wool" }, "op": "lt", "value": 90 },
