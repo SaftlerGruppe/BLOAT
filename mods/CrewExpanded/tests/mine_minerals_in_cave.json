@@ -1,0 +1,24 @@
+{
+  "name": "CrewExpanded: Mine Nearby reaches minerals in a cave",
+  "description": "Issue #30. A Cold Caverns level from a singleplayer campaign, rebuilt from its level data (BaroRemote 0.6.0), with the Dugong held above a cave whose minerals are 90 m and more away. From inside the sub vanilla's path search finds no path to a spot in the cave (no level waypoint near enough to it), so the bot used to give up on every mineral with 'no path'. Now it swims out through the sub's outer waypoint nearest the spot, finds that an intact ice chunk seals the cave (vanilla's path search treats waypoints inside it as blocked), cuts through the ice with its plasma cutter, and then cuts a mineral. The level and its coordinates belong to game version 1.15.34.1.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": {
+      "mode": "sandbox", "submarine": "Dugong", "jobs": ["assistant"], "lock_sub": true,
+      "level_data": "<Level seed=\"LocationName.generic.89103LocationName.generic.59150\" biome=\"coldcaverns\" type=\"LocationConnection\" difficulty=\"7.8248277\" size=\"142000,70000\" generationparams=\"coldcavernsadvanced\" initialdepth=\"184079\" />",
+      "mirror": true,
+      "sub_position": { "x": 85730.6, "y": 34834.4 }
+    }
+  },
+  "steps": [
+    { "call": "console_exec", "args": { "command": "enablecheats" } },
+    { "call": "console_exec", "args": { "command": "bloat_crewexpanded_minetrace on" } },
+    { "call": "character_order", "args": { "character": "$crew1", "action": "order", "order": "bloat_crewexpanded_minenearby", "option": "minerals" } },
+    { "wait_until": { "log": "collected:" }, "timeout": 300 }
+  ],
+  "assert": [
+    { "log": "going out via the sub", "min": 1 },
+    { "log": "cut through ice", "min": 1 },
+    { "log": "collected:", "min": 1 }
+  ]
+}
