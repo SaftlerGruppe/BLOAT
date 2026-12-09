@@ -14,7 +14,12 @@ public enum NetHeader
     ElectricalEffect = 3,
 }
 
-public enum ElectricalEffectKind : byte
+/// <remarks>
+/// Must keep the default <c>int</c> underlying type, like every enum in a packet: the game's packet serializer
+/// (<c>NetSerializableProperties.GetEnumRange</c>) casts enum values to <c>int</c>, and a <c>byte</c> enum made a
+/// server with players connected crash with an InvalidCastException on the first effect.
+/// </remarks>
+public enum ElectricalEffectKind
 {
     Shock = 0,
     ArcFlash = 1,

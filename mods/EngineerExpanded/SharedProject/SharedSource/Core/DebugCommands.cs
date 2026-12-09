@@ -86,6 +86,53 @@ public static class DebugCommands
         Register("ee_action",
             "ee_action <itemId> <action> [characterId]: Executes a RepairActionKind on a managed device.",
             ExecuteAction);
+
+        Register("ee_netcheck",
+            "ee_netcheck: Writes every packet the mod sends, with every value of its enums, through the game's packet serializer.",
+            CheckPackets);
+    }
+
+    /// <summary>
+    /// The game serializes a plugin packet only for a connected client, so a server without players (the BaroRemote
+    /// tests) never runs that code. This runs it for every packet, to catch a field type the serializer can't write.
+    /// </summary>
+    private static void CheckPackets(string[] args, Action<string> reply)
+    {
+        var packets = new List<INetSerializableStruct>
+        {
+            new DeviceStatePacket(1, 0x3F, 255, 128, 64, 32, 16, 8, 4, 42.5f),
+        };
+        foreach (ElectricalEffectKind kind in Enum.GetValues<ElectricalEffectKind>())
+        {
+            packets.Add(new ElectricalEffectPacket(1, 2, kind));
+        }
+        foreach (RepairActionKind action in Enum.GetValues<RepairActionKind>())
+        {
+            packets.Add(new ActionRequestPacket(1, action));
+        }
+        foreach (ActionOutcome outcome in Enum.GetValues<ActionOutcome>())
+        {
+            foreach (ContinuityState continuity in Enum.GetValues<ContinuityState>())
+            {
+                packets.Add(new ActionResultPacket(1, RepairActionKind.ProbeMultimeter, outcome, "detail", true,
+                    100f, 1f, continuity, 0.5f, 2f, 30f, false, true));
+            }
+        }
+
+        int failed = 0;
+        foreach (INetSerializableStruct packet in packets)
+        {
+            try
+            {
+                packet.Write(new Barotrauma.Networking.WriteOnlyMessage());
+            }
+            catch (Exception e)
+            {
+                failed++;
+                reply($"[EngineerExpanded] Netcheck failed: {packet}: {e.GetType().Name}: {e.Message}");
+            }
+        }
+        reply($"[EngineerExpanded] Netcheck: {packets.Count - failed} of {packets.Count} packets written, {failed} failed.");
     }
 
     private static void Register(string name, string help, Action<string[], Action<string>> run)

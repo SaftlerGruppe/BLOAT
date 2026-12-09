@@ -1,6 +1,6 @@
 # EngineerExpanded — Technical Architecture & Implementation Plan
 
-Status: **Version 0.2.0 (2026-12-09): milestones 1 to 4 are implemented for Junction Boxes**, see [section 5](#5-what-is-implemented). The server side is covered by BaroRemote scenarios; the client side is untested in game. Gameplay intent is in [`DESIGN.md`](DESIGN.md). Target game version **1.15.34.1** (NuGet reference assemblies `1.15.36.1`, matching other BLOAT plugins).
+Status: **Version 0.3.1 (2026-12-09): milestones 1 to 4 are implemented for Junction Boxes**, see [section 5](#5-what-is-implemented). The server side is covered by BaroRemote scenarios; the client side is untested in game. 0.3.1 fixes a server crash with players connected: the electrical effect packet (shock, arc flash, wet short, breaker trip) could not be written, because `ElectricalEffectKind` was a `byte` enum and the game's packet serializer only handles `int` enums. Gameplay intent is in [`DESIGN.md`](DESIGN.md). Target game version **1.15.38.1** (NuGet reference assemblies `1.15.38.1`, matching other BLOAT plugins).
 
 - **Mod Name:** EngineerExpanded
 - **Folder:** `mods/EngineerExpanded`
@@ -154,7 +154,7 @@ Scope is **Junction Boxes only** (`junctionbox` tag + `PowerTransfer` + `Repaira
 - Fine-tuning a box halves its wear and makes it take surges better; it gives no output bonus.
 - A breaker trips by itself at 105 °C or 70 % moisture unless the fuse is bridged.
 
-**Tests** (`tests/`, BaroRemote scenarios, run at `--time-scale 16`): items and registry, condition interception by a written property and by a real explosion, flood buffer, overvoltage with intact and bridged fuse, surge buffer, loose-terminal cutouts, capacitor ripple, repair workflow and mistakes, repair guards, wet fuse, pre-damaged boxes, the campaign state written and read back in a new round, passive wear, the open-housing shock, sabotage, protected boxes, starting parts, drift sync, the condition signal, parts in a carried toolbox, and bots servicing a box: on an order, of their own accord, without the part, interrupted, and rewiring.
+**Tests** (`tests/`, BaroRemote scenarios, run at `--time-scale 16`): items and registry, condition interception by a written property and by a real explosion, flood buffer, overvoltage with intact and bridged fuse, surge buffer, loose-terminal cutouts, capacitor ripple, repair workflow and mistakes, repair guards, wet fuse, pre-damaged boxes, the campaign state written and read back in a new round, passive wear, the open-housing shock, sabotage, protected boxes, starting parts, drift sync, the condition signal, parts in a carried toolbox, and bots servicing a box: on an order, of their own accord, without the part, interrupted, and rewiring. The game writes a plugin packet only for a connected client, which a test server never has, so `network_packets` writes every packet with every enum value through the game's serializer (`ee_netcheck`).
 
 **Open**
 
