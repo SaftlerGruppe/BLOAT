@@ -10,7 +10,9 @@ changed, built, started and tested without a human clicking through menus.
 
 **Status:** version 0.6.0. Tested on a Linux dedicated server (game 1.15.34.1); 0.4.0 was also run
 on a Windows dedicated server, started by hand (`tools/barotest.sh` is Linux only). The client build
-compiles but has not been run. On the Steam Workshop as item
+(0.5.0) was run in a singleplayer campaign on Linux, to debug a CrewExpanded bot live: `game_state`,
+`world_list`, `world_get`, `logs_tail`, `console_exec`, `character_order`, `game_tick` and
+`mods_list` worked there; the other tools are not tested on a client. On the Steam Workshop as item
 [3852524446](https://steamcommunity.com/sharedfiles/filedetails/?id=3852524446) (0.5.0 published so
 far). Version 0.6.0 rebuilds a given level
 (`round_start` `level_data`, `mirror`, `sub_position`, and the new `level_snapshot`) and starts
