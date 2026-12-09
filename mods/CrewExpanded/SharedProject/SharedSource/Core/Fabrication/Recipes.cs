@@ -171,7 +171,8 @@ public static class Recipes
     /// <summary>A readable name for a requirement: the item, or the first item with the tag.</summary>
     public static string Describe(FabricationRecipe.RequiredItem required)
     {
-        string name = required.FirstMatchingPrefab?.Name.Value ?? required.ToString();
+        // object.ToString is declared nullable; both kinds of RequiredItem (by identifier, by tag) override it and never return null.
+        string name = required.FirstMatchingPrefab?.Name.Value ?? required.ToString() ?? "an item";
         return required.Amount > 1 ? $"{required.Amount}x {name}" : name;
     }
 }
