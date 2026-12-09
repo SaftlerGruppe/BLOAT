@@ -1,0 +1,67 @@
+{
+  "name": "a bot rewires with a spare wire, not one from the submarine",
+  "description": "Damaged insulation needs a wire. The bot fetches a loose one from a cabinet and never pulls a connected wire out of the submarine's circuits.",
+  "setup": {
+    "mods": [
+      "EngineerExpanded"
+    ],
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Humpback",
+      "level_seed": "baroremote",
+      "jobs": [
+        "engineer"
+      ],
+      "lock_sub": true,
+      "difficulty": 0
+    },
+    "refs": {
+      "jb": {
+        "kind": "item",
+        "tag": "junctionbox"
+      }
+    }
+  },
+  "steps": [
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "enablecheats"
+      }
+    },
+    {
+      "call": "world_list",
+      "args": {
+        "kind": "item",
+        "tag": "wire",
+        "limit": 1
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_fault ${jb} insulation 0.5"
+      }
+    },
+    {
+      "wait_until": {
+        "log": "serviced #"
+      },
+      "timeout": 300
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_inspect ${jb}"
+      }
+    }
+  ],
+  "assert": [
+    {
+      "log": "Insul=0.00"
+    },
+    {
+      "log": "Severity=Healthy Open=False BreakerOff=False"
+    }
+  ]
+}

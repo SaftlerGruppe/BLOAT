@@ -1,0 +1,67 @@
+{
+  "name": "an engineer services a faulty box without an order",
+  "description": "Engineers repair electrical devices of their own accord in the vanilla game, so they also see to a managed box without being told.",
+  "setup": {
+    "mods": [
+      "EngineerExpanded"
+    ],
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Humpback",
+      "level_seed": "baroremote",
+      "jobs": [
+        "engineer"
+      ],
+      "lock_sub": true,
+      "difficulty": 0
+    },
+    "refs": {
+      "jb": {
+        "kind": "item",
+        "tag": "junctionbox"
+      }
+    }
+  },
+  "steps": [
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "enablecheats"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_fault ${jb} corrosion 0.5"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_fault ${jb} fuse 1"
+      }
+    },
+    {
+      "wait_until": {
+        "log": "serviced #"
+      },
+      "timeout": 300
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_inspect ${jb}"
+      }
+    }
+  ],
+  "assert": [
+    {
+      "log": "Severity=Healthy Open=False BreakerOff=False"
+    },
+    {
+      "not": {
+        "log": "(faults left)"
+      }
+    }
+  ]
+}

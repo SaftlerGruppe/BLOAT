@@ -1,0 +1,117 @@
+{
+  "name": "condition_out carries the box's health",
+  "description": "A managed box stays at full condition, so the pin always read 100 and alarm circuits wired to it never fired. It now reads 100, 80, 40 or 0 by severity.",
+  "setup": {
+    "mods": [
+      "EngineerExpanded"
+    ],
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Humpback",
+      "level_seed": "baroremote",
+      "jobs": [
+        "engineer"
+      ],
+      "lock_sub": true,
+      "difficulty": 0
+    },
+    "refs": {
+      "jb": {
+        "kind": "item",
+        "tag": "junctionbox"
+      }
+    }
+  },
+  "steps": [
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "enablecheats"
+      }
+    },
+    {
+      "tick": 1
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_inspect ${jb}"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_fault ${jb} loose 0.1"
+      }
+    },
+    {
+      "tick": 1
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_inspect ${jb}"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_fault ${jb} loose 0.5"
+      }
+    },
+    {
+      "tick": 1
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_inspect ${jb}"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_fault ${jb} fuse 1"
+      }
+    },
+    {
+      "tick": 1
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_inspect ${jb}"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_clear ${jb}"
+      }
+    },
+    {
+      "tick": 1
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_inspect ${jb}"
+      }
+    }
+  ],
+  "assert": [
+    {
+      "log": "Signal: condition_out=100",
+      "min": 2
+    },
+    {
+      "log": "Signal: condition_out=80"
+    },
+    {
+      "log": "Signal: condition_out=40"
+    },
+    {
+      "log": "Signal: condition_out=0"
+    }
+  ]
+}

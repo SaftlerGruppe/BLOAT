@@ -27,7 +27,7 @@ public static class DebugCommands
             InspectDevice);
 
         Register("ee_fault",
-            "ee_fault <itemId> <fault> [value]: Injects a fault (moisture|corrosion|fuse|bypass|loose|capacitor|insulation|tape|board|open|breaker).",
+            "ee_fault <itemId> <fault> [value]: Injects a fault (moisture|corrosion|fuse|bypass|loose|capacitor|insulation|tape|board|open|breaker|invulnerable|indestructible).",
             InjectFault);
 
         Register("ee_clear",
@@ -75,7 +75,7 @@ public static class DebugCommands
                         reply($"[EngineerExpanded] Persist: kept {CampaignPersistence.DebugSave()} device(s).");
                         break;
                     case "load":
-                        reply($"[EngineerExpanded] Persist: restored {CampaignPersistence.DebugLoad()} device(s).");
+                        reply($"[EngineerExpanded] Persist: restored {CampaignPersistence.DebugLoad()} device(s), starter kit given to: {string.Join(", ", StarterKit.Supplied)}.");
                         break;
                     default:
                         reply("Usage: ee_persist <save|load>");
@@ -136,7 +136,8 @@ public static class DebugCommands
 
         reply($"[EngineerExpanded] #{item.ID} {item.Name} [{state.Archetype}] Severity={state.Severity} Open={state.HousingOpen} BreakerOff={state.BreakerOff} Cond={item.Condition:0.#}/{item.MaxCondition:0.#} CanTransfer={(canTransfer?.ToString() ?? "N/A")}");
         reply($"  Faults: Moisture={state.Moisture:0.00} Corrosion={state.Corrosion:0.00} FuseBlown={state.FuseBlown} FuseBypassed={state.FuseBypassed} Loose={state.LooseTerminal:0.00} Cap={state.CapacitorDamage:0.00} Insul={state.InsulationDamage:0.00} Taped={state.InsulationTaped} BoardFried={state.ControlBoardFried} FineTuned={state.FineTunedBonus:0.00}");
-        reply($"  Stress: M={state.MoistureStress:0.00} I={state.ImpactStress:0.00} O={state.OverloadStress:0.00} E={state.EmpStress:0.00} Cutouts={state.IntermittentCutoutCount} Shocks={state.OpenHousingShockCount}");
+        reply($"  Stress: M={state.MoistureStress:0.00} I={state.ImpactStress:0.00} O={state.OverloadStress:0.00} E={state.EmpStress:0.00} Cutouts={state.IntermittentCutoutCount} Shocks={state.OpenHousingShockCount} Syncs={state.SyncCount}");
+        reply($"  Signal: condition_out={item.GetComponent<Repairable>()?.conditionSignal ?? "none"}");
         reply($"  Wear pace: Corrosion x{state.CorrosionWearFactor:0.00} Loose x{state.LooseWearFactor:0.00}");
         reply($"  Meter: V={r.VoltagePercent:0.0}% (±{r.VoltageJitter:0.0}) Cont={r.Continuity} R={r.ResistanceOhms:0.0}Ohm Leak={r.LeakageMilliamps:0}mA Temp={r.TemperatureCelsius:0.0}C Ctrl={(r.HasControlBoard ? (r.ControlSignalOk ? "OK" : "FAULT") : "N/A")}");
     }
@@ -171,6 +172,9 @@ public static class DebugCommands
             case "board": state.ControlBoardFried = state.HasControlBoard && value > 0f; break;
             case "open": state.HousingOpen = value > 0f; break;
             case "breaker": state.BreakerOff = value > 0f; break;
+            // The game's own protection flags, as an outpost and an active beacon station set them.
+            case "invulnerable": item.InvulnerableToDamage = value > 0f; break;
+            case "indestructible": item.Indestructible = value > 0f; break;
             default:
                 reply($"Unknown fault '{fault}'.");
                 return;

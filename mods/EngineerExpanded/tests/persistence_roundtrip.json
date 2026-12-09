@@ -1,6 +1,6 @@
 {
   "name": "device state survives into the next round",
-  "description": "What a campaign save holds is written and read back: a box is found again by its place in the submarine, in a new round. The game's own save and load are not part of this test (BaroRemote starts no campaigns).",
+  "description": "What a campaign save holds is written and read back: a box is found again by its place in the submarine, in a new round, and the submarine is remembered as having had its starter kit. The game's own save and load are not part of this test (BaroRemote starts no campaigns).",
   "setup": {
     "mods": [
       "EngineerExpanded"
@@ -42,7 +42,7 @@
   ],
   "assert": [
     {"log": "Persist: kept 2 device(s)."},
-    {"log": "Persist: restored 2 device(s)."},
+    {"log": "Persist: restored 2 device(s), starter kit given to: Humpback."},
     {"log": "Severity=Healthy Open=False"},
     {"log": "Severity=Critical Open=True"},
     {"log": "Faults: Moisture=0.00 Corrosion=0.50 FuseBlown=True"},

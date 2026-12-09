@@ -1,0 +1,89 @@
+{
+  "name": "a bot called away in the middle closes the box up again",
+  "description": "A medic on a repair order has switched the breaker off and opened the housing when the order is withdrawn. Nobody else is on repair duty, so the medic goes back, closes the housing and switches the breaker on instead of leaving the box open and dead; the faults stay for the players.",
+  "setup": {
+    "mods": [
+      "EngineerExpanded"
+    ],
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Humpback",
+      "level_seed": "baroremote",
+      "jobs": [
+        "medicaldoctor"
+      ],
+      "lock_sub": true,
+      "difficulty": 0
+    },
+    "refs": {
+      "jb": {
+        "kind": "item",
+        "tag": "junctionbox"
+      }
+    }
+  },
+  "steps": [
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "enablecheats"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_fault ${jb} corrosion 0.5"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_fault ${jb} loose 0.6"
+      }
+    },
+    {
+      "call": "character_order",
+      "args": {
+        "character": "$crew1",
+        "action": "order",
+        "order": "repairsystems"
+      }
+    },
+    {
+      "wait_until": {
+        "log": ": OpenHousing Success"
+      },
+      "timeout": 240
+    },
+    {
+      "call": "character_order",
+      "args": {
+        "character": "$crew1",
+        "action": "dismiss"
+      }
+    },
+    {
+      "wait_until": {
+        "log": "serviced #"
+      },
+      "timeout": 240
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_inspect ${jb}"
+      }
+    }
+  ],
+  "assert": [
+    {
+      "log": "(faults left)"
+    },
+    {
+      "log": "Open=False BreakerOff=False"
+    },
+    {
+      "log": "Corrosion=0.50"
+    }
+  ]
+}

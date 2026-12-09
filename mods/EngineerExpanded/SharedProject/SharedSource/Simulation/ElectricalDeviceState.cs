@@ -67,6 +67,12 @@ public sealed class ElectricalDeviceState
     public float DebugSurgeTimer { get; set; }
     public bool IsDirty { get; set; }
 
+    /// <summary>What the clients were last told, to notice values that drifted since (server only).</summary>
+    public DeviceStatePacket? LastSyncedPacket { get; set; }
+
+    /// <summary>How many times this device's state has been sent to the clients this round (shown by ee_inspect).</summary>
+    public int SyncCount { get; set; }
+
     public MultimeterReadings? LastReadings { get; set; }
 
     public ElectricalDeviceState(Item item, DeviceArchetype archetype, bool hasControlBoard)
