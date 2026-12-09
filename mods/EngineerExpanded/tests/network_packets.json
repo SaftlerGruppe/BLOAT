@@ -1,0 +1,40 @@
+{
+  "name": "EngineerExpanded: every packet the mod sends can be written by the game's packet serializer",
+  "description": "The game serializes a plugin packet only for a connected client, so the other scenarios (a server without players) never write one. In 1.15.38.1 a byte-based ElectricalEffectKind crashed a server with players on the first shock, arc flash, wet short or breaker trip (InvalidCastException in NetSerializableProperties.GetEnumRange). ee_netcheck writes every packet with every enum value through the game's serializer; it reports a failure for each one that throws.",
+  "setup": {
+    "mods": [
+      "EngineerExpanded"
+    ],
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Humpback",
+      "level_seed": "baroremote",
+      "bots": 1,
+      "lock_sub": true,
+      "difficulty": 0
+    }
+  },
+  "steps": [
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "enablecheats"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_netcheck"
+      }
+    }
+  ],
+  "assert": [
+    {
+      "log": "Netcheck failed",
+      "max": 0
+    },
+    {
+      "log": "packets written, 0 failed."
+    }
+  ]
+}
