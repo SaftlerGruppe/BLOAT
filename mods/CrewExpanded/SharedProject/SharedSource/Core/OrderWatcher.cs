@@ -54,6 +54,13 @@ public static class OrderWatcher
     private static readonly List<(Character Character, AIObjective Order)> watched = new();
     /// <summary>Per bot: what to put away, with the type of order that left it.</summary>
     private static readonly Dictionary<Character, List<(Item Item, Type OrderType)>> pending = new();
+    /// <summary>
+    /// Items a dismissed order was still picking up (a timed pick vanilla finishes on its own): they become
+    /// <see cref="pending"/> if they reach the bot's inventory before the time is up.
+    /// </summary>
+    private static readonly List<(Character Character, Item Item, Type OrderType, double Until)> late = new();
+    /// <summary>Longer than any timed pick takes.</summary>
+    private const double LateSeconds = 15.0;
     private static double nextCheckTime;
 
     /// <summary>Watches <paramref name="order"/>, an order objective implementing <see cref="IWatchedOrder"/>.</summary>
@@ -67,6 +74,15 @@ public static class OrderWatcher
         return entries.Select(entry => entry.Item).ToList();
     }
 
+    /// <summary>
+    /// Call from <see cref="IWatchedOrder.OnDismissed"/> for an item the bot doesn't hold yet but is about to get from
+    /// a pick that is already running: once it arrives it is put away (or taken over) like the rest.
+    /// </summary>
+    public static void ExpectLate(Character character, Item item, Type orderType)
+    {
+        late.Add((character, item, orderType, Timing.TotalTime + LateSeconds));
+    }
+
     public static void Done(Character character, Item item)
     {
         if (pending.TryGetValue(character, out var entries)) { entries.RemoveAll(entry => entry.Item == item); }
@@ -75,7 +91,7 @@ public static class OrderWatcher
     /// <summary>The plugin's post-update hook (PluginOnPostUpdateDelegate).</summary>
     public static void Update(float deltaTime)
     {
-        if (watched.Count == 0 && pending.Count == 0) { return; }
+        if (watched.Count == 0 && pending.Count == 0 && late.Count == 0) { return; }
         if (Timing.TotalTime < nextCheckTime) { return; }
         nextCheckTime = Timing.TotalTime + CheckIntervalSeconds;
 
@@ -91,6 +107,17 @@ public static class OrderWatcher
             if (IsCurrent(ai.ObjectiveManager, order)) { continue; }
             watched.RemoveAt(i);
             Dismissed(character, ai.ObjectiveManager, order);
+        }
+
+        for (int i = late.Count - 1; i >= 0; i--)
+        {
+            var (character, item, orderType, until) = late[i];
+            bool arrived = !character.Removed && !character.IsDead && Holds(character, item);
+            if (!arrived && Timing.TotalTime < until && !character.Removed && !character.IsDead && !item.Removed) { continue; }
+            late.RemoveAt(i);
+            if (!arrived) { continue; }
+            if (!pending.TryGetValue(character, out var arrivedEntries)) { pending[character] = arrivedEntries = new(); }
+            if (!arrivedEntries.Any(entry => entry.Item == item)) { arrivedEntries.Add((item, orderType)); }
         }
 
         foreach (Character character in pending.Keys.ToList())
@@ -113,6 +140,10 @@ public static class OrderWatcher
                 pending.Remove(character);
                 continue;
             }
+            // An idle objective of the same type is scheduled (vanilla adds rebuilt idle entries after up to half a
+            // second) and will take its items over on a later check. Putting them away meanwhile would be a race: a
+            // bot next to the right cabinet can store a sprayer before the idle entry is there to keep it.
+            if (entries.All(entry => IsScheduled(ai.ObjectiveManager, entry.OrderType))) { continue; }
             // Vanilla may have cleared it (CreateAutonomousObjectives): add it back.
             if (!ai.ObjectiveManager.Objectives.Any(objective => objective is AIObjectivePutAway))
             {
@@ -164,11 +195,18 @@ public static class OrderWatcher
                 && objective is IWatchedOrder { CanAdopt: true });
     }
 
+    /// <summary>An objective of this type that may adopt is waiting in the bot's delayed objectives.</summary>
+    private static bool IsScheduled(AIObjectiveManager manager, Type orderType)
+    {
+        return manager.DelayedObjectives.Keys.Any(objective => objective.GetType() == orderType && objective is IWatchedOrder { CanAdopt: true });
+    }
+
     /// <summary>Forgets everything; called before the mod's objectives are removed (round end, unload).</summary>
     public static void Clear()
     {
         watched.Clear();
         pending.Clear();
+        late.Clear();
         nextCheckTime = 0.0;
     }
 }

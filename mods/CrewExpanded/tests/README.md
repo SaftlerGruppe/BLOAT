@@ -39,6 +39,7 @@ Most scenarios run several phases in one round, each phase checking one behaviou
 | `idle_mine_no_fallback.json` | Idle modes: idle mining has no any-bot fallback by default; a mechanic only goes out once the fallback is on |
 | `core_mine_dismiss.json` | `OrderWatcher` + `AIObjectivePutAway`: a dismissed Mine Nearby bot stores its haul, and puts back the plasma cutter the order fetched |
 | `core_mine_adoption.json` | `OrderWatcher` adoption: a new Mine Nearby order takes over the dismissed order's haul, also when the order is given again with another option |
+| `core_mine_order_changed_mid_pick.json` | `OrderWatcher`: an order changed in the middle of a pick; the dismissed order stops collecting, the plant of the running pick becomes the new order's haul, and the bot keeps none (1.10.1) |
 | `loaditems_options.json` | Load Items, one option per phase, through our `AIObjectiveRestock`: an empty tank goes to a refiller with room, an empty cell into a sub battery, *all* does both in one order, a spare box replaces an empty one in a coilgun loader |
 | `core_round_end_cleanup.json` | Round end while a bot mines and carries a haul: no errors from the cleanup |
 | `core_removed_bot_round_end_unload.json` | Round end after a tracked bot was removed mid-round: `ObjectiveTracker` resets it without a network event for the removed character; then Smoke check: same, then a plugin reload, with no "could not be fully unloaded" warning. A server reports only that failure, and headless nothing keeps a removed bot reachable |

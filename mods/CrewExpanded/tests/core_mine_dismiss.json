@@ -11,7 +11,6 @@
     {"call": "console_exec", "args": {"command": "bloat_crewexpanded_spawnresources plants 3"}},
     {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "bloat_crewexpanded_minenearby", "option": "plants"}},
     {"wait_until": {"exists": {"kind": "item", "tag": "plant", "container": "$crew1"}}, "timeout": 240},
-    {"comment": "The plant is in the inventory one AI update before the order counts it as its haul: wait for that.", "tick": 0.5},
     {"call": "world_list", "args": {"kind": "item", "tag": "plant", "container": "$crew1"}, "ref": "haul"},
     {"call": "character_order", "args": {"character": "$crew1", "action": "dismiss"}},
     {"wait_until": {"log": "order dismissed"}, "timeout": 5},

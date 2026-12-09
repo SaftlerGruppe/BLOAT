@@ -20,7 +20,6 @@
     {"call": "console_exec", "args": {"command": "bloat_crewexpanded_spawnresources plants 6"}},
     {"wait_until": {"property": "Hull", "of": {"id": "$crew1"}, "value": 0}, "timeout": 180},
     {"wait_until": {"exists": {"kind": "item", "tag": "plant", "container": "$crew1"}, "min": 1}, "timeout": 240},
-    {"comment": "The plant is in the inventory one AI update before the order counts it as its haul: wait for that.", "tick": 0.5},
     {"call": "world_list", "args": {"kind": "item", "tag": "plant", "container": "$crew1"}, "ref": "haul"},
     {"call": "mods_settings_set", "args": {"package": "CrewExpanded", "setting": "mineautonomousenabled", "value": false}},
     {"wait_until": {"log": "turning back: idle mining no longer allowed"}, "timeout": 60},

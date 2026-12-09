@@ -430,6 +430,13 @@ had returned the cleared result, so a trip ended after two plants). Then the who
     (if the order fetched it) into storage once the bot is back inside. If the bot still has another Mine Nearby order,
     that order takes the haul over. Vanilla may clear the put-away objective (`CreateAutonomousObjectives`); the watcher
     adds it back while items are left.
+    Since 1.10.1 a dismissed objective does nothing more: vanilla keeps running its current objective until it sorts
+    its objectives again, and an order changed in the middle of a pick went on collecting into a haul nobody unloaded
+    (`tests/core_mine_order_changed_mid_pick.json`). The harvest's target counts as haul when the bot already holds
+    it, and a plant whose timed pick is still running is put away (or taken over) once it arrives. While a rebuilt
+    idle entry of the same order is still scheduled (vanilla adds it after up to 0.5 s), the watcher waits for it
+    to take the items over instead of starting the put-away, which could store a sprayer first
+    (`tests/clean_idle_yields_to_order.json`).
   - The trace logs, per target, the distance, the oxygen budget and the tank, and after it the time and tank used; per
     trip the measured drain.
 - Facts checked for M8: suit tanks drain 0.3 %/s (oxygenite 0.5, `divinggear.xml`); bots swim fast outside once more

@@ -122,8 +122,14 @@ public sealed class AIObjectiveCleanStains : AIObjective, IWatchedOrder
         return Priority;
     }
 
+    /// <summary>Set by <see cref="OnDismissed"/>; the objective is inert from then on.</summary>
+    private bool dismissed;
+
     protected override void Act(float deltaTime)
     {
+        // Dismissed, but vanilla keeps running its current objective until it sorts again: do nothing more, or what
+        // this objective picked up now would belong to nobody (OrderWatcher already has what it carried).
+        if (dismissed) { return; }
         if (character.AIController is not HumanAIController ai) { return; }
         // A step that left the list without its callback (e.g. removed by vanilla) counts as over.
         if (clean != null && !SubObjectives.Contains(clean)) { ReleaseClean(); }
@@ -410,6 +416,7 @@ public sealed class AIObjectiveCleanStains : AIObjective, IWatchedOrder
     /// </summary>
     public IReadOnlyCollection<Item> OnDismissed()
     {
+        dismissed = true;
         ReleaseClean();
         ReleaseFetchedEthanol();
         foreach (AIObjective step in SubObjectives.ToList())
