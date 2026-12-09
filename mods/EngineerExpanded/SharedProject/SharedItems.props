@@ -5,7 +5,7 @@
       The package version is not the game version: check the "Detected Barotrauma version"
       build message against filelist.xml's gameversion when bumping this.
     -->
-    <BarotraumaReferenceVersion>1.15.36.1</BarotraumaReferenceVersion>
+    <BarotraumaReferenceVersion>1.15.38.1</BarotraumaReferenceVersion>
 
     <!--
       BuildData.props' RepositoryURL is also MSBuild's RepositoryUrl (names ignore case),

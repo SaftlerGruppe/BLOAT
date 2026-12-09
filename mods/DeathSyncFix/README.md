@@ -76,7 +76,7 @@ The server writes `<player> has the mod: sending them the result of every hit.` 
 
 ## Compatibility
 
-- Built against Barotrauma **1.15.34.1**.
+- Built against Barotrauma **1.15.38.1**.
 - Patches these game methods with Harmony (through the game's `IHarmonyProvider`). Server: `Character.ServerWritePosition` and `CharacterHealth.ApplyDamage`. Client: `CharacterHealth.ApplyDamage`, `CharacterHealth.ClientRead`, `Character.Kill`, `Character.Revive`, `Character.ClientReadPosition` and `Character.ClientEventRead`. A game update that changes these may require a mod update.
 - Mods that rely on a client changing a character's health by itself, ahead of the server, will see that change when the server reports it instead.
 
