@@ -41,7 +41,8 @@ public static class LoadoutTools
             "upgrade ends up at (not added to what is there; 0 takes it off). Like the game, items and walls of docked " +
             "shuttles and drones are upgraded too. Levels above the submarine's limit for its tier and class are refused " +
             "unless ignore_max is set. Without \"upgrade\" it lists the upgrades with their categories, limits and the " +
-            "current level on the submarine. Read a level back with the property upgrade.<identifier> of an item or wall.",
+            "current level on the submarine. Read a level back with the property upgrade.<identifier> of an item or wall. " +
+            "The change stays on the server: connected clients keep the old values.",
             """
             {"type":"object","properties":{
               "upgrade":{"type":"string","description":"Upgrade prefab identifier. Omit to list the upgrades."},
@@ -241,7 +242,6 @@ public static class LoadoutTools
         }
 
         int changed = 0;
-        int entityEvents = 0;
         var samples = new JsonArray();
         foreach (MapEntity target in targets)
         {
@@ -262,7 +262,6 @@ public static class LoadoutTools
                 // Items and walls are both ISerializableEntity; the game casts the same way (UpgradeManager.FixUpgradeOnItem).
                 var upgrade = new Upgrade((ISerializableEntity)target, prefab, level);
                 if (!target.AddUpgrade(upgrade)) { continue; }
-                entityEvents += SyncNewUpgrade(target, upgrade);
             }
 
             changed++;
@@ -287,7 +286,7 @@ public static class LoadoutTools
             ["matched"] = targets.Count,
             ["changed"] = changed,
             ["entities"] = samples,
-            ["sync"] = SyncNote(changed, entityEvents),
+            ["sync"] = SyncNote(),
         };
         if (changed > samples.Count) { result["note"] = $"All {changed} were changed; the first {samples.Count} are listed."; }
         return result;
@@ -307,33 +306,20 @@ public static class LoadoutTools
             .Cast<MapEntity>().ToList();
     }
 
-    /// <summary>
-    /// Tells the clients about an upgrade an item did not have before. Returns 1 when an event was sent.
-    /// </summary>
+    /// <summary>How the change reaches multiplayer clients: it does not.</summary>
     /// <remarks>
-    /// The client adds the level of an upgrade event to the level it has (<c>Item.ClientEventRead</c> calls
-    /// AddUpgrade), so only a first upgrade can be sent this way. Walls have no upgrade event at all.
+    /// The game has an upgrade entity event (<c>Item.UpgradeEventData</c>) but never sends it, and its writer casts
+    /// every original value to float, which fails for upgrades of bool properties (enablemineralscanner). The client
+    /// would also add the level to the one it has. Walls have no event at all. So nothing is sent: players who join
+    /// see the upgrades of the round as it was loaded.
     /// </remarks>
-    private static int SyncNewUpgrade(MapEntity target, Upgrade upgrade)
-    {
-#if SERVER
-        if (GameMain.Server is { } server && target is Item item)
-        {
-            server.CreateEntityEvent(item, new Item.UpgradeEventData(upgrade));
-            return 1;
-        }
-#endif
-        return 0;
-    }
-
-    private static string SyncNote(int changed, int entityEvents)
+    private static string SyncNote()
     {
         if (GameMain.NetworkMember == null) { return "not_needed (singleplayer)"; }
 #if CLIENT
         return "client_only (this is a multiplayer client: the server does not see the change)";
 #else
-        if (changed == 0 || entityEvents == changed) { return "entity_event"; }
-        return $"server_only for {changed - entityEvents} of {changed} (walls, and items that already had this upgrade, are not sent to clients; start the round with the upgrades in place for players)";
+        return "server_only (the game has no working channel for upgrades; connected clients keep the old values)";
 #endif
     }
 

@@ -145,11 +145,12 @@ A crew and a boat of a given experience, and a given mission, without a campaign
 - `character_talents` with `count` gives the same talents every time (the tree's order, no
   randomness); `talents` takes a list or `"all"`.
 - `submarine_upgrade` sets an absolute level within the submarine's limit for its tier and class
-  (`ignore_max` to go past it). Without `upgrade` it lists the upgrades and their limits. The
-  Dugong's walls start a sandbox round with `increasewallhealth` at level 2 (measured): set 0 for
-  a novice boat.
+  (`ignore_max` to go past it). Without `upgrade` it lists the upgrades and their limits. On a
+  server the walls start every round at `increasewallhealth` level 2: that is the server's default
+  disembark perk `hullupgradesteel` (cost 0).
 - The filter's `"submarine": "main"` leaves out shuttles, drones, wrecks and outposts.
-- With the same `level_seed` and the same `mission` the round is the same. `events_list` lists
+- With the same `level_seed`, `difficulty` and `mission` the round is the same. Without
+  `difficulty` a round takes the one the previous round left on the server. `events_list` lists
   what the mission placed: monsters, a nest, minerals, the beacon station.
 
 ## References

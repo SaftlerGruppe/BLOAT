@@ -238,10 +238,12 @@ Read in `BarotraumaServer/ServerSource/GameMain.cs` (`Run`) and
   `MapEntity.SetUpgrade` does). The limit is `UpgradePrefab.GetMaxLevel(SubmarineInfo)`.
   **Measured:** Dugong engine 270 → 313.2 at level 2 → 291.6 at level 1; walls 200/240/280 max
   health at levels 0/1/2.
-- **Upgrade sync:** `AddUpgrade`'s `createNetworkEvent` is not used by the game.
-  `Item.UpgradeEventData` exists and the client adds its level with `AddUpgrade`, so BaroRemote
-  sends it only for an item's first upgrade. Changed levels and walls are server-side only and the
-  tool says so. Not tested with a connected client.
+- **Upgrade sync:** none. `AddUpgrade`'s `createNetworkEvent` is not used by the game, and
+  `Item.UpgradeEventData` is never sent: its writer casts each original value to float (fails for
+  `enablemineralscanner`, a bool) and the client adds the level to its own. The tool reports
+  `server_only`.
+- **Walls at level 2:** a server round applies the disembark perk `hullupgradesteel` (cost 0,
+  `UpgradeSubmarinePerk`, `increasewallhealth` level 2) at round start. **Measured** on the Dugong.
 - **Missions:** a server mission round gets its mission from `Mission.LoadRandom`, called by
   `MissionMode` with the lobby's mission types and the level seed (twice, without the difficulty,
   if nothing fits). A Harmony prefix on the `MTRandom` overload returns
@@ -249,11 +251,12 @@ Read in `BarotraumaServer/ServerSource/GameMain.cs` (`Run`) and
   given prefabs does) or narrows the types for `mission_type`; gated like the other round patches
   and cleared once the round has loaded. The lobby's `MissionTypes` are a saved server setting and
   stay untouched. The start message sends the mission prefab to clients
-  (`GameServer.SendStartMessage`). **Measured** on seed `baroremote`: killhammerhead, crawlernest,
-  a Mineral mission (physicoriumcollection), beacon; the seed alone gave killgiantspineling2.
-- **Mission rounds in the client:** not built. The type-based `MissionMode` constructor reads
-  `GameMain.NetworkMember.ServerSettings`, and `CoOpMode` gives the session a multiplayer crew
-  manager; it could not be tested with `barotest.sh`.
+  (`GameServer.SendStartMessage`). **Measured** on seed `baroremote`, difficulty 0: killhammerhead,
+  crawlernest, a Mineral mission (physicoriumcollection), beacon; the seed alone gave
+  killgiantspineling2. A type is picked by seed and difficulty. PvP missions: accepted, not run.
+- **Mission rounds in the client:** not attempted. The type-based `MissionMode` constructor reads
+  `GameMain.NetworkMember.ServerSettings`; the constructor for given prefabs was not tried in
+  singleplayer, and a client round cannot be run from `barotest.sh`.
 
 ## Architecture
 

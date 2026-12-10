@@ -314,7 +314,9 @@ driver script outside the scenario had to look up names and values and set each 
   (Dugong engine: force 270, 291.6 at level 1, 313.2 at level 2; level 3 is refused for its tier).
   `level` is absolute: 1 after 2 is 1. Without `upgrade` it lists the upgrades with their limits and
   current levels. New property `Upgrade.<id>` on items and walls. The cheat `maxupgrades` only works
-  in a campaign.
+  in a campaign. Upgrades are not sent to connected clients (the game has no working channel); a
+  server round has the default disembark perk `hullupgradesteel`, which puts the walls at
+  `increasewallhealth` level 2 when the round starts.
 - **Relative values: `scale` in `world_set`.** Each entity is scaled from its own value, so pumps
   with a flow of 100 and of 600 both gain 8 % with `"scale": 1.08`.
 - **Filter:** kind `structure` (the walls, with their health per section in `world_get`), and
@@ -323,7 +325,7 @@ driver script outside the scenario had to look up names and values and set each 
   it matches the one in the submarine.
 - **Choose the mission: `round_start` `mission` and `mission_type`** (server, mission and pvp mode).
   One level seed gives a monster, a nest, a mineral or a beacon mission on request; alone it gives
-  the one the game picks. A mission the mode cannot play is refused up front. The server's own
+  the one the game picks. Pass `difficulty` too: a mission type is picked by seed and difficulty. A mission the mode cannot play is refused up front. The server's own
   mission types, a saved setting, are not touched.
 - **Missions in the reports.** `round_start` and `game_state` list the round's missions (prefab,
   type, state). `events_list` adds what belongs to each: a monster mission's monsters, a nest's
@@ -331,9 +333,12 @@ driver script outside the scenario had to look up names and values and set each 
   markers. New condition `{"mission": PREFAB, "state": N}`.
 - Tests: `tests/vanilla_crew_loadout.json`, `tests/vanilla_submarine_upgrades.json`,
   `tests/vanilla_mission_choice.json`.
-- **Not done:** mission rounds in the game client. The game builds a mission round in singleplayer
-  only from its multiplayer settings (`MissionMode` reads `GameMain.NetworkMember.ServerSettings`),
-  and a client round cannot be run from `barotest.sh`; `round_start` on a client stays sandbox only.
+- **Not done:** mission rounds in the game client were not attempted: a client round cannot be run
+  from `barotest.sh`, and the game builds mission rounds from its multiplayer settings (the
+  type-based `MissionMode` constructor reads `GameMain.NetworkMember.ServerSettings`; the one for
+  given prefabs was not tried in singleplayer). `round_start` on a client stays sandbox only.
+- **Not verified:** `mission` in pvp mode (accepted for pvp missions, no pvp round was run), and
+  the loadout tools with a connected client.
 
 ## What changed in 0.7.0
 
