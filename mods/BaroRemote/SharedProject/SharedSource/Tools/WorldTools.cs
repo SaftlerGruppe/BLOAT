@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Nodes;
 using Barotrauma;
 using Barotrauma.Items.Components;
@@ -14,10 +15,10 @@ public static class WorldTools
     [
         ToolDef.Sync(
             "world_list",
-            "Lists entities of the running round that pass a filter: items, characters, hulls (rooms) or submarines. " +
+            "Lists entities of the running round that pass a filter: items, characters, hulls (rooms), structures (walls) or submarines. " +
             "Returns short summaries (id, prefab or species, name, position, hull, and for characters team, vitality, " +
             "dead) plus total and next_offset for paging. Use it to find entity ids for the other world_ tools; " +
-            "always filter items by prefab, tag, hull or container, a submarine has thousands of items.",
+            "always filter items by prefab, tag, hull, container or submarine, a submarine has thousands of items.",
             $$"""
             {"type":"object","properties":{
               {{Entities.FilterSchemaProperties}},
@@ -34,8 +35,9 @@ public static class WorldTools
             "inventory, job, skills, team and AI state: the current order and objective (ai.objective is the objective's " +
             "identifier, which for an order is the order's identifier; ai.objective_type is its C# class and " +
             "ai.objective_is_order tells an order from an autonomous objective), ai.orders, ai.objectives (all autonomous " +
-            "objectives with identifier, type and priority) and ai.delayed_objectives. Hulls: water, oxygen, fires and " +
-            "properties. Property names returned here are the ones world_set and assertions accept.",
+            "objectives with identifier, type and priority) and ai.delayed_objectives, and the unlocked talents. Hulls: water, " +
+            "oxygen, fires and properties. Structures (walls): health of each section and properties. Items and structures " +
+            "also list their submarine upgrades. Property names returned here are the ones world_set and assertions accept.",
             """
             {"type":"object","properties":{
               "id":{"type":"integer","description":"Entity id from world_list."},
@@ -48,17 +50,21 @@ public static class WorldTools
         ToolDef.Sync(
             "world_set",
             "Sets a serializable property of an entity, or of one component of an item, to a value. The value is parsed " +
-            "like the game's XML attributes (numbers, true/false, \"x,y\" vectors, enum names). Returns the old and the " +
-            "new value, and how the change reaches multiplayer clients: \"entity_event\" (editable item properties are " +
-            "sent to clients), \"by_game\" (the game syncs this value itself, e.g. item Condition) or \"server_only\". " +
-            "Target one entity by id, or several with filter and match=all (capped by max; over the cap nothing is changed).",
+            "like the game's XML attributes (numbers, true/false, \"x,y\" vectors, enum names). Instead of a value, " +
+            "\"scale\" multiplies a number property by a factor, each entity from its own current value (1.08 = +8 %). " +
+            "On a character, property skill.<identifier> sets a skill and skill.all every skill of its job (value: a level " +
+            "or \"max\" = 100, or scale). Returns the old and the new value, and how the change reaches multiplayer " +
+            "clients: \"entity_event\" (editable item properties are sent to clients), \"by_game\" (the game syncs this " +
+            "value itself, e.g. item Condition and skills) or \"server_only\". Target one entity by id, or several with " +
+            "filter and match=all (capped by max; over the cap nothing is changed).",
             $$"""
             {"type":"object","properties":{
               {{TargetSchemaProperties}},
               "component":{"type":"string","description":"Items only: component class name (e.g. Powered). Omit to set a property of the item itself. Use Name#1 for the second component of the same class."},
-              "property":{"type":"string","description":"Property name as shown by world_get, case-insensitive."},
-              "value":{"type":["string","number","boolean"],"description":"New value."}
-            },"required":["property","value"],"additionalProperties":false}
+              "property":{"type":"string","description":"Property name as shown by world_get, case-insensitive. Characters also: skill.<identifier> or skill.all."},
+              "value":{"type":["string","number","boolean"],"description":"New value. Give this or scale."},
+              "scale":{"type":"number","exclusiveMinimum":0,"description":"Instead of value: multiply the current value of a number property (or a skill) by this factor."}
+            },"required":["property"],"additionalProperties":false}
             """,
             Set, mutating: true),
 
@@ -154,6 +160,7 @@ public static class WorldTools
                     contained.Add(new JsonObject { ["id"] = (int)inner.ID, ["prefab"] = inner.Prefab.Identifier.Value, ["condition"] = JsonUtil.R(inner.Condition) });
                 }
                 if (contained.Count > 0) { json["contained"] = contained; }
+                if (UpgradesJson(item) is { } itemUpgrades) { json["upgrades"] = itemUpgrades; }
 
                 if (withProperties && componentFilter == null) { json["properties"] = Entities.Properties(item, editableOnly); }
 
@@ -180,6 +187,10 @@ public static class WorldTools
                     foreach (Skill skill in job.GetSkills()) { skills[skill.Identifier.Value] = JsonUtil.R(skill.Level, 1); }
                     json["skills"] = skills;
                 }
+                if (character.Info is { } info)
+                {
+                    json["talents"] = new JsonArray(info.UnlockedTalents.Select(t => t.Value).Order(StringComparer.Ordinal).Select(t => (JsonNode)JsonValue.Create(t)).ToArray());
+                }
                 if (withProperties) { json["properties"] = Entities.Properties(character, editableOnly); }
                 break;
 
@@ -193,6 +204,14 @@ public static class WorldTools
                 if (withProperties) { json["properties"] = Entities.Properties(hull, editableOnly); }
                 break;
 
+            case Structure structure:
+                json["sections"] = structure.SectionCount;
+                json["damaged_sections"] = Enumerable.Range(0, structure.SectionCount).Count(i => structure.GetSection(i).damage > 0);
+                json["crush_depth"] = JsonUtil.R(structure.CrushDepth, 0);
+                if (UpgradesJson(structure) is { } structureUpgrades) { json["upgrades"] = structureUpgrades; }
+                if (withProperties) { json["properties"] = Entities.Properties(structure, editableOnly); }
+                break;
+
             case Submarine sub:
                 json["hulls"] = Hull.HullList.Count(h => h.Submarine == sub);
                 json["items"] = Item.ItemList.Count(i => i.Submarine == sub);
@@ -201,6 +220,16 @@ public static class WorldTools
                 json["at_end_exit"] = sub.AtEndExit;
                 break;
         }
+        return json;
+    }
+
+    /// <summary>The submarine upgrades on an item or a wall, identifier → level; null when there are none.</summary>
+    private static JsonObject? UpgradesJson(MapEntity entity)
+    {
+        List<Upgrade> upgrades = entity.GetUpgrades();
+        if (upgrades.Count == 0) { return null; }
+        var json = new JsonObject();
+        foreach (Upgrade upgrade in upgrades) { json[upgrade.Identifier.Value] = upgrade.Level; }
         return json;
     }
 
@@ -326,7 +355,7 @@ public static class WorldTools
     private const int DefaultBatchMax = 50;
     private const int HardBatchMax = 500;
 
-    private const string TargetSchemaProperties = """
+    internal const string TargetSchemaProperties = """
         "id":{"type":"integer","description":"Entity id. Use this or filter."},
         "filter":{"type":"object","description":"Instead of id: a filter as in world_list, e.g. {\"kind\":\"item\",\"prefab\":\"oxygentank\",\"container\":123}."},
         "match":{"type":"string","enum":["first","all"],"default":"first","description":"With filter: act on the first match (none is an error) or on every match (none changes nothing)."},
@@ -340,7 +369,7 @@ public static class WorldTools
     /// A filter that is too wide would damage a whole submarine in one call (it has thousands of
     /// items), so "all" is opt-in and capped, and a call over the cap changes nothing.
     /// </remarks>
-    private static List<Entity> Targets(JsonObject args, out bool batch)
+    internal static List<Entity> Targets(JsonObject args, out bool batch)
     {
         batch = false;
         JsonObject? filter = Args.Obj(args, "filter");
@@ -380,7 +409,11 @@ public static class WorldTools
         // Check every target before changing the first, so a batch is not left half done by a missing property.
         string? componentName = Args.Str(args, "component");
         string name = Args.RequiredStr(args, "property");
-        foreach (Entity target in targets) { Entities.RequireProperty(Entities.PropertyOwner(target, componentName), name); }
+        foreach (Entity target in targets)
+        {
+            if (IsSkill(name)) { SkillsToSet(target, name, componentName); }
+            else { Entities.RequireProperty(Entities.PropertyOwner(target, componentName), name); }
+        }
 
         var changed = new JsonArray();
         foreach (Entity target in targets)
@@ -397,14 +430,39 @@ public static class WorldTools
     {
         string? component = Args.Str(args, "component");
         string propertyName = Args.RequiredStr(args, "property");
-        string value = args["value"] is JsonValue jsonValue
-            ? Args.ScalarToString(jsonValue)
-            : throw new ToolException("Argument \"value\" must be a string, a number or true/false.");
+        double? scale = Args.Num(args, "scale");
+        if (scale != null == Args.Has(args, "value"))
+        {
+            throw new ToolException("Pass either \"value\" or \"scale\".");
+        }
+        if (scale is <= 0) { throw new ToolException("\"scale\" must be greater than 0."); }
+
+        if (IsSkill(propertyName)) { return SetSkills(entity, propertyName, component, args, scale); }
 
         ISerializableEntity owner = Entities.PropertyOwner(entity, component);
         SerializableProperty property = Entities.RequireProperty(owner, propertyName);
+        object? current = property.GetValue(owner);
 
-        JsonNode? before = Entities.ValueToJson(property.GetValue(owner));
+        string value;
+        if (scale is { } factor)
+        {
+            // Relative changes, e.g. an upgrade-like +8 %: each entity is scaled from its own value.
+            value = current switch
+            {
+                float f => (f * factor).ToString("R", CultureInfo.InvariantCulture),
+                double d => (d * factor).ToString("R", CultureInfo.InvariantCulture),
+                int i => ((int)Math.Round(i * factor)).ToString(CultureInfo.InvariantCulture),
+                _ => throw new ToolException($"\"scale\" works on number properties only; {property.Name} is a {property.PropertyType.Name}."),
+            };
+        }
+        else
+        {
+            value = args["value"] is JsonValue jsonValue
+                ? Args.ScalarToString(jsonValue)
+                : throw new ToolException("Argument \"value\" must be a string, a number or true/false.");
+        }
+
+        JsonNode? before = Entities.ValueToJson(current);
         if (!property.TrySetValue(owner, value))
         {
             throw new ToolException($"Could not set {property.Name} ({property.PropertyType.Name}) to \"{value}\". Check the value format.");
@@ -418,6 +476,87 @@ public static class WorldTools
             ["old"] = before,
             ["new"] = Entities.ValueToJson(property.GetValue(owner)),
             ["sync"] = SyncProperty(entity, owner, property),
+        };
+    }
+
+    // --- skills -------------------------------------------------------------------------------
+
+    private const string SkillPrefix = "skill.";
+
+    private static bool IsSkill(string property) => property.StartsWith(SkillPrefix, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The skills "skill.&lt;identifier&gt;" or "skill.all" names on a character.
+    /// </summary>
+    /// <remarks>
+    /// <c>CharacterInfo.SetSkillLevel</c> adds a skill the job does not have, so a misspelt identifier would quietly
+    /// create a new skill. Only identifiers some job defines are accepted.
+    /// </remarks>
+    private static List<Identifier> SkillsToSet(Entity entity, string property, string? component)
+    {
+        if (component != null) { throw new ToolException("Skills belong to the character: leave out \"component\"."); }
+        if (entity is not Character { Info.Job: { } job } character)
+        {
+            throw new ToolException($"Only characters with a job have skills; entity {entity.ID} is a {Entities.Kind(entity)}" + (entity is Character ? " without a job." : "."));
+        }
+
+        string name = property[SkillPrefix.Length..];
+        if (name.Equals("all", StringComparison.OrdinalIgnoreCase))
+        {
+            return job.GetSkills().Select(s => s.Identifier).ToList();
+        }
+
+        Identifier skill = name.ToIdentifier();
+        HashSet<Identifier> known = JobPrefab.Prefabs.SelectMany(j => j.Skills).Select(s => s.Identifier).ToHashSet();
+        if (!known.Contains(skill))
+        {
+            throw new ToolException($"No skill \"{name}\". Skills: {string.Join(", ", known.Select(k => k.Value).Order())}, or all.");
+        }
+        return [skill];
+    }
+
+#if SERVER
+    private const string SkillSync = "by_game";
+#else
+    private const string SkillSync = "client_only (this is a multiplayer client: the server does not see the change)";
+#endif
+
+    private static JsonObject SetSkills(Entity entity, string property, string? component, JsonObject args, double? scale)
+    {
+        List<Identifier> skills = SkillsToSet(entity, property, component);
+        var character = (Character)entity;
+
+        float? level = null;
+        if (scale == null)
+        {
+            string text = args["value"] is JsonValue jsonValue ? Args.ScalarToString(jsonValue) : "";
+            level = text.Equals("max", StringComparison.OrdinalIgnoreCase)
+                ? 100f
+                : float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out float parsed) && parsed >= 0
+                    ? parsed
+                    : throw new ToolException($"A skill level must be a number of at least 0 or \"max\", not \"{text}\".");
+        }
+
+        var before = new JsonObject();
+        var after = new JsonObject();
+        foreach (Identifier skill in skills)
+        {
+            float old = character.Info.Job.GetSkillLevel(skill);
+            character.Info.SetSkillLevel(skill, level ?? (float)(old * scale!.Value));
+            before[skill.Value] = JsonUtil.R(old, 1);
+            after[skill.Value] = JsonUtil.R(character.Info.Job.GetSkillLevel(skill), 1);
+        }
+
+        bool one = skills.Count == 1 && !property.EndsWith(".all", StringComparison.OrdinalIgnoreCase);
+        return new JsonObject
+        {
+            ["id"] = (int)entity.ID,
+            ["property"] = property,
+            ["type"] = "skill",
+            ["old"] = one ? before[skills[0].Value]!.DeepClone() : before,
+            ["new"] = one ? after[skills[0].Value]!.DeepClone() : after,
+            // The server's CharacterInfo.OnSkillChanged sends the new level to the clients.
+            ["sync"] = GameMain.NetworkMember == null ? "not_needed (singleplayer)" : SkillSync,
         };
     }
 

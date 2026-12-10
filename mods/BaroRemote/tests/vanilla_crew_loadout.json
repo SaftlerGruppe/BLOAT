@@ -1,0 +1,36 @@
+{
+  "name": "vanilla: skills and talents of a crew from a scenario",
+  "description": "world_set sets skill.<id> and skill.all on a character, absolute or with scale, and refuses a skill no job has. character_talents gives listed talents, or a number of talents of the job's tree in a fixed order that follows the tree's stages: two of the first stage, two of the second, then the first specialization. BaseSkill reads the level that was set; Skill adds the bonus of the job clothing.",
+  "time_scale": 16,
+  "setup": {
+    "round": {"mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "jobs": ["mechanic", "engineer"], "difficulty": 0, "lock_sub": true},
+    "set": [
+      {"id": "$crew1", "property": "skill.mechanical", "value": 80},
+      {"id": "$crew1", "property": "skill.electrical", "value": 20},
+      {"id": "$crew2", "property": "skill.all", "value": "max"}
+    ]
+  },
+  "steps": [
+    {"call": "world_set", "args": {"id": "$crew1", "property": "skill.electrical", "scale": 1.5}},
+    {"call": "world_set", "expect_error": true, "comment": "A misspelt skill would quietly create a new skill in the game.", "args": {"id": "$crew1", "property": "skill.mechanicall", "value": 50}},
+    {"call": "world_set", "expect_error": true, "comment": "value and scale together are ambiguous.", "args": {"id": "$crew1", "property": "skill.helm", "value": 50, "scale": 2}},
+    {"wait_until": {"all": [
+      {"property": "BaseSkill.mechanical", "of": {"id": "$crew1"}, "value": 80, "tolerance": 0.01},
+      {"property": "BaseSkill.electrical", "of": {"id": "$crew1"}, "value": 30, "tolerance": 0.01},
+      {"property": "BaseSkill.helm", "of": {"id": "$crew2"}, "value": 100, "tolerance": 0.01},
+      {"property": "BaseSkill.weapons", "of": {"id": "$crew2"}, "value": 100, "tolerance": 0.01},
+      {"property": "Skill.mechanical", "of": {"id": "$crew1"}, "op": "ge", "value": 80}
+    ]}, "timeout": 1},
+    {"call": "character_talents", "args": {"id": "$crew1", "count": 5}},
+    {"call": "character_talents", "args": {"id": "$crew2", "talents": ["egghead", "grounded"]}},
+    {"call": "character_talents", "expect_error": true, "args": {"id": "$crew2", "talents": ["nosuchtalent"]}},
+    {"call": "character_talents", "args": {"id": "$crew1", "count": 5}, "comment": "Already has five: gives nothing."}
+  ],
+  "assert": [
+    {"property": "TalentCount", "of": {"id": "$crew1"}, "value": 5},
+    {"property": "Talents", "of": {"id": "$crew1"}, "value": "ballastdenizen,engineengineer,ironman,miner,modularrepairs"},
+    {"property": "Talent.miner", "of": {"id": "$crew1"}, "value": true},
+    {"property": "TalentCount", "of": {"id": "$crew2"}, "value": 2},
+    {"property": "Talent.grounded", "of": {"id": "$crew2"}, "value": true}
+  ]
+}

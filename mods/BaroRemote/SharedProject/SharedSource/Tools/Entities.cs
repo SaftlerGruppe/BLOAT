@@ -12,8 +12,8 @@ namespace BaroRemote.Tools;
 public static class Entities
 {
     public const string FilterSchemaProperties = """
-        "kind":{"type":"string","enum":["item","character","hull","submarine"],"description":"What to look for."},
-        "prefab":{"type":"string","description":"Exact prefab identifier: item identifier (e.g. oxygentank), character species (e.g. human, crawler). Case-insensitive."},
+        "kind":{"type":"string","enum":["item","character","hull","structure","submarine"],"description":"What to look for. structure = walls and the other structures with a collider (the ones wall upgrades and wall damage apply to)."},
+        "prefab":{"type":"string","description":"Exact prefab identifier: item identifier (e.g. oxygentank), character species (e.g. human, crawler), structure identifier. Case-insensitive."},
         "tag":{"type":"string","description":"Items only: a tag the item has (e.g. weldingfuel)."},
         "name":{"type":"string","description":"Case-insensitive part of the display name (character name, room name, submarine name)."},
         "team":{"type":"string","description":"Characters only: Team1 (the crew), Team2, FriendlyNPC or None (monsters)."},
@@ -21,6 +21,7 @@ public static class Entities
         "alive":{"type":"boolean","description":"Characters only: true = living, false = dead."},
         "hull":{"type":"integer","description":"Items and characters: entity id of the hull (room) they are in."},
         "container":{"type":"integer","description":"Items only: entity id of the item or character whose inventory directly holds the item."},
+        "submarine":{"type":["integer","string"],"description":"Items, characters, hulls and structures: only those that belong to this submarine, by entity id or \"main\" for the main submarine. Docked shuttles and drones are other submarines and do not match."},
         "near":{"type":"integer","description":"Entity id to measure radius from."},
         "radius":{"type":"number","description":"With near: maximum distance in world units (100 units = 1 m)."}
         """;
@@ -43,6 +44,7 @@ public static class Entities
         Item => "item",
         Character => "character",
         Hull => "hull",
+        Structure => "structure",
         Submarine => "submarine",
         _ => entity.GetType().Name.ToLowerInvariant(),
     };
@@ -50,7 +52,7 @@ public static class Entities
     /// <summary>All entities that pass the filter, in the game's own order.</summary>
     /// <summary>What a filter may hold; "offset" and "limit" belong to world_list, which passes its arguments as the filter.</summary>
     private static readonly string[] FilterKeys =
-        ["id", "kind", "prefab", "tag", "name", "team", "job", "alive", "hull", "container", "near", "radius", "offset", "limit"];
+        ["id", "kind", "prefab", "tag", "name", "team", "job", "alive", "hull", "container", "submarine", "near", "radius", "offset", "limit"];
 
     public static List<Entity> Select(JsonObject filter)
     {
@@ -66,7 +68,7 @@ public static class Entities
         }
 
         string kind = Args.Str(filter, "kind")?.ToLowerInvariant()
-            ?? throw new ToolException("A filter needs \"kind\" (item, character, hull or submarine) or an \"id\".");
+            ?? throw new ToolException("A filter needs \"kind\" (item, character, hull, structure or submarine) or an \"id\".");
 
         string? prefab = Args.Str(filter, "prefab");
         string? tag = Args.Str(filter, "tag");
@@ -77,6 +79,7 @@ public static class Entities
         Hull? hull = Args.Has(filter, "hull") ? Require<Hull>(Args.Int(filter, "hull", 0), "a hull") : null;
         Entity? container = Args.Has(filter, "container") ? Require(Args.Int(filter, "container", 0)) : null;
         Entity? near = Args.Has(filter, "near") ? Require(Args.Int(filter, "near", 0)) : null;
+        Submarine? submarine = Args.Has(filter, "submarine") ? RequireSubmarine(filter["submarine"]) : null;
         float radius = (float)(Args.Num(filter, "radius") ?? 500);
 
         CharacterTeamType? teamType = null;
@@ -91,6 +94,7 @@ public static class Entities
 
         bool NearEnough(Entity e) => near == null || Vector2.DistanceSquared(e.WorldPosition, near.WorldPosition) <= radius * radius;
         bool NameMatches(string? candidate) => name == null || (candidate != null && candidate.Contains(name, StringComparison.OrdinalIgnoreCase));
+        bool InSubmarine(Entity e) => submarine == null || e.Submarine == submarine;
 
         var result = new List<Entity>();
         switch (kind)
@@ -104,6 +108,7 @@ public static class Entities
                     if (!NameMatches(item.Name)) { continue; }
                     if (hull != null && item.CurrentHull != hull) { continue; }
                     if (container != null && item.ParentInventory?.Owner != container) { continue; }
+                    if (!InSubmarine(item)) { continue; }
                     if (!NearEnough(item)) { continue; }
                     result.Add(item);
                 }
@@ -119,6 +124,7 @@ public static class Entities
                     if (job != null && character.Info?.Job?.Prefab?.Identifier != job) { continue; }
                     if (alive != null && character.IsDead == alive) { continue; }
                     if (hull != null && character.CurrentHull != hull) { continue; }
+                    if (!InSubmarine(character)) { continue; }
                     if (!NearEnough(character)) { continue; }
                     result.Add(character);
                 }
@@ -129,8 +135,23 @@ public static class Entities
                 {
                     if (h.Removed) { continue; }
                     if (!NameMatches(h.DisplayName?.Value) && !NameMatches(h.RoomName)) { continue; }
+                    if (!InSubmarine(h)) { continue; }
                     if (!NearEnough(h)) { continue; }
                     result.Add(h);
+                }
+                break;
+
+            case "structure":
+                // WallList holds every structure whose prefab has a collider: the walls the game's own wall
+                // upgrades go through (Submarine.GetWalls). Background decorations are left out.
+                foreach (Structure structure in Structure.WallList)
+                {
+                    if (structure.Removed) { continue; }
+                    if (prefab != null && structure.Prefab.Identifier != prefab) { continue; }
+                    if (!NameMatches(structure.Name)) { continue; }
+                    if (!InSubmarine(structure)) { continue; }
+                    if (!NearEnough(structure)) { continue; }
+                    result.Add(structure);
                 }
                 break;
 
@@ -145,9 +166,27 @@ public static class Entities
                 break;
 
             default:
-                throw new ToolException($"Unknown kind \"{kind}\". Use item, character, hull or submarine.");
+                throw new ToolException($"Unknown kind \"{kind}\". Use item, character, hull, structure or submarine.");
         }
         return result;
+    }
+
+    /// <summary>A submarine given by entity id, or "main" for the main submarine.</summary>
+    public static Submarine RequireSubmarine(JsonNode? node)
+    {
+        if (node is JsonValue value)
+        {
+            if (value.TryGetValue(out int id)) { return Require<Submarine>(id, "a submarine"); }
+            if (value.TryGetValue(out string? text))
+            {
+                if (text.Equals("main", StringComparison.OrdinalIgnoreCase))
+                {
+                    return Submarine.MainSub ?? throw new ToolException("There is no main submarine. Is a round running?");
+                }
+                if (int.TryParse(text, out int parsed)) { return Require<Submarine>(parsed, "a submarine"); }
+            }
+        }
+        throw new ToolException($"\"submarine\" must be an entity id or \"main\", not {node?.ToJsonString() ?? "null"}.");
     }
 
     public static JsonObject Summary(Entity entity)
@@ -162,6 +201,7 @@ public static class Entities
                 json["position"] = JsonUtil.Vec(item.WorldPosition);
                 if (item.CurrentHull is { } itemHull) { json["hull"] = (int)itemHull.ID; }
                 if (item.ParentInventory?.Owner is { } owner) { json["container"] = (int)owner.ID; }
+                if (item.Submarine is { } itemSub) { json["submarine"] = (int)itemSub.ID; }
                 break;
 
             case Character character:
@@ -182,6 +222,14 @@ public static class Entities
                 json["oxygen_percentage"] = JsonUtil.R(hull.OxygenPercentage);
                 json["position"] = JsonUtil.Vec(hull.WorldPosition);
                 if (hull.Submarine is { } hullSub) { json["submarine"] = (int)hullSub.ID; }
+                break;
+
+            case Structure structure:
+                json["prefab"] = structure.Prefab.Identifier.Value;
+                json["name"] = structure.Name;
+                json["max_health"] = JsonUtil.R(structure.MaxHealth);
+                json["position"] = JsonUtil.Vec(structure.WorldPosition);
+                if (structure.Submarine is { } structureSub) { json["submarine"] = (int)structureSub.ID; }
                 break;
 
             case Submarine sub:
@@ -304,9 +352,22 @@ public static class Entities
                     value = JsonUtil.R(c.CharacterHealth.GetAfflictionStrengthByIdentifier(key[afflictionPrefix.Length..].ToIdentifier()));
                     return true;
                 }
+                const string talentPrefix = "talent.";
+                const string baseSkillPrefix = "baseskill.";
+                if (key.StartsWith(baseSkillPrefix))
+                {
+                    // The level world_set sets; Skill.<id> adds what clothing and talents give (Character.GetSkillLevel).
+                    value = JsonUtil.R(c.Info?.Job?.GetSkillLevel(key[baseSkillPrefix.Length..].ToIdentifier()) ?? 0);
+                    return true;
+                }
                 if (key.StartsWith(skillPrefix))
                 {
                     value = JsonUtil.R(c.GetSkillLevel(key[skillPrefix.Length..].ToIdentifier()));
+                    return true;
+                }
+                if (key.StartsWith(talentPrefix))
+                {
+                    value = c.HasTalent(key[talentPrefix.Length..].ToIdentifier());
                     return true;
                 }
                 switch (key)
@@ -340,8 +401,15 @@ public static class Entities
                     case "orderobjectivetypes": value = JoinObjectives(Manager(c)?.CurrentOrders.Select(static o => o.Objective).OfType<AIObjective>(), o => o.GetType().Name); return true;
                     case "selecteditem": value = (int)(c.SelectedItem?.ID ?? 0); return true;
                     case "inventorycount": value = c.Inventory?.AllItems.Count() ?? 0; return true;
+                    case "talentcount": value = c.Info?.UnlockedTalents.Count ?? 0; return true;
+                    case "talents": value = c.Info == null ? "" : string.Join(",", c.Info.UnlockedTalents.Select(t => t.Value).Order(StringComparer.Ordinal)); return true;
                 }
                 break;
+
+            case MapEntity mapEntity when key.StartsWith(UpgradePrefix):
+                // The level of a submarine upgrade on this item or wall; 0 when it has none.
+                value = mapEntity.GetUpgrade(key[UpgradePrefix.Length..].ToIdentifier())?.Level ?? 0;
+                return true;
 
             case Item item:
                 switch (key)
@@ -374,6 +442,8 @@ public static class Entities
         }
         return false;
     }
+
+    private const string UpgradePrefix = "upgrade.";
 
     public static string? CurrentObjective(Character character) => Manager(character)?.CurrentObjective?.DebugTag;
 

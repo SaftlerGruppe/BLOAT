@@ -1,0 +1,38 @@
+{
+  "name": "vanilla: submarine upgrades and walls without a campaign",
+  "description": "submarine_upgrade applies the game's own upgrades: the engine's force follows the upgrade's +8 % per level, the level is absolute (setting 1 after 2 gives 1, not 3), and levels above the Dugong's tier limit are refused. Walls are found with kind structure, and the submarine filter leaves out the engines of the level's other submarines. world_set with scale changes each pump from its own flow.",
+  "time_scale": 16,
+  "setup": {
+    "round": {"mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 1, "difficulty": 0, "lock_sub": true},
+    "refs": {
+      "engine": {"kind": "item", "tag": "engine", "submarine": "main"},
+      "wall": {"kind": "structure", "prefab": "shella0deg", "submarine": "main"}
+    }
+  },
+  "steps": [
+    {"wait_until": {"all": [
+      {"exists": {"kind": "item", "tag": "engine", "submarine": "main"}, "count": 1},
+      {"exists": {"kind": "structure", "submarine": "main"}, "min": 20},
+      {"property": "MaxForce", "component": "Engine", "of": {"id": "$engine"}, "value": 270}
+    ]}, "timeout": 1},
+    {"call": "submarine_upgrade", "args": {"upgrade": "increaseenginemaxforce", "level": 2}},
+    {"wait_until": {"property": "MaxForce", "component": "Engine", "of": {"id": "$engine"}, "value": 313.2, "tolerance": 0.01}, "timeout": 1},
+    {"call": "submarine_upgrade", "args": {"upgrade": "increaseenginemaxforce", "level": 1}},
+    {"call": "submarine_upgrade", "expect_error": true, "comment": "The Dugong's tier allows at most level 2.", "args": {"upgrade": "increaseenginemaxforce", "level": 3}},
+    {"call": "submarine_upgrade", "expect_error": true, "args": {"upgrade": "increaseenginemaxforce", "category": "pumps", "level": 1}},
+    {"call": "submarine_upgrade", "args": {"upgrade": "increasewallhealth", "level": 0}},
+    {"wait_until": {"property": "MaxHealth", "of": {"id": "$wall"}, "value": 200}, "timeout": 1},
+    {"call": "submarine_upgrade", "args": {"upgrade": "increasewallhealth", "level": 1}},
+    {"call": "world_set", "args": {"filter": {"kind": "item", "prefab": "smallpump", "submarine": "main"}, "match": "all", "component": "Pump", "property": "MaxFlow", "value": 100}},
+    {"call": "world_set", "args": {"filter": {"kind": "item", "prefab": "smallpump", "submarine": "main"}, "match": "all", "component": "Pump", "property": "MaxFlow", "scale": 1.5}},
+    {"call": "world_set", "expect_error": true, "comment": "scale needs a number property.", "args": {"id": "$engine", "property": "Tags", "scale": 2}}
+  ],
+  "assert": [
+    {"property": "Upgrade.increaseenginemaxforce", "of": {"id": "$engine"}, "value": 1},
+    {"property": "MaxForce", "component": "Engine", "of": {"id": "$engine"}, "value": 291.6, "tolerance": 0.01},
+    {"property": "Upgrade.increasewallhealth", "of": {"kind": "structure", "submarine": "main"}, "match": "all", "value": 1},
+    {"property": "MaxHealth", "of": {"id": "$wall"}, "value": 240},
+    {"property": "MaxFlow", "component": "Pump", "of": {"kind": "item", "prefab": "smallpump", "submarine": "main"}, "match": "all", "value": 150},
+    {"exists": {"kind": "item", "tag": "engine"}, "min": 2, "description": "the level has engines outside the main submarine, which the submarine filter left out"}
+  ]
+}

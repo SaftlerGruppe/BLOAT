@@ -37,6 +37,7 @@ public partial class Plugin : IBarotraumaPlugin
 
         ToolRegistry.Register(StateTools.Create());
         ToolRegistry.Register(WorldTools.Create());
+        ToolRegistry.Register(LoadoutTools.Create());
         ToolRegistry.Register(ConsoleTools.Create());
         ToolRegistry.Register(RoundTools.Create());
         ToolRegistry.Register(TimeTools.Create());
