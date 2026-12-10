@@ -88,7 +88,7 @@ Runs in this order. The first failure stops the scenario; the assertions are the
 | Key | Meaning |
 | --- | --- |
 | `mods` | Package names that must be enabled. The scenario does not enable them: start the server with them (`barotest.sh --mod Name`) or call `mods_set_enabled` first. Their plugin settings are set to their defaults for the scenario (and put back afterwards), so a test never depends on what the host's settings file holds: the game client on the same machine shares it. A `mods_reload` step makes a plugin read that file again, so after one the defaults and the scenario's `settings` are applied again; a setting changed by an earlier step is not. |
-| `round` | Arguments of `round_start`, among them `bots`, `jobs` (job identifiers for the bots, in crew order), `lock_sub` (hold the submarine in place), `control` (client only: `first` makes the first crew member the player's character; by default the whole crew are bots, as on a server) and `level_data`, `mirror`, `sub_position` (a given level; see [A level from a campaign](#a-level-from-a-campaign)). A round that is still running is ended first. Without `round` nothing is started or ended: the scenario runs in the round that is running, or in the lobby (for mod tools, or when the steps start rounds themselves). |
+| `round` | Arguments of `round_start`, among them `bots`, `jobs` (job identifiers for the bots, in crew order), `lock_sub` (hold the submarine in place), `mission` or `mission_type` (server, mission and pvp mode: a given mission prefab, or one type for the game to pick from; see [A loadout and a mission](#a-loadout-and-a-mission)), `control` (client only: `first` makes the first crew member the player's character; by default the whole crew are bots, as on a server) and `level_data`, `mirror`, `sub_position` (a given level; see [A level from a campaign](#a-level-from-a-campaign)). A round that is still running is ended first. Without `round` nothing is started or ended: the scenario runs in the round that is running, or in the lobby (for mod tools, or when the steps start rounds themselves). |
 | `spawns` | A list of `world_spawn` argument objects. `ref` names the spawned entity. |
 | `refs` | Names for entities that already exist: name → filter as in `world_list`. The first match is taken; no match is a failure. |
 | `set` | A list of `world_set` argument objects: one `id`, or a `filter` with `"match": "all"`. |
@@ -121,6 +121,36 @@ give the whole level data:
 The same content packages must be enabled that shape levels, or the level comes out different.
 Only the level is rebuilt: set up items, characters and damage in the scenario as usual.
 `tests/vanilla_level_data.json` is an example.
+
+### A loadout and a mission
+
+A crew and a boat of a given experience, and a given mission, without a campaign:
+
+```json
+"setup": {
+  "round": { "mode": "mission", "submarine": "Dugong", "level_seed": "trip1", "jobs": ["captain", "mechanic"], "mission": "killhammerhead" },
+  "set": [
+    { "id": "$crew1", "property": "skill.all", "value": 60 },
+    { "filter": { "kind": "item", "tag": "pump", "submarine": "main" }, "match": "all", "component": "Pump", "property": "MaxFlow", "scale": 1.2 }
+  ]
+},
+"steps": [
+  { "call": "character_talents", "args": { "id": "$crew2", "count": 6 } },
+  { "call": "submarine_upgrade", "args": { "upgrade": "increaseenginemaxforce", "level": 2 } },
+  { "call": "submarine_upgrade", "args": { "upgrade": "increasewallhealth", "level": 2 } }
+]
+```
+
+- `skill.<id>` and `skill.all` set the base level; assert it with `BaseSkill.<id>`.
+- `character_talents` with `count` gives the same talents every time (the tree's order, no
+  randomness); `talents` takes a list or `"all"`.
+- `submarine_upgrade` sets an absolute level within the submarine's limit for its tier and class
+  (`ignore_max` to go past it). Without `upgrade` it lists the upgrades and their limits. The
+  Dugong's walls start a sandbox round with `increasewallhealth` at level 2 (measured): set 0 for
+  a novice boat.
+- The filter's `"submarine": "main"` leaves out shuttles, drones, wrecks and outposts.
+- With the same `level_seed` and the same `mission` the round is the same. `events_list` lists
+  what the mission placed: monsters, a nest, minerals, the beacon station.
 
 ## References
 
@@ -165,6 +195,7 @@ Used by `assert`, by `wait_until` steps and by the `wait_until` tool.
 | `{ "exists": TARGET }` | At least one entity matches. Optional `min`, `max`, `count`. |
 | `{ "event": TYPE, "where": {...} }` | At least one such event was recorded since the scenario started. Optional `min`, `max`. Event types are listed in the description of `events_poll`. |
 | `{ "log": TEXT, "level": "error" }` | At least one console line since the scenario started contains the text. Optional `min`, `max`. |
+| `{ "mission": PREFAB, "type": T, "state": N }` | Counts the round's missions: `PREFAB` is an identifier or `"*"`; `type` and `state` are optional filters. Default: at least 1; optional `min`, `max`, `count`. |
 | `{ "round_running": true }` | A round is (or is not) running. |
 | `{ "all": [...] }`, `{ "any": [...] }`, `{ "not": {...} }` | Combinations. |
 
@@ -174,9 +205,12 @@ Used by `assert`, by `wait_until` steps and by the `wait_until` tool.
 Property names are those `world_get` shows. On top of the game's own properties there are
 computed ones: for characters `Vitality`, `HealthPercentage`, `IsDead`, `IsUnconscious`, `Oxygen`,
 `Bleeding`, `Stun`, `Team`, `Job`, `Hull`, `Order`, `OrderOption`, `SelectedItem`,
-`InventoryCount`, `Affliction.<id>`, `Skill.<id>` and the objective properties below; for items
+`InventoryCount`, `Affliction.<id>`, `Skill.<id>` (the effective level, with what clothing and
+talents add), `BaseSkill.<id>` (the level `world_set` sets), `Talent.<id>` (true or false),
+`TalentCount`, `Talents` (comma-separated, sorted) and the objective properties below; for items
 `Hull`, `Container` (id of the character or item that holds it, 0 if none), `ContainedCount`,
-`ConditionPercentage`, `Prefab`; for hulls `WaterPercentage`, `FireCount`; for submarines `Speed`,
+`ConditionPercentage`, `Prefab`; for items and structures (walls) `Upgrade.<id>` (the level of a
+submarine upgrade, 0 if none); for hulls `WaterPercentage`, `FireCount`; for submarines `Speed`,
 `VelocityX`, `VelocityY` (m/s); for everything `PositionX`, `PositionY`.
 
 ### What a bot is doing
@@ -285,5 +319,8 @@ it runs, `steps_done` shows how far it is. Only one scenario runs at a time.
 - `tests/vanilla_time_scale.json`: a time scale for the whole scenario, changed by a step.
 - `tests/vanilla_events_list.json`: a mission round, listing the random events and their hidden monsters.
 - `tests/vanilla_level_data.json`: a campaign level rebuilt from its level data, the submarine placed above a cave.
+- `tests/vanilla_crew_loadout.json`: skills with `world_set`, talents with `character_talents`.
+- `tests/vanilla_submarine_upgrades.json`: the game's upgrades, walls, the `submarine` filter, `scale`.
+- `tests/vanilla_mission_choice.json`: four missions on one seed, the `mission` condition.
 - `tests/failing_on_purpose.json`: fails by design; used to check that the test loop reports failures.
 - `../CrewExpanded/tests/loaditems_options.json`: a test for a code mod of this repository.

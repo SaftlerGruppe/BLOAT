@@ -100,6 +100,7 @@ public static class GameState
             state["level_seed"] = Level.Loaded?.Seed;
             state["characters"] = Character.CharacterList.Count;
             state["items"] = Item.ItemList.Count;
+            state["missions"] = MissionInfo.Summaries();
         }
 #if SERVER
         if (!running && GameMain.NetLobbyScreen is { } lobby)

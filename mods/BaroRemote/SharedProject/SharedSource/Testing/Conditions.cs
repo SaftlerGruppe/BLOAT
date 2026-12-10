@@ -46,6 +46,7 @@ public static class Conditions
         "{\"exists\":TARGET,\"min\":N?,\"max\":N?,\"count\":N?} counts matching entities (default: at least 1); " +
         "{\"event\":TYPE,\"where\":{FIELD:VALUE}?,\"min\":N?,\"max\":N?} counts recorded events; " +
         "{\"log\":TEXT,\"level\":\"info|warning|error\"?,\"min\":N?,\"max\":N?} counts console lines containing TEXT; " +
+        "{\"mission\":PREFAB|\"*\",\"type\":T?,\"state\":N?,\"min\":N?,\"max\":N?,\"count\":N?} counts the round's missions (with state: those at that state); " +
         "{\"round_running\":true|false}; {\"all\":[...]}, {\"any\":[...]}, {\"not\":{...}} combine conditions. " +
         "TARGET is {\"id\":N}, or a filter like world_list ({\"kind\":\"character\",\"job\":\"mechanic\"}).";
 
@@ -72,6 +73,7 @@ public static class Conditions
             if (condition.ContainsKey("exists")) { return Exists(condition, context); }
             if (condition.ContainsKey("event")) { return Event(condition, context); }
             if (condition.ContainsKey("log")) { return LogLine(condition, context); }
+            if (condition.ContainsKey("mission")) { return MissionCount(condition); }
             if (condition.ContainsKey("round_running"))
             {
                 bool expected = Args.Bool(condition, "round_running") ?? true;
@@ -249,6 +251,20 @@ public static class Conditions
         LogLevel level = LogCapture.ParseLevel(Args.Str(condition, "level"));
         int count = LogCapture.Read(context.LogCursor, level, text, int.MaxValue, out _, out _).Count;
         return CountResult(condition, count, $"console lines containing \"{text}\"");
+    }
+
+    private static ConditionResult MissionCount(JsonObject condition)
+    {
+        string prefab = Args.RequiredStr(condition, "mission");
+        string? type = Args.Str(condition, "type");
+        int? state = Args.Has(condition, "state") ? Args.Int(condition, "state", 0) : null;
+
+        int count = MissionInfo.Current.Count(m =>
+            (prefab == "*" || m.Prefab.Identifier == prefab)
+            && (type == null || m.Prefab.Type == type)
+            && (state == null || m.State == state));
+        string what = "missions" + (prefab == "*" ? "" : $" {prefab}") + (type != null ? $" of type {type}" : "") + (state != null ? $" at state {state}" : "");
+        return CountResult(condition, count, what);
     }
 
     private static ConditionResult CountResult(JsonObject condition, int count, string what)

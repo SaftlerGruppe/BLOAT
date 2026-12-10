@@ -218,6 +218,43 @@ Read in `BarotraumaServer/ServerSource/GameMain.cs` (`Run`) and
 - On a server `LevelEndSelected` reads true from the start, also while the position is
   maintained. `MaintainPos` is the value that tells the two apart.
 
+### 12. Loadouts and missions without a campaign (0.8.0)
+
+- **Skills:** `CharacterInfo.SetSkillLevel` is what the cheat `setskill` calls; on a server its
+  `OnSkillChanged` sends `Character.UpdateSkillsEventData`. For an identifier the job lacks it adds
+  a new skill, so BaroRemote accepts only identifiers some `JobPrefab` defines.
+  `Character.GetSkillLevel` adds the stat overrides, afflictions and `wearableSkillModifiers`:
+  **measured**, a mechanic set to 80 reads 90 (job clothing).
+- **Talents:** `Character.GiveTalent` as in the cheat `unlocktalents` (synced by the game).
+  `TalentTree.IsViableTalentForCharacter` refuses everything without talent points, so `count`
+  walks the tree itself with the same rules (`TalentOption.HasEnoughTalents`/`HasMaxTalents`,
+  `TalentTree.TalentTreeMeetsRequirements`). A stage's talents are an `ImmutableHashSet`, so the
+  order within a stage is alphabetical, not the file's.
+- **Upgrades:** the cheat `maxupgrades` needs `Campaign.UpgradeManager`. Outside a campaign the
+  game itself applies upgrades in `UpgradeSubmarinePerk` (PvP perks): `new Upgrade(entity, prefab,
+  level)` and `MapEntity.AddUpgrade` on `Submarine.GetItems`/`GetWalls` (with connected subs) where
+  `UpgradeCategory.CanBeApplied`. `AddUpgrade` adds to an existing level, so an existing upgrade gets
+  its `Level` set and `ApplyUpgrade` again, which computes from the stored original values (what
+  `MapEntity.SetUpgrade` does). The limit is `UpgradePrefab.GetMaxLevel(SubmarineInfo)`.
+  **Measured:** Dugong engine 270 → 313.2 at level 2 → 291.6 at level 1; walls 200/240/280 max
+  health at levels 0/1/2.
+- **Upgrade sync:** `AddUpgrade`'s `createNetworkEvent` is not used by the game.
+  `Item.UpgradeEventData` exists and the client adds its level with `AddUpgrade`, so BaroRemote
+  sends it only for an item's first upgrade. Changed levels and walls are server-side only and the
+  tool says so. Not tested with a connected client.
+- **Missions:** a server mission round gets its mission from `Mission.LoadRandom`, called by
+  `MissionMode` with the lobby's mission types and the level seed (twice, without the difficulty,
+  if nothing fits). A Harmony prefix on the `MTRandom` overload returns
+  `MissionPrefab.Instantiate(locations, Submarine.MainSub)` for `mission` (what the constructor for
+  given prefabs does) or narrows the types for `mission_type`; gated like the other round patches
+  and cleared once the round has loaded. The lobby's `MissionTypes` are a saved server setting and
+  stay untouched. The start message sends the mission prefab to clients
+  (`GameServer.SendStartMessage`). **Measured** on seed `baroremote`: killhammerhead, crawlernest,
+  a Mineral mission (physicoriumcollection), beacon; the seed alone gave killgiantspineling2.
+- **Mission rounds in the client:** not built. The type-based `MissionMode` constructor reads
+  `GameMain.NetworkMember.ServerSettings`, and `CoOpMode` gives the session a multiplayer crew
+  manager; it could not be tested with `barotest.sh`.
+
 ## Architecture
 
 ```text
@@ -276,6 +313,7 @@ agent ── HTTP ──> HttpListener (127.0.0.1) ──> McpHandler ──> jo
 ## Not built, not verified
 
 - **Screenshot tool:** not built.
+- **Mission rounds in the game client:** not built (see finding 12).
 - **Client target:** run on Windows in singleplayer sandbox rounds (0.6.0, 0.7.0) and on Linux in
   a campaign (0.5.0). Not run: the mod tools on a client, a client connected to a server, macOS.
 - **Real players:** the guard for mutating tools was not tested with a connected client, and

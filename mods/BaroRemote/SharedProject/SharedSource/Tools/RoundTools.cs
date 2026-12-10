@@ -25,7 +25,10 @@ public static partial class RoundTools
             "Starts a new round and returns when it is loaded, with the game state and the crew (entity ids, names, jobs). " +
             "On a dedicated server this starts a multiplayer round from the lobby with AI crew, no players needed; on a " +
             "client it starts a singleplayer sandbox round from the main menu. Supported modes: sandbox (default) and, " +
-            "on a server, mission and pvp. Campaigns are not supported. Loading takes 5 to 30 s. " +
+            "on a server, mission and pvp. Campaigns are not supported. In mission and pvp mode, \"mission\" picks the " +
+            "mission by prefab identifier (e.g. killhammerhead, crawlernest, quartzcollection, beacon) and \"mission_type\" " +
+            "lets the game choose among one type (Monster, Nest, Mineral, Beacon, ...); without them the game picks from the " +
+            "server's mission types. The result lists the round's missions. Loading takes 5 to 30 s. " +
             "On both, the whole crew are bots unless a client is asked for \"control\": \"first\". " +
             "Bot jobs are random unless \"jobs\" names them. A submarine nobody steers drifts (the Dugong rose about " +
             "100 m in a minute), which breaks tests that depend on positions or on paths outside the hull: pass lock_sub " +
@@ -39,6 +42,8 @@ public static partial class RoundTools
               "jobs":{"type":"array","items":{"type":"string"},"description":"Job identifiers for the bots, in crew order (captain, engineer, mechanic, securityofficer, medicaldoctor, assistant, or a modded job): the first bot gets the first job. Bots beyond the list get the game's own choice."},
               "lock_sub":{"type":"boolean","default":false,"description":"Hold the main submarine in place for the whole round, like the vanilla console cheats lockx and locky. The lock ends with the round."},
               "difficulty":{"type":"number","minimum":0,"maximum":100,"description":"Level difficulty. 0 keeps monsters away from most tests."},
+              "mission":{"type":"string","description":"Server, mission and pvp mode: mission prefab identifier. The round has exactly this mission, whatever the difficulty. The same level_seed with the same mission gives the same round."},
+              "mission_type":{"type":"string","description":"Server, mission and pvp mode, instead of mission: a mission type (Monster, Nest, Mineral, Beacon, Salvage, Cargo, ...). The game picks a mission of this type from the level seed and the difficulty, as it does from the server's mission types."},
               "level_data":{"type":"string","description":"Sandbox only. A <Level .../> element as level_snapshot returns it or a campaign save stores it (seed, biome, type, difficulty, size, generationparams, initialdepth): builds that exact level instead of a random one from level_seed. Not with level_seed or difficulty."},
               "mirror":{"type":"boolean","default":false,"description":"With level_data: build the level mirrored, as a campaign does when it travels a connection backwards (level_snapshot reports it)."},
               "control":{"type":"string","enum":["none","first"],"default":"none","description":"Client only. none: nobody is player-controlled, the whole crew are bots and the camera is free (what the console command freecam does), like a round on a server. first: the first crew member is the player's character, as in the game's own quick start; it does not act by itself and ignores orders."},
@@ -77,10 +82,13 @@ public static partial class RoundTools
         if (jobs.Count > 0 && !Args.Has(args, "bots")) { args["bots"] = jobs.Count; }
         LevelData? level = ParseLevelData(args);
         Vector2? subPosition = ParsePosition(args, "sub_position");
+        (MissionPrefab? mission, Identifier missionType) = ParseMission(args);
 
         long started = Stopwatch.GetTimestamp();
         requestedLevel = level;
         requestedMirror = level != null && (Args.Bool(args, "mirror") ?? false);
+        requestedMission = mission;
+        requestedMissionType = missionType;
         try
         {
             // On a client the whole round loads inside this call; on a server it only starts the loading.
@@ -89,7 +97,7 @@ public static partial class RoundTools
         }
         catch
         {
-            requestedLevel = null;
+            ClearRequests();
             throw;
         }
 
@@ -97,12 +105,12 @@ public static partial class RoundTools
         {
             if (StartFailure() is { } failure)
             {
-                requestedLevel = null;
+                ClearRequests();
                 throw new ToolException("The round did not start: " + failure + " See logs_tail with min_level=error.");
             }
             if (Stopwatch.GetElapsedTime(started).TotalSeconds > StartTimeoutSeconds)
             {
-                requestedLevel = null;
+                ClearRequests();
                 throw new ToolException($"The round did not start within {StartTimeoutSeconds:0} s. See logs_tail.");
             }
             yield return null;
@@ -111,7 +119,7 @@ public static partial class RoundTools
         // One more update, so everything created at round start (crew, their items) is in place.
         yield return null;
 
-        requestedLevel = null;
+        ClearRequests();
         if (subPosition is { } position)
         {
             if (Submarine.MainSub is not { } mainSub)
@@ -141,6 +149,15 @@ public static partial class RoundTools
             {
                 throw new ToolException($"The round started, but the crew's jobs are [{string.Join(", ", got)}] instead of [{string.Join(", ", wanted)}]. Call round_end.");
             }
+        }
+        List<Mission> missions = GameMain.GameSession?.GameMode?.Missions.ToList() ?? [];
+        if (mission != null && missions.All(m => m.Prefab != mission))
+        {
+            throw new ToolException($"The round started, but its missions are [{string.Join(", ", missions.Select(m => m.Prefab.Identifier))}] instead of {mission.Identifier}. Call round_end.");
+        }
+        if (!missionType.IsEmpty && missions.All(m => m.Prefab.Type != missionType))
+        {
+            throw new ToolException($"The round started, but no mission is of the type {missionType} (missions: [{string.Join(", ", missions.Select(m => $"{m.Prefab.Identifier} ({m.Prefab.Type})"))}]). Call round_end.");
         }
         yield return new ToolResult(state);
     }
@@ -194,6 +211,70 @@ public static partial class RoundTools
 
     /// <summary>Whether <see cref="requestedLevel"/> is built mirrored.</summary>
     private static bool requestedMirror;
+
+    /// <summary>
+    /// The mission round_start asked for, until the round has loaded. The server has no setting for one mission, only for
+    /// the mission types it picks from; <c>LoadRandomMissionPatch</c> (server) hands this prefab to the game instead.
+    /// </summary>
+    private static MissionPrefab? requestedMission;
+
+    /// <summary>The one mission type round_start asked for, until the round has loaded. Empty: the server's own types.</summary>
+    private static Identifier requestedMissionType = Identifier.Empty;
+
+    private static void ClearRequests()
+    {
+        requestedLevel = null;
+        requestedMission = null;
+        requestedMissionType = Identifier.Empty;
+    }
+
+    /// <summary>
+    /// Reads "mission" and "mission_type" and checks them against what the game mode can play, so a wrong name fails
+    /// here instead of the game falling back to a random mission (MissionMode only warns).
+    /// </summary>
+    private static (MissionPrefab? Mission, Identifier Type) ParseMission(JsonObject args)
+    {
+        string? missionName = Args.Str(args, "mission");
+        string? typeName = Args.Str(args, "mission_type");
+        if (missionName == null && typeName == null) { return (null, Identifier.Empty); }
+        if (missionName != null && typeName != null) { throw new ToolException("Pass \"mission\" or \"mission_type\", not both."); }
+
+        Identifier mode = (Args.Str(args, "mode") ?? "sandbox").ToIdentifier();
+        Dictionary<Identifier, Type>? classes =
+            GameModePreset.List.Find(p => p.Identifier == mode)?.GameModeType is { } modeType
+                ? modeType == typeof(CoOpMode) ? MissionPrefab.CoOpMissionClasses
+                : modeType == typeof(PvPMode) ? MissionPrefab.PvPMissionClasses
+                : null
+                : null;
+        if (classes == null)
+        {
+            throw new ToolException($"\"mission\" and \"mission_type\" need \"mode\": \"mission\" (or \"pvp\"), not \"{mode}\".");
+        }
+
+        bool Playable(MissionPrefab p) => !p.CampaignOnly && !p.SingleplayerOnly && classes.ContainsValue(p.MissionClass);
+        string PlayableList() => string.Join(", ", MissionPrefab.Prefabs.Where(Playable).Select(p => p.Identifier.Value).Order());
+
+        if (missionName != null)
+        {
+            if (!MissionPrefab.Prefabs.TryGet(missionName.ToIdentifier(), out MissionPrefab? prefab))
+            {
+                throw new ToolException($"No mission \"{missionName}\". Missions of this mode: {PlayableList()}.");
+            }
+            if (!Playable(prefab))
+            {
+                string why = prefab.CampaignOnly ? "a campaign mission" : prefab.SingleplayerOnly ? "a singleplayer mission" : $"a {prefab.MissionClass.Name}, which the {mode} mode does not play";
+                throw new ToolException($"Mission {prefab.Identifier} is {why}. Missions of this mode: {PlayableList()}.");
+            }
+            return (prefab, Identifier.Empty);
+        }
+
+        Identifier type = typeName!.ToIdentifier();
+        if (!MissionPrefab.Prefabs.Any(p => p.Type == type && Playable(p)))
+        {
+            throw new ToolException($"No mission of the type \"{typeName}\" in this mode. Types: {string.Join(", ", MissionPrefab.Prefabs.Where(Playable).Select(p => p.Type.Value).Distinct().Order())}.");
+        }
+        return (null, type);
+    }
 
     /// <summary>
     /// Reads "level_data", the &lt;Level&gt; element a campaign save stores per connection and LevelData.Save writes.

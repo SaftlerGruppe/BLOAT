@@ -61,6 +61,36 @@ public static partial class RoundTools
         }
     }
 
+    /// <summary>
+    /// A mission round on a server gets its mission from <c>Mission.LoadRandom</c>, picked from the lobby's mission
+    /// types by the level seed (<c>MissionMode</c>, through <c>GameSession.InstantiateGameMode</c>). For round_start
+    /// with "mission" this returns that prefab instead, the way the game's constructor for given mission prefabs does
+    /// (<c>MissionPrefab.Instantiate</c>); with "mission_type" it narrows the types to that one, and the game still picks.
+    /// The lobby's own mission types, a saved server setting, stay untouched.
+    /// </summary>
+    /// <remarks>
+    /// MissionMode may call this twice in a row (again without the difficulty when nothing fits), so the request is
+    /// cleared by round_start once the round has loaded, not here.
+    /// </remarks>
+    [HarmonyPatch(typeof(Mission), nameof(Mission.LoadRandom),
+        [typeof(Location[]), typeof(MTRandom), typeof(bool), typeof(IEnumerable<Identifier>), typeof(bool), typeof(bool), typeof(float?)])]
+    private static class LoadRandomMissionPatch
+    {
+        private static bool Prefix(Location[] locations, ref IEnumerable<Identifier> missionTypes, ref Mission? __result)
+        {
+            // Only for a round that round_start is starting, never for one a host starts by hand.
+            if (!holdEmptyRound) { return true; }
+
+            if (requestedMission is { } prefab)
+            {
+                __result = prefab.Instantiate(locations, Submarine.MainSub);
+                return false;
+            }
+            if (!requestedMissionType.IsEmpty) { missionTypes = [requestedMissionType]; }
+            return true;
+        }
+    }
+
     private static partial void BeginStart(JsonObject args, IReadOnlyList<JobPrefab> jobs)
     {
         if (GameMain.Server is not { } server || GameMain.NetLobbyScreen is not { } lobby)

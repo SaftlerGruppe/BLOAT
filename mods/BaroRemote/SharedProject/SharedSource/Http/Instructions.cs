@@ -10,6 +10,7 @@ public static class Instructions
 
         Tools
         - State and world: game_state, level_snapshot, world_list, world_get, world_set, world_spawn, world_remove, character_order, console_exec.
+        - Loadouts: world_set skill.<id> or skill.all on a character; character_talents (a list, "all" or a count); submarine_upgrade (the game's own upgrades for items and walls, no campaign needed). Pass mission or mission_type to round_start (server, mode mission) to fix the mission.
         - Time: game_tick (let N simulated seconds pass), wait_until (wait for a condition). The game runs in real time unless you set game_time_scale (1 to 16 simulated seconds per real second; a scenario sets it with "time_scale"). Nothing happens between calls unless time passes, so tick or wait before you assert.
         - Observation: events_poll (round, character and death events), logs_tail (the debug console: errors, exceptions, mod load failures). Both use cursors: pass next_cursor back to get only what is new. events_list (the random events of the round and the monsters they hold; monsters an event has created but not placed yet are missing from world_list and are counted here).
         - Mods: mods_list, mods_set_enabled, mods_reload (outside a round only), mods_settings_get, mods_settings_set (plugin settings of another mod).
@@ -25,7 +26,7 @@ public static class Instructions
         - world_set and world_remove take one id, or a filter with match=all for several entities at once (capped).
         - In the logs, "error" means the game flagged the line as an error. A line that is only printed in red is a warning.
         - A submarine without a helmsman drifts. Pass lock_sub to round_start when positions matter. Pass jobs to round_start to choose the bots' jobs.
-        - Positions are world units, 100 units = 1 m. Hulls are the rooms of a submarine.
+        - Positions are world units, 100 units = 1 m. Hulls are the rooms of a submarine; structures are its walls. Filter by "submarine": "main" to leave out shuttles, wrecks and outposts.
         - An unknown argument fails the call and lists the tool's arguments.
         - Bots do what character_order tells them, as if a player had ordered it (steer with navigatetodestination sets the autopilot). Nobody steers unless you order it.
         - A failed tool call returns isError with a message that says what to do. "game not ready" means the game loop is loading or paused: call game_state for the reason.
