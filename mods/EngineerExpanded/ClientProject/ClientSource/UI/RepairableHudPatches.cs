@@ -9,7 +9,7 @@ namespace EngineerExpanded.UI;
 
 /// <summary>
 /// Hooks native <see cref="PowerTransfer"/> HUD creation/updates for the Multimeter &amp; Repair side panel,
-/// inventory drag-and-drop onto the Repair window, world-space open-housing badges, and suppresses
+/// inventory drag-and-drop onto the Repair window, and suppresses
 /// vanilla's Repairable progress-bar HUD on managed Junction Boxes.
 /// </summary>
 [HarmonyPatch]
@@ -77,12 +77,5 @@ internal static class RepairableHudPatches
         Inventory.DraggingItems.Clear();
         Character.Controlled?.ClearInputs();
         return false;
-    }
-
-    [HarmonyPatch(typeof(CharacterHUD), nameof(CharacterHUD.Draw))]
-    [HarmonyPostfix]
-    private static void DrawWorldOpenBadges(SpriteBatch spriteBatch, Character character, Camera cam)
-    {
-        OpenHousingRenderer.DrawWorldOpenBadges(spriteBatch, character, cam);
     }
 }

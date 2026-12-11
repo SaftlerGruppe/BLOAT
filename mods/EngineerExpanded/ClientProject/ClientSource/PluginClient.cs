@@ -34,6 +34,7 @@ public partial class Plugin
         FieldManualReader.Dispose();
         ElectricalVfx.Dispose();
         SymptomIcons.Dispose();
+        OpenHousingRenderer.Dispose();
         DiegeticCues.Reset();
         LastActionMessage = string.Empty;
     }
