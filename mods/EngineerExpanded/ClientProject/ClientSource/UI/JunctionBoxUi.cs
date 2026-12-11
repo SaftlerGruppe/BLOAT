@@ -1244,13 +1244,7 @@ public static class JunctionBoxUi
 
     private static void DrawSymptomIcon(SpriteBatch sb, Rectangle rect, SymptomIcons.Kind kind, Color fallbackColor)
     {
-        Sprite? sprite = SymptomIcons.Get(kind);
-        if (sprite != null)
-        {
-            float scale = Math.Min(rect.Width / (float)sprite.size.X, rect.Height / (float)sprite.size.Y);
-            sprite.Draw(sb, rect.Center.ToVector2(), Color.White, sprite.Origin, 0f, scale);
-        }
-        else
+        if (!SymptomIcons.Draw(sb, rect, kind))
         {
             GUI.DrawRectangle(sb, rect, fallbackColor * 0.35f, isFilled: true);
             GUI.DrawRectangle(sb, rect, fallbackColor, isFilled: false, thickness: 2);

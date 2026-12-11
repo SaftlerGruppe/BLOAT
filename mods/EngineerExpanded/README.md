@@ -6,7 +6,7 @@
 
 ## What It Does
 
-> **Status:** version 0.4.1, in development. The simulation, the repair actions and the console commands are tested on a dedicated server with [BaroRemote](../BaroRemote/README.md) scenarios (`tests/`). The interface, multiplayer with real players and saving in a real campaign are **not tested in game yet**. See [Known gaps](#known-gaps).
+> **Status:** version 0.4.2, in development. The simulation, the repair actions and the console commands are tested on a dedicated server with [BaroRemote](../BaroRemote/README.md) scenarios (`tests/`). The interface, multiplayer with real players and saving in a real campaign are **not tested in game yet**. See [Known gaps](#known-gaps).
 
 Only **Junction Boxes** are covered (items tagged `junctionbox` with a `PowerTransfer` and a `Repairable`, vanilla or modded). Every other device stays vanilla.
 
@@ -35,6 +35,7 @@ Sealed housings have buffers: a short flood, a small hit or a brief voltage spik
 - A **traitor** gets a SABOTAGE button in the open housing (Screwdriver needed). It works the terminals loose and nicks the insulation: the box starts cutting out and runs hot, and both faults are repaired the usual way. The game's own sabotage does not apply to managed boxes.
 - A healthy box can be **fine-tuned** (Electrical 65+, Screwdriver and Multimeter): it wears half as fast and takes surges better until the tuning fades.
 - The Status Monitor's electrical view shows green / yellow / orange / red per box, not the fault itself.
+- The lamp on a managed box shows its state from outside: green while it works, red while it has a fault (or an open housing, or a provisional fix), dark with the breaker off or with no power. An open box is drawn open, its door swung out on the hinges and its inside showing.
 
 All of this is explained in the game, in the [Engineer's Field Manual](#the-engineers-field-manual).
 
@@ -53,7 +54,7 @@ The book describes the mod as it is built, and is kept from going stale:
 
 ### Items
 
-Insulated Screwdriver, Multimeter, Soldering Iron, Steel Wool, Compressed Air Spray, Electrical Fuse, Capacitor and Electrical Tape. All are craftable at the fabricator and sold at outposts. Their sprites are drawn by [`art/make_item_sprites.py`](art/make_item_sprites.py) (pycairo and ImageMagick): a 128 px inventory icon and a world sprite at vanilla pixel density for each item. Change the drawing there and run it again rather than editing `EngineerItems.png` by hand. The Engineer's Field Manual is sold at outposts as well, cheapest at engineering stores. Vanilla Screwdriver, Wire and Copper are used as well.
+Insulated Screwdriver, Multimeter, Soldering Iron, Steel Wool, Compressed Air Spray, Electrical Fuse, Capacitor and Electrical Tape. All are craftable at the fabricator and sold at outposts. Their sprites are drawn by [`art/make_item_sprites.py`](art/make_item_sprites.py) (pycairo and ImageMagick): a 128 px inventory icon and a world sprite at vanilla pixel density for each item. Change the drawing there and run it again rather than editing `EngineerItems.png` by hand. The symptom icons on the fault cards and the open Junction Box and Power Distributor come from [`art/make_ui_sprites.py`](art/make_ui_sprites.py) in the same way. The Engineer's Field Manual is sold at outposts as well, cheapest at engineering stores. Vanilla Screwdriver, Wire and Copper are used as well.
 
 ### Settings
 

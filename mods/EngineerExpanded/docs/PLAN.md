@@ -1,6 +1,6 @@
 # EngineerExpanded — Technical Architecture & Implementation Plan
 
-Status: **Version 0.4.1 (2026-12-11): milestones 1 to 4 are implemented for Junction Boxes**, see [section 5](#5-what-is-implemented). The server side is covered by BaroRemote scenarios; the client side is untested in game. 0.4.1 redraws the item sprites in the vanilla style: 128 px inventory icons and separate horizontal world sprites, made by `art/make_item_sprites.py`. 0.4.0 adds the Engineer's Field Manual, a book with a multi-page reader that replaces `GUIDE.md`. 0.3.1 fixed a server crash with players connected: the electrical effect packet (shock, arc flash, wet short, breaker trip) could not be written, because `ElectricalEffectKind` was a `byte` enum and the game's packet serializer only handles `int` enums. Gameplay intent is in [`DESIGN.md`](DESIGN.md). Target game version **1.15.38.1** (NuGet reference assemblies `1.15.38.1`, matching other BLOAT plugins).
+Status: **Version 0.4.2 (2026-12-11): milestones 1 to 4 are implemented for Junction Boxes**, see [section 5](#5-what-is-implemented). The server side is covered by BaroRemote scenarios; the client side is untested in game. 0.4.2 draws an open box as the vanilla Junction Box or Power Distributor with its door swung open, lights the box's lamp green (working), red (a fault) or not at all (breaker off), shows the faulty part itself in the symptom icons, and drops the OPEN badge; the art comes from `art/make_ui_sprites.py`. 0.4.1 redraws the item sprites in the vanilla style: 128 px inventory icons and separate horizontal world sprites, made by `art/make_item_sprites.py`. 0.4.0 adds the Engineer's Field Manual, a book with a multi-page reader that replaces `GUIDE.md`. 0.3.1 fixed a server crash with players connected: the electrical effect packet (shock, arc flash, wet short, breaker trip) could not be written, because `ElectricalEffectKind` was a `byte` enum and the game's packet serializer only handles `int` enums. Gameplay intent is in [`DESIGN.md`](DESIGN.md). Target game version **1.15.38.1** (NuGet reference assemblies `1.15.38.1`, matching other BLOAT plugins).
 
 - **Mod Name:** EngineerExpanded
 - **Folder:** `mods/EngineerExpanded`
@@ -55,7 +55,7 @@ Status: **Version 0.4.1 (2026-12-11): milestones 1 to 4 are implemented for Junc
    UI/
      JunctionBoxUi.cs            Native PowerTransfer Multimeter extension + side-by-side ItemUI Repair Window
      RepairableHudPatches.cs     Hooks the popup, inventory drag-and-drop and hides the vanilla repair HUD
-     OpenHousingRenderer.cs      In-world open housing interior + OPEN HUD badge
+     OpenHousingRenderer.cs      Open-box art and the status lamp on managed boxes
      DiegeticCues.cs             Sparks, smoke and bubbles on faulty boxes
      ElectricalVfx.cs            Sound and particle bursts for shocks, arc flashes, wet shorts, breaker trips
      SymptomIcons.cs             Fault card icons (Content/UI/SymptomIcons.png)
