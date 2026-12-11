@@ -28,6 +28,10 @@ public partial class Plugin
                 HearingOverlay.DebugEnabled = !HearingOverlay.DebugEnabled;
                 Services.DebugConsole.NewMessage($"[SonarExpanded] Hearing debug view {(HearingOverlay.DebugEnabled ? "on" : "off")}.");
             });
+
+        // Local only: where the calls of the last 30 seconds came from (D38).
+        Services.DebugConsole.RegisterCommand(HearingCallsCommand.Name, HearingCallsCommand.Help,
+            CommandFlags.DoNotRelayToServer, HearingCallsCommand.Run);
     }
 
     public partial void DisposeProjectSpecific()

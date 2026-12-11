@@ -14,7 +14,8 @@ namespace SonarExpanded.Hearing;
 /// <para>Sources:</para>
 /// <list type="bullet">
 /// <item>Creature calls, recorded by <see cref="SoundEvents"/>, plus synthetic calls for creatures the game has
-/// frozen far away (they make no sound of their own).</item>
+/// frozen far away and for creatures a monster event holds hidden at a known spot (D38); neither makes a sound of
+/// its own.</item>
 /// <item>Swim noise of everything in the water, from the game's own movement noise (the AI sound range that
 /// creatures hear each other by).</item>
 /// <item>Other subs' machinery, from their hulls' AI sound range (engines and turrets push it up).</item>
@@ -127,6 +128,8 @@ internal sealed class HearingModel
         bySource.Clear();
         contacts.Clear();
         subHulls.Clear();
+        HiddenGroups.Clear();
+        SyntheticCalls.Clear();
         OwnPings.Clear();
         sweeps.Clear();
         Noise.Clear();
@@ -346,7 +349,7 @@ internal sealed class HearingModel
         foreach (Contact contact in contacts.OrderBy(c => c.RockCheckedAt))
         {
             if (rays >= MaxRaysPerRefresh || now - contact.RockCheckedAt < RockRefreshSeconds) { break; }
-            contact.RockDb = Acoustics.RockDampingDb(Origin, contact.Source.WorldPosition, out contact.RockCells);
+            contact.RockDb = Acoustics.RockDampingDb(Origin, HiddenGroups.PositionOf(contact.Source), out contact.RockCells);
             contact.RockCheckedAt = now;
             rays++;
         }
@@ -363,12 +366,15 @@ internal sealed class HearingModel
 
             Character source = call.Source;
             if (source.Removed || source == Character.Controlled) { continue; }
-            // A creature inside our own sub is heard by the crew directly, not through the hydrophones.
-            if (IsOwn(ownSub, source.Submarine)) { continue; }
+            // A creature inside our own sub is heard by the crew directly, not through the hydrophones. A hidden
+            // creature has not been put into the level, so its own Submarine and CurrentHull are not where the call is:
+            // the call carries the hull at its position instead.
+            Hull? hull = call.IsHidden ? call.Hull : source.CurrentHull;
+            if (IsOwn(ownSub, call.IsHidden ? call.Hull?.Submarine : source.Submarine)) { continue; }
 
             float distance = Vector2.Distance(call.Position, Origin);
             float db = Acoustics.ReceivedDb(call.Range * RangeMultiplier, call.Volume, distance);
-            if (source.CurrentHull != null) { db -= InHullCallDampingDb; }
+            if (hull != null) { db -= InHullCallDampingDb; }
             if (db < -TrackMarginDb) { continue; }
 
             Contact contact = GetOrCreate(source, isMachine: false);
@@ -393,7 +399,9 @@ internal sealed class HearingModel
             Contact contact = contacts[i];
             contact.Calls.RemoveAll(call => now - call.Start > call.Duration + 0.2);
 
-            bool gone = contact.Source.Removed || (contact.Source is Character { IsDead: true } && contact.Calls.Count == 0);
+            // A hidden creature whose event no longer has a spot for it (switched off, finished) is nowhere to be heard.
+            bool gone = contact.Source.Removed || (contact.Source is Character { IsDead: true } && contact.Calls.Count == 0)
+                || (HiddenGroups.IsHidden(contact.Source) && !HiddenGroups.TryGet((Character)contact.Source, out _));
             if (gone || (!contact.IsHeard(now) && contact.Calls.Count == 0 && float.IsNegativeInfinity(contact.ContinuousDb)
                 && now - contact.LastHeard > 2 * MaxCallHoldSeconds))
             {
@@ -402,7 +410,7 @@ internal sealed class HearingModel
                 continue;
             }
 
-            contact.Position = contact.Source.WorldPosition;
+            contact.Position = HiddenGroups.PositionOf(contact.Source);
             Vector2 diff = contact.Position - Origin;
             contact.Distance = diff.Length();
             contact.Bearing = MathF.Atan2(diff.Y, diff.X);
@@ -523,6 +531,8 @@ internal sealed class HearingModel
         // ping either, so those keep their passive range.
         if (contact.RockCells > 0) { return false; }
         if (contact.Source is Character character && (character.CurrentHull != null || character.Params.HideInSonar)) { return false; }
+        // Nor does a creature that has not been put into the level: the game's sonar has nothing to ping there.
+        if (HiddenGroups.IsHidden(contact.Source)) { return false; }
 
         Vector2 position = contact.Source.WorldPosition;
         foreach (PingSweep sweep in sweeps)
@@ -554,47 +564,68 @@ internal sealed class HearingModel
     }
 
     /// <summary>
-    /// Calls for creatures the game has frozen because they are far from every player (they make no sound
-    /// themselves). Same rhythm and choice as vanilla: one call per <c>SoundInterval</c>, attack or idle by AI state.
+    /// Calls for creatures that make no sound themselves: those the game has frozen because they are far from every
+    /// player, and (D38) those a monster event holds hidden at a known spot. Same rhythm and choice as vanilla: one
+    /// call per <c>SoundInterval</c>, attack or idle by AI state. The first kind is heard where the creature is, the
+    /// second where its event's spot is (<see cref="HiddenGroups"/>).
     /// </summary>
     private static class SyntheticCalls
     {
         private static readonly Dictionary<Character, double> nextCall = new();
+        private static readonly List<Character> finished = new();
 
         public static void Update(double now)
         {
             foreach (Character character in Character.CharacterList)
             {
                 if (character.Enabled || character.Removed || character.IsDead) { continue; }
-                if (character.AIController is not EnemyAIController ai) { continue; }
-                float interval = character.Params.SoundInterval;
-                if (interval <= 0.0f) { continue; }
+                MakeCall(character, now, character.WorldPosition, character.CurrentHull, null);
+            }
 
-                if (!nextCall.TryGetValue(character, out double due))
-                {
-                    nextCall[character] = now + Rand.Range(0.0f, interval);
-                    continue;
-                }
-                if (now < due) { continue; }
-                nextCall[character] = now + interval * Rand.Range(0.8f, 1.2f);
-
-                if (ai.State is AIState.PlayDead or AIState.Freeze or AIState.Hiding) { continue; }
-                CharacterSound.SoundType type = ai.State == AIState.Attack && Rand.Range(0.0f, 1.0f) < 0.5f
-                    ? CharacterSound.SoundType.Attack
-                    : CharacterSound.SoundType.Idle;
-                CharacterSound? sound = Pick(character, type) ?? Pick(character, CharacterSound.SoundType.Idle);
-                if (sound?.Sound == null) { continue; }
-
-                SoundEvents.Add(new CallEvent(character, sound.Sound, character.WorldPosition, sound.Range, sound.Volume, now, Synthetic: true));
+            HiddenGroups.Refresh(now);
+            foreach ((Character character, HiddenGroups.Spot spot) in HiddenGroups.Spots)
+            {
+                // Refresh lists live hidden creatures only, so a member the game has switched on is no longer here.
+                MakeCall(character, now, spot.Position, spot.Hull, spot.Group);
             }
 
             if (nextCall.Count > 0)
             {
-                foreach (Character character in nextCall.Keys.Where(c => c.Removed || c.IsDead || c.Enabled).ToList())
+                finished.Clear();
+                foreach (Character character in nextCall.Keys)
                 {
-                    nextCall.Remove(character);
+                    if (character.Removed || character.IsDead || character.Enabled) { finished.Add(character); }
+                    // Hidden: only while its event has a spot for it. Frozen creatures are in the character list.
+                    else if (character.DisabledByEvent && !HiddenGroups.TryGet(character, out _)) { finished.Add(character); }
                 }
+                foreach (Character character in finished) { nextCall.Remove(character); }
+                finished.Clear();
             }
+        }
+
+        private static void MakeCall(Character character, double now, Vector2 position, Hull? hull, MonsterEvent? group)
+        {
+            if (character.AIController is not EnemyAIController ai) { return; }
+            float interval = character.Params.SoundInterval;
+            if (interval <= 0.0f) { return; }
+
+            if (!nextCall.TryGetValue(character, out double due))
+            {
+                nextCall[character] = now + Rand.Range(0.0f, interval);
+                return;
+            }
+            if (now < due) { return; }
+            nextCall[character] = now + interval * Rand.Range(0.8f, 1.2f);
+
+            if (ai.State is AIState.PlayDead or AIState.Freeze or AIState.Hiding) { return; }
+            CharacterSound.SoundType type = ai.State == AIState.Attack && Rand.Range(0.0f, 1.0f) < 0.5f
+                ? CharacterSound.SoundType.Attack
+                : CharacterSound.SoundType.Idle;
+            CharacterSound? sound = Pick(character, type) ?? Pick(character, CharacterSound.SoundType.Idle);
+            if (sound?.Sound == null) { return; }
+
+            SoundEvents.Add(new CallEvent(character, sound.Sound, position, sound.Range, sound.Volume, now, Synthetic: true,
+                Group: group, Hull: group != null ? hull : null));
         }
 
         private static CharacterSound? Pick(Character character, CharacterSound.SoundType type)
@@ -613,12 +644,17 @@ internal sealed class HearingModel
             return null;
         }
 
-        public static void Clear() => nextCall.Clear();
+        public static void Clear()
+        {
+            nextCall.Clear();
+            finished.Clear();
+        }
     }
 
     public static void ClearStatic()
     {
         SyntheticCalls.Clear();
+        HiddenGroups.Clear();
         callSpecies.Clear();
     }
 }

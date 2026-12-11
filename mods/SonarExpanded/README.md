@@ -6,7 +6,7 @@
 
 ## What It Does
 
-> **Status:** version 0.1.0, in development. Everything except the upgrade is tested in singleplayer. The upgrade is not tested in game yet. Nothing is tested in multiplayer yet. See [docs/PLAN.md](docs/PLAN.md) for the milestones.
+> **Status:** version 0.2.0, in development. Everything except the upgrade is tested in singleplayer. The upgrade is not tested in game yet. Nothing is tested in multiplayer yet. See [docs/PLAN.md](docs/PLAN.md) for the milestones.
 
 ### Listening
 
@@ -15,6 +15,7 @@ The nav terminal gets a **hydrophone panel** next to the sonar.
 - You hear creatures and other subs by their own sounds (calls, swimming, machinery), much further away than vanilla sonar shows them. Rock in the way muffles them.
 - A scrolling sound display (a **waterfall**) shows what you hear in one direction. Each creature species looks different on it.
 - Creatures you hear show up on the sonar as a rough **streak** in their direction. You know roughly where they are, but not exactly how far away. Ones beyond the edge of the display show as small ticks on the rim.
+- Creatures that the game is holding back for a cave, wreck or ruin, and has not put into the level yet, are heard at their place too (only where the game runs the round: singleplayer and servers).
 - Your own sub makes noise too. Engines, speed, pumps and the reactor make it harder to hear, so you hear best when you slow down or stop.
 - The corner of the waterfall shows the bearing you're listening on and what is there (a size class, or the creature's name once the crew knows it).
 
@@ -66,6 +67,7 @@ Set in the game's mod settings, only active while the nav terminal is open and y
 ### Test commands
 
 - `bloat_sonarexpanded_hearingdebug`: shows every sound source the hydrophones track at its true position, with distance, contrast and rock in the way (local only).
+- `bloat_sonarexpanded_hearingcalls`: counts the calls of the last 30 seconds by origin (the game, frozen creatures, hidden groups); `drive` first runs one hearing update, for scripted tests (local only).
 
 ## Source Layout
 
@@ -76,7 +78,7 @@ Set in the game's mod settings, only active while the nav terminal is open and y
 
 ## Documentation
 
-- [docs/DESIGN.md](docs/DESIGN.md): the design decisions (D1 to D37).
+- [docs/DESIGN.md](docs/DESIGN.md): the design decisions (D1 to D38).
 - [docs/PLAN.md](docs/PLAN.md): the technical plan and milestones, with notes from each test.
 - [docs/WORKSHOP.md](docs/WORKSHOP.md): Steam Workshop description (draft).
 - [docs/mockups/](docs/mockups/) and [docs/research/](docs/research/): mockups and the research behind the design.

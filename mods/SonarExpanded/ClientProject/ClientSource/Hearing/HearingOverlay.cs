@@ -128,9 +128,9 @@ internal static class HearingOverlay
             $"own L/M/H {Bands.ToDb(1 + self[0]):0}/{Bands.ToDb(1 + self[1]):0}/{Bands.ToDb(1 + self[2]):0} dB",
             Color.Yellow, font: GUIStyle.SmallFont);
         // If creatures are around but "from the game" stays 0, the call capture is not working.
-        (int game, int synthetic) = SoundEvents.CountRecent(now, 10.0);
+        CallCounts counts = SoundEvents.CountRecent(now, 10.0);
         GUI.DrawString(spriteBatch, centre + new Vector2(-radius, -radius + 18),
-            $"Calls in the last 10 s: {game} from the game, {synthetic} for frozen creatures",
+            $"Calls in the last 10 s: {counts.Game} from the game, {counts.Frozen} for frozen creatures, {counts.Hidden} for hidden ones",
             Color.Yellow, font: GUIStyle.SmallFont);
 
         // Creatures on the display the hydrophones do not track at all (never heard calling, too quiet to swim).
