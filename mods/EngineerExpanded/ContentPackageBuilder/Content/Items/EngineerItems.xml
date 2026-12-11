@@ -22,10 +22,10 @@
       <Item identifier="iron" />
       <Item identifier="rubber" />
     </Deconstruct>
-    <InventoryIcon texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="0,0,64,64" depth="0.55" origin="0.5,0.5" />
-    <Sprite texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="0,0,64,64" depth="0.55" origin="0.5,0.5" />
-    <Body width="48" height="22" density="20" />
-    <Holdable slots="Any,RightHand,LeftHand" msg="ItemMsgPickUpSelect" aimpos="35,-10" handle1="0,0" holdangle="30" dropimpulse="8" />
+    <InventoryIcon texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="0,0,128,128" depth="0.55" origin="0.5,0.5" />
+    <Sprite texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="0,128,74,18" depth="0.55" origin="0.5,0.5" />
+    <Body width="70" height="14" density="20" />
+    <Holdable slots="Any,RightHand,LeftHand" msg="ItemMsgPickUpSelect" aimpos="40,5" handle1="-19,0" holdangle="60" dropimpulse="8" />
   </Item>
 
   <!-- 2. Multimeter -->
@@ -48,9 +48,9 @@
       <Item identifier="fpgacircuit" />
       <Item identifier="plastic" />
     </Deconstruct>
-    <InventoryIcon texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="64,0,64,64" depth="0.55" origin="0.5,0.5" />
-    <Sprite texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="64,0,64,64" depth="0.55" origin="0.5,0.5" />
-    <Body width="40" height="48" density="18" />
+    <InventoryIcon texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="128,0,128,128" depth="0.55" origin="0.5,0.5" />
+    <Sprite texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="76,128,36,52" depth="0.55" origin="0.5,0.5" />
+    <Body width="34" height="50" density="18" />
     <Holdable slots="Any,RightHand,LeftHand" msg="ItemMsgPickUpSelect" aimpos="35,-10" handle1="0,0" dropimpulse="6" />
   </Item>
 
@@ -75,10 +75,10 @@
       <Item identifier="copper" />
       <Item identifier="steel" />
     </Deconstruct>
-    <InventoryIcon texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="128,0,64,64" depth="0.55" origin="0.5,0.5" />
-    <Sprite texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="128,0,64,64" depth="0.55" origin="0.5,0.5" />
-    <Body width="50" height="22" density="20" />
-    <Holdable slots="Any,RightHand,LeftHand" msg="ItemMsgPickUpSelect" aimpos="35,-10" handle1="0,0" holdangle="30" dropimpulse="8" />
+    <InventoryIcon texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="256,0,128,128" depth="0.55" origin="0.5,0.5" />
+    <Sprite texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="114,128,82,18" depth="0.55" origin="0.5,0.5" />
+    <Body width="78" height="12" density="20" />
+    <Holdable slots="Any,RightHand,LeftHand" msg="ItemMsgPickUpSelect" aimpos="40,5" handle1="-21,0" holdangle="60" dropimpulse="8" />
   </Item>
 
   <!-- 4. Steel Wool -->
@@ -96,9 +96,9 @@
       <RequiredItem identifier="steel" />
     </Fabricate>
     <Deconstruct time="5" />
-    <InventoryIcon texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="192,0,64,64" depth="0.55" origin="0.5,0.5" />
-    <Sprite texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="192,0,64,64" depth="0.55" origin="0.5,0.5" />
-    <Body width="40" height="30" density="15" />
+    <InventoryIcon texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="384,0,128,128" depth="0.55" origin="0.5,0.5" />
+    <Sprite texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="198,128,38,26" depth="0.55" origin="0.5,0.5" />
+    <Body width="34" height="20" density="15" />
     <Holdable slots="Any,RightHand,LeftHand" msg="ItemMsgPickUpSelect" aimpos="35,-10" handle1="0,0" dropimpulse="5" />
   </Item>
 
@@ -120,9 +120,9 @@
     <Deconstruct time="5">
       <Item identifier="aluminium" />
     </Deconstruct>
-    <InventoryIcon texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="256,0,64,64" depth="0.55" origin="0.5,0.5" />
-    <Sprite texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="256,0,64,64" depth="0.55" origin="0.5,0.5" />
-    <Body width="28" height="48" density="18" />
+    <InventoryIcon texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="512,0,128,128" depth="0.55" origin="0.5,0.5" />
+    <Sprite texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="238,128,26,56" depth="0.55" origin="0.5,0.5" />
+    <Body width="22" height="50" density="18" />
     <Holdable slots="Any,RightHand,LeftHand" msg="ItemMsgPickUpSelect" aimpos="35,-10" handle1="0,0" dropimpulse="6" />
   </Item>
 
@@ -142,9 +142,9 @@
       <RequiredItem identifier="tin" />
     </Fabricate>
     <Deconstruct time="5" />
-    <InventoryIcon texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="320,0,64,64" depth="0.55" origin="0.5,0.5" />
-    <Sprite texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="320,0,64,64" depth="0.55" origin="0.5,0.5" />
-    <Body width="36" height="18" density="16" />
+    <InventoryIcon texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="640,0,128,128" depth="0.55" origin="0.5,0.5" />
+    <Sprite texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="266,128,46,18" depth="0.55" origin="0.5,0.5" />
+    <Body width="44" height="14" density="16" />
     <Holdable slots="Any,RightHand,LeftHand" msg="ItemMsgPickUpSelect" aimpos="35,-10" handle1="0,0" dropimpulse="5" />
   </Item>
 
@@ -168,9 +168,9 @@
     <Deconstruct time="6">
       <Item identifier="copper" />
     </Deconstruct>
-    <InventoryIcon texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="384,0,64,64" depth="0.55" origin="0.5,0.5" />
-    <Sprite texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="384,0,64,64" depth="0.55" origin="0.5,0.5" />
-    <Body width="26" height="44" density="18" />
+    <InventoryIcon texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="768,0,128,128" depth="0.55" origin="0.5,0.5" />
+    <Sprite texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="314,128,22,40" depth="0.55" origin="0.5,0.5" />
+    <Body width="18" height="34" density="18" />
     <Holdable slots="Any,RightHand,LeftHand" msg="ItemMsgPickUpSelect" aimpos="35,-10" handle1="0,0" dropimpulse="5" />
   </Item>
 
@@ -189,9 +189,9 @@
       <RequiredItem identifier="rubber" />
     </Fabricate>
     <Deconstruct time="5" />
-    <InventoryIcon texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="448,0,64,64" depth="0.55" origin="0.5,0.5" />
-    <Sprite texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="448,0,64,64" depth="0.55" origin="0.5,0.5" />
-    <Body width="38" height="38" density="15" />
+    <InventoryIcon texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="896,0,128,128" depth="0.55" origin="0.5,0.5" />
+    <Sprite texture="%ModDir%/Content/Items/EngineerItems.png" sourcerect="338,128,38,38" depth="0.55" origin="0.5,0.5" />
+    <Body radius="17" density="15" />
     <Holdable slots="Any,RightHand,LeftHand" msg="ItemMsgPickUpSelect" aimpos="35,-10" handle1="0,0" dropimpulse="5" />
   </Item>
 

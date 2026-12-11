@@ -6,7 +6,7 @@
 
 ## What It Does
 
-> **Status:** version 0.4.0, in development. The simulation, the repair actions and the console commands are tested on a dedicated server with [BaroRemote](../BaroRemote/README.md) scenarios (`tests/`). The interface, multiplayer with real players and saving in a real campaign are **not tested in game yet**. See [Known gaps](#known-gaps).
+> **Status:** version 0.4.1, in development. The simulation, the repair actions and the console commands are tested on a dedicated server with [BaroRemote](../BaroRemote/README.md) scenarios (`tests/`). The interface, multiplayer with real players and saving in a real campaign are **not tested in game yet**. See [Known gaps](#known-gaps).
 
 Only **Junction Boxes** are covered (items tagged `junctionbox` with a `PowerTransfer` and a `Repairable`, vanilla or modded). Every other device stays vanilla.
 
@@ -53,7 +53,7 @@ The book describes the mod as it is built, and is kept from going stale:
 
 ### Items
 
-Insulated Screwdriver, Multimeter, Soldering Iron, Steel Wool, Compressed Air Spray, Electrical Fuse, Capacitor and Electrical Tape. All are craftable at the fabricator and sold at outposts. The Engineer's Field Manual is sold at outposts as well, cheapest at engineering stores. Vanilla Screwdriver, Wire and Copper are used as well.
+Insulated Screwdriver, Multimeter, Soldering Iron, Steel Wool, Compressed Air Spray, Electrical Fuse, Capacitor and Electrical Tape. All are craftable at the fabricator and sold at outposts. Their sprites are drawn by [`art/make_item_sprites.py`](art/make_item_sprites.py) (pycairo and ImageMagick): a 128 px inventory icon and a world sprite at vanilla pixel density for each item. Change the drawing there and run it again rather than editing `EngineerItems.png` by hand. The Engineer's Field Manual is sold at outposts as well, cheapest at engineering stores. Vanilla Screwdriver, Wire and Copper are used as well.
 
 ### Settings
 
