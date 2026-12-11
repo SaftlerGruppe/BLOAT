@@ -12,7 +12,7 @@ changed, built, started and tested without a human clicking through menus.
 0.7.0 were also run on a Windows dedicated server, started by hand (`tools/barotest.sh` is Linux
 only). The client build was run in singleplayer on Linux (0.5.0, a campaign) and on Windows (0.6.0
 and 0.7.0, sandbox rounds started with `round_start` and watched from the free camera): the example
-scenarios pass in the client except the one that needs mission mode; the mod tools
+scenarios pass in the client; 0.8.0 adds mission rounds there (run on Linux); the mod tools
 (`mods_set_enabled`, `mods_reload`, `mods_settings_*`) are not tested on a client. On the Steam
 Workshop as item
 [3852524446](https://steamcommunity.com/sharedfiles/filedetails/?id=3852524446) (0.5.0 published so
@@ -323,7 +323,7 @@ driver script outside the scenario had to look up names and values and set each 
   `submarine` (an entity id or `"main"`) for items, characters, hulls and structures. In the
   Dugong's test level a tag filter for engines matched four engines; with `"submarine": "main"`
   it matches the one in the submarine.
-- **Choose the mission: `round_start` `mission` and `mission_type`** (server, mission and pvp mode).
+- **Choose the mission: `round_start` `mission` and `mission_type`** (mission mode; pvp on a server).
   One level seed gives a monster, a nest, a mineral or a beacon mission on request; alone it gives
   the one the game picks. Pass `difficulty` too: a mission type is picked by seed and difficulty. A mission the mode cannot play is refused up front. The server's own
   mission types, a saved setting, are not touched.
@@ -335,10 +335,13 @@ driver script outside the scenario had to look up names and values and set each 
   `tests/vanilla_mission_choice.json` (also a pvp round with the outpost deathmatch), and
   `tests/vanilla_reference_loadout.json`: a reference trip as a plain scenario, a veteran and a
   novice crew next to each other and a boat at its tier's limits, with no driver script.
-- **Not done:** mission rounds in the game client were not attempted: a client round cannot be run
-  from `barotest.sh`, and the game builds mission rounds from its multiplayer settings (the
-  type-based `MissionMode` constructor reads `GameMain.NetworkMember.ServerSettings`; the one for
-  given prefabs was not tried in singleplayer). `round_start` on a client stays sandbox only.
+- **Mission rounds in the game client.** `round_start` with `"mode": "mission"` and `mission` or
+  `mission_type` now works in singleplayer too, where creatures are awake. The game itself has no
+  singleplayer mission round, so BaroRemote builds a sandbox session and gives it the game's
+  mission mode for chosen missions; with `mission_type` it picks the mission from the seed as the
+  game does. Tested on Linux by hand (`tests/client_mission_choice.json`: a monster and a nest
+  round, 20 simulated seconds each, no errors; run twice). Turn off pausing on lost focus in the
+  game's settings first: a paused client stops a scenario.
 - **Not verified:** the loadout tools with a connected client.
 
 ## What changed in 0.7.0

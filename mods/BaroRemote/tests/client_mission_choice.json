@@ -1,0 +1,27 @@
+{
+  "name": "client: a mission round in singleplayer",
+  "description": "Game client only. round_start in mission mode builds a singleplayer round with the chosen mission, or one of a chosen type picked from the seed, and events_list reports what the mission placed. The rounds run for a while without a logged error. pvp and a multiplayer-only mission are refused on a client.",
+  "time_scale": 4,
+  "setup": {
+    "round": {"mode": "mission", "submarine": "Dugong", "level_seed": "baroremote", "difficulty": 0, "bots": 2, "mission": "killhammerhead", "lock_sub": true}
+  },
+  "steps": [
+    {"wait_until": {"all": [
+      {"mission": "killhammerhead", "type": "Monster", "count": 1},
+      {"exists": {"kind": "character", "team": "Team1", "alive": true}, "min": 2}
+    ]}, "timeout": 2},
+    {"call": "events_list", "args": {}},
+    {"tick": 20},
+    {"call": "round_end", "args": {}},
+    {"call": "round_start", "expect_error": true, "args": {"mode": "pvp", "submarine": "Dugong", "mission": "outpostdeathmatch"}},
+    {"call": "round_start", "expect_error": true, "comment": "Without mission or mission_type a client has nothing to pick from.", "args": {"mode": "mission", "submarine": "Dugong"}},
+    {"call": "round_start", "args": {"mode": "mission", "submarine": "Dugong", "level_seed": "baroremote", "difficulty": 0, "bots": 2, "mission_type": "Nest", "lock_sub": true}},
+    {"wait_until": {"mission": "*", "type": "Nest", "count": 1}, "timeout": 2},
+    {"call": "events_list", "args": {}},
+    {"tick": 20}
+  ],
+  "assert": [
+    {"mission": "*", "type": "Nest", "state": 0, "count": 1},
+    {"exists": {"kind": "character", "team": "Team1", "alive": true}, "min": 2}
+  ]
+}

@@ -10,7 +10,7 @@ public static class Instructions
 
         Tools
         - State and world: game_state, level_snapshot, world_list, world_get, world_set, world_spawn, world_remove, character_order, console_exec.
-        - Loadouts: world_set skill.<id> or skill.all on a character; character_talents (a list, "all" or a count); submarine_upgrade (the game's own upgrades for items and walls, no campaign needed). Pass mission or mission_type to round_start (server, mode mission) to fix the mission.
+        - Loadouts: world_set skill.<id> or skill.all on a character; character_talents (a list, "all" or a count); submarine_upgrade (the game's own upgrades for items and walls, no campaign needed). Pass mode "mission" with mission or mission_type to round_start to fix the mission (server and client).
         - Time: game_tick (let N simulated seconds pass), wait_until (wait for a condition). The game runs in real time unless you set game_time_scale (1 to 16 simulated seconds per real second; a scenario sets it with "time_scale"). Nothing happens between calls unless time passes, so tick or wait before you assert.
         - Observation: events_poll (round, character and death events), logs_tail (the debug console: errors, exceptions, mod load failures). Both use cursors: pass next_cursor back to get only what is new. events_list (the random events of the round and the monsters they hold; monsters an event has created but not placed yet are missing from world_list and are counted here).
         - Mods: mods_list, mods_set_enabled, mods_reload (outside a round only), mods_settings_get, mods_settings_set (plugin settings of another mod).

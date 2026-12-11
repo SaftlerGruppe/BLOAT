@@ -255,9 +255,16 @@ Read in `BarotraumaServer/ServerSource/GameMain.cs` (`Run`) and
   crawlernest, a Mineral mission (physicoriumcollection), beacon; the seed alone gave
   killgiantspineling2. A type is picked by seed and difficulty. PvP mode: outpostdeathmatch on the
   same seed; a co-op mission there is refused.
-- **Mission rounds in the client:** not attempted. The type-based `MissionMode` constructor reads
-  `GameMain.NetworkMember.ServerSettings`; the constructor for given prefabs was not tried in
-  singleplayer, and a client round cannot be run from `barotest.sh`.
+- **Mission rounds in the client:** `GameSession(sub, GameModePreset.Mission, ...)` throws in
+  singleplayer: the mission preset is a multiplayer one, so it makes a multiplayer `CrewManager`
+  ("Attempted to initialize CrewManager for multiplayer, but no multiplayer client is active";
+  **measured**). The type-based `MissionMode` constructor reads `GameMain.NetworkMember.ServerSettings`.
+  So the client makes a DevSandbox session (singleplayer crew manager) and sets `GameMode` to
+  `new CoOpMode(GameModePreset.Mission, [prefab])`, the constructor a multiplayer client uses for
+  the mission the server sent; `StartRound(seed, difficulty)` then fits the level to the mission.
+  `mission_type` picks with `ToolBox.SelectWeightedRandom` on `MTRandom(seed)` like
+  `Mission.LoadRandom`, leaving out `MultiplayerOnly` missions. **Measured** on Linux:
+  killhammerhead and a Nest mission, 20 simulated seconds each, no error or warning, twice.
 
 ## Architecture
 
@@ -317,9 +324,8 @@ agent ── HTTP ──> HttpListener (127.0.0.1) ──> McpHandler ──> jo
 ## Not built, not verified
 
 - **Screenshot tool:** not built.
-- **Mission rounds in the game client:** not built (see finding 12).
-- **Client target:** run on Windows in singleplayer sandbox rounds (0.6.0, 0.7.0) and on Linux in
-  a campaign (0.5.0). Not run: the mod tools on a client, a client connected to a server, macOS.
+- **Client target:** run on Windows in singleplayer sandbox rounds (0.6.0, 0.7.0), on Linux in
+  a campaign (0.5.0) and in sandbox and mission rounds (0.8.0). Not run: the mod tools on a client, a client connected to a server, macOS.
 - **Real players:** the guard for mutating tools was not tested with a connected client, and
   neither was the sync of `mods_settings_set` to clients, nor the time scale falling back to 1
   when a player connects.

@@ -24,11 +24,12 @@ public static partial class RoundTools
             "round_start",
             "Starts a new round and returns when it is loaded, with the game state and the crew (entity ids, names, jobs). " +
             "On a dedicated server this starts a multiplayer round from the lobby with AI crew, no players needed; on a " +
-            "client it starts a singleplayer sandbox round from the main menu. Supported modes: sandbox (default) and, " +
-            "on a server, mission and pvp. Campaigns are not supported. In mission and pvp mode, \"mission\" picks the " +
+            "client it starts a singleplayer round from the main menu. Supported modes: sandbox (default), mission and, " +
+            "on a server, pvp. Campaigns are not supported. In mission and pvp mode, \"mission\" picks the " +
             "mission by prefab identifier (e.g. killhammerhead, crawlernest, quartzcollection, beacon) and \"mission_type\" " +
             "lets the game choose among one type (Monster, Nest, Mineral, Beacon, ...); without them the game picks from the " +
-            "server's mission types. The result lists the round's missions. Loading takes 5 to 30 s. " +
+            "server's mission types (a client has none and needs one of the two). The result lists the round's missions. " +
+            "Loading takes 5 to 30 s. " +
             "On both, the whole crew are bots unless a client is asked for \"control\": \"first\". " +
             "Bot jobs are random unless \"jobs\" names them. A submarine nobody steers drifts (the Dugong rose about " +
             "100 m in a minute), which breaks tests that depend on positions or on paths outside the hull: pass lock_sub " +
@@ -42,8 +43,8 @@ public static partial class RoundTools
               "jobs":{"type":"array","items":{"type":"string"},"description":"Job identifiers for the bots, in crew order (captain, engineer, mechanic, securityofficer, medicaldoctor, assistant, or a modded job): the first bot gets the first job. Bots beyond the list get the game's own choice."},
               "lock_sub":{"type":"boolean","default":false,"description":"Hold the main submarine in place for the whole round, like the vanilla console cheats lockx and locky. The lock ends with the round."},
               "difficulty":{"type":"number","minimum":0,"maximum":100,"description":"Level difficulty. 0 keeps monsters away from most tests."},
-              "mission":{"type":"string","description":"Server, mission and pvp mode: mission prefab identifier. The round has exactly this mission, whatever the difficulty. The same level_seed with the same mission gives the same round."},
-              "mission_type":{"type":"string","description":"Server, mission and pvp mode, instead of mission: a mission type (Monster, Nest, Mineral, Beacon, Salvage, Cargo, ...). The game picks a mission of this type from the level seed and the difficulty, as it does from the server's mission types."},
+              "mission":{"type":"string","description":"Mission mode (and pvp on a server): mission prefab identifier. The round has exactly this mission, whatever the difficulty. The same level_seed with the same mission gives the same round."},
+              "mission_type":{"type":"string","description":"Mission mode (and pvp on a server), instead of mission: a mission type (Monster, Nest, Mineral, Beacon, Salvage, Cargo, ...). The game picks a mission of this type from the level seed and the difficulty, as it does from the server's mission types."},
               "level_data":{"type":"string","description":"Sandbox only. A <Level .../> element as level_snapshot returns it or a campaign save stores it (seed, biome, type, difficulty, size, generationparams, initialdepth): builds that exact level instead of a random one from level_seed. Not with level_seed or difficulty."},
               "mirror":{"type":"boolean","default":false,"description":"With level_data: build the level mirrored, as a campaign does when it travels a connection backwards (level_snapshot reports it)."},
               "control":{"type":"string","enum":["none","first"],"default":"none","description":"Client only. none: nobody is player-controlled, the whole crew are bots and the camera is free (what the console command freecam does), like a round on a server. first: the first crew member is the player's character, as in the game's own quick start; it does not act by itself and ignores orders."},
@@ -251,7 +252,7 @@ public static partial class RoundTools
             throw new ToolException($"\"mission\" and \"mission_type\" need \"mode\": \"mission\" (or \"pvp\"), not \"{mode}\".");
         }
 
-        bool Playable(MissionPrefab p) => !p.CampaignOnly && !p.SingleplayerOnly && classes.ContainsValue(p.MissionClass);
+        bool Playable(MissionPrefab p) => IsPlayableHere(p, classes);
         string PlayableList() => string.Join(", ", MissionPrefab.Prefabs.Where(Playable).Select(p => p.Identifier.Value).Order());
 
         if (missionName != null)
@@ -262,7 +263,10 @@ public static partial class RoundTools
             }
             if (!Playable(prefab))
             {
-                string why = prefab.CampaignOnly ? "a campaign mission" : prefab.SingleplayerOnly ? "a singleplayer mission" : $"a {prefab.MissionClass.Name}, which the {mode} mode does not play";
+                string why = prefab.CampaignOnly ? "a campaign mission"
+                    : prefab.SingleplayerOnly && GameState.Target == "server" ? "a singleplayer mission"
+                    : prefab.MultiplayerOnly && GameState.Target == "client" ? "a multiplayer mission"
+                    : $"a {prefab.MissionClass.Name}, which the {mode} mode does not play";
                 throw new ToolException($"Mission {prefab.Identifier} is {why}. Missions of this mode: {PlayableList()}.");
             }
             return (prefab, Identifier.Empty);
@@ -327,6 +331,16 @@ public static partial class RoundTools
         }
         return new LevelData(element);
     }
+
+    /// <summary>Whether this side can play the mission outside a campaign: a server no singleplayer ones, a client no multiplayer ones.</summary>
+    private static bool IsPlayableHere(MissionPrefab prefab, Dictionary<Identifier, Type> classes)
+        => !prefab.CampaignOnly
+#if SERVER
+            && !prefab.SingleplayerOnly
+#else
+            && !prefab.MultiplayerOnly
+#endif
+            && classes.ContainsValue(prefab.MissionClass);
 
     private static Vector2? ParsePosition(JsonObject args, string name)
     {
