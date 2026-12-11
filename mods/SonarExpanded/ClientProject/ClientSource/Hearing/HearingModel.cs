@@ -128,8 +128,6 @@ internal sealed class HearingModel
         bySource.Clear();
         contacts.Clear();
         subHulls.Clear();
-        HiddenGroups.Clear();
-        SyntheticCalls.Clear();
         OwnPings.Clear();
         sweeps.Clear();
         Noise.Clear();
@@ -649,6 +647,19 @@ internal sealed class HearingModel
             nextCall.Clear();
             finished.Clear();
         }
+    }
+
+    /// <summary>
+    /// Forgets what is shared by every terminal and tied to one round: the hidden groups, the made-up call timers and the
+    /// recorded calls (which hold events and hulls). Called by the round start and end hooks, never by one terminal's own
+    /// <see cref="Clear"/>: another terminal would silence every made-up call for up to one interval.
+    /// </summary>
+    public static void ClearRound()
+    {
+        SyntheticCalls.Clear();
+        HiddenGroups.Clear();
+        SoundEvents.Clear();
+        HearingCallsCommand.Reset();
     }
 
     public static void ClearStatic()

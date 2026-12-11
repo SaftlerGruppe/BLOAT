@@ -12,8 +12,9 @@ namespace SonarExpanded.Hearing;
 /// Reads only the game's own state, and names no mod and no species: every monster event of the round, its
 /// <c>SpawnPos</c> and its members. The game keeps such a creature out of <c>Character.CharacterList</c>
 /// (<c>DisabledByEvent</c>) and at position zero until a player comes within the event's spawn distance, so nothing
-/// else in the game or in this mod sees it. Events exist only where the game simulates the round (singleplayer and a
-/// server); a multiplayer client finds nothing here.
+/// else in the game or in this mod sees it. Events exist only where the game simulates the round, and hearing is client
+/// code, so only singleplayer has any: in multiplayer every client, the host included, has an event manager that
+/// creates no events, and finds nothing here.
 /// </para>
 /// <para>
 /// A member stops being listed the moment it is switched on (it then is in the character list and heard as any
@@ -50,8 +51,14 @@ internal static class HiddenGroups
     private static readonly List<Character> stale = new();
     private static double lastPass = double.NegativeInfinity;
 
-    /// <summary>Every hidden creature heard at a spot right now (as of the last <see cref="Refresh"/>).</summary>
-    public static Dictionary<Character, Spot> Spots => spots;
+    /// <summary>A read-only, allocation-free view of every hidden creature heard at a spot (as of the last <see cref="Refresh"/>).</summary>
+    public readonly struct SpotView
+    {
+        public int Count => spots.Count;
+        public Dictionary<Character, Spot>.Enumerator GetEnumerator() => spots.GetEnumerator();
+    }
+
+    public static SpotView Spots => default;
 
     /// <summary>
     /// The spot of <paramref name="character"/> if it is hidden by an event that has one. Checked against the
@@ -148,7 +155,8 @@ internal static class HiddenGroups
         }
     }
 
-    private static float SpreadOf(MonsterEvent group)
+    /// <summary>How far around the spot the members of <paramref name="group"/> are spread.</summary>
+    public static float SpreadOf(MonsterEvent group)
     {
         if (group.SpawnPosType.IsIndoorsArea()) { return IndoorSpread; }
         return group.scatter > 0.0f ? Math.Min(group.scatter, MaxSpread) : DefaultSpread;

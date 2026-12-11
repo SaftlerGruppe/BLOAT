@@ -11,7 +11,7 @@ Game source 1.15.38.1 (`de22774ea7`), read from local copies of `MonsterEvent.cs
 the client `Character.cs` fetched at that commit. "Read" = seen in that source; "inferred" = concluded, to be shown by a run.
 
 For each event `ev` in `EventManager.selectedEvents.Values` (every event of the round, also those of sets that have not
-opened) and in `EventManager.activeEvents` (events started later by a mission or script):
+opened) and in `EventManager.activeEvents` (every event of an opened set, plus events started otherwise; see "Repairs after the review"):
 
 | Condition | Member read | |
 |---|---|---|
@@ -118,7 +118,7 @@ spot: this is the claim of the brief (diagnosis of the Creatures Expanded unit),
 
 ## What changes for a player who runs Sonar Expanded without any other mod
 
-With a nav terminal open in singleplayer (or hosting), the hydrophones now hear the calls of creatures that vanilla holds
+With a nav terminal open in singleplayer, the hydrophones now hear the calls of creatures that vanilla holds
 hidden for a cave, wreck, ruin or beacon station with a spot, from where the group will appear, long before the 30 to
 80 m at which the game puts them in. They appear as contacts (bearing, rough range smear, size class) and, once the crew
 knows a species, can be suggested or named by its call. Vanilla sonar, drawing, lights and creature AI show and change
@@ -145,3 +145,116 @@ switched on.
 - Multiplayer: nothing; a client has no events.
 - The BaroRemote `barotest.sh` loop was not used (it starts a dedicated server; this rule needs the client).
 - `UserBuildData.props` was created locally from the example (no path; ignored by Git) to compile; it is not committed.
+
+## Repairs after the review
+
+Compiled again in all six targets, Debug and Release: 0 warnings, 0 errors. Still nothing run in the game. Version stays 0.2.0.
+
+### S1: the report judges from the game's state
+
+The command's report (replaces the four lines above; the tautological `HIDDEN CALLS WITHOUT A SPOT` is gone) now
+derives each check when the report is made, from the recorded call and the game's state:
+
+```
+[SonarExpanded] Calls in the last 30 s: G from the game, F made up for frozen creatures, H made up for hidden creatures (from E events, C creatures).
+[SonarExpanded] Hidden creatures with a spot right now: N.
+[SonarExpanded] HIDDEN CALLS: YES|NO
+[SonarExpanded] HIDDEN CALLS FAR FROM THEIR SPOT: n.
+[SonarExpanded] HIDDEN CALLS WHOSE EVENT HAS NO SPOT NOW: n.
+[SonarExpanded] HIDDEN CALLS FROM SWITCHED-OFF OR FINISHED EVENTS: n.
+[SonarExpanded] HIDDEN CONTACTS ON THE DRIVEN TERMINAL: a heard now, b held, c heard at some drive this round.
+[SonarExpanded] HIDDEN CONTACTS HEARD: YES|NO
+[SonarExpanded] HIDDEN EVENT: <spawn type> <species>, spot X, Y m, D m from the main submarine, K calls in the window, M members hidden now.   (one per event)
+```
+
+- Far: a hidden call whose recorded position is farther from its event's `SpawnPos` now than `HiddenGroups.SpreadOf(event)`
+  (the largest spread the rule uses) plus 1 m. Calls whose event has no spot now go on their own line, not here. A call
+  at zero, or at a creature's own position, shows up here.
+- Switched off or finished: `disallowed` or `IsFinished` now. Known false positive: a call made legitimately a few
+  seconds before the game switches the event off (a player character sees into a wreck or beacon spot) is counted too,
+  for 30 s. Rare; if the scenario fails on this line, look at the per-event line first.
+- Contacts: the model of the terminal that `drive` updates; hidden = the contact's source is a creature with
+  `DisabledByEvent`. "Heard" is the model's `IsHeard`, "held" is every hidden contact in its list. A call is heard only for
+  a moment (hold 4 to 15 s), so `HIDDEN CONTACTS HEARD` uses the third number: a hidden creature the terminal heard at
+  some drive this round (the set is emptied by the round hooks), which keeps the scenario from depending on the instant
+  of the report.
+- Texts end in a full stop, so `: 0.` is only ever 0. The scenario asserts: `HIDDEN CALLS: YES` (min 1), `HIDDEN CALLS: NO`
+  (max 0), `HIDDEN CALLS FAR FROM THEIR SPOT: 0.` (min 1), `HIDDEN CALLS FROM SWITCHED-OFF OR FINISHED EVENTS: 0.` (min 1),
+  `HIDDEN CONTACTS HEARD: YES` (min 1) and `: NO` (max 0), `from 0 events` (max 0), `no nav terminal` (max 0). The
+  no-spot line is not asserted (it can be nonzero legitimately when an event loses its spot while the window still holds
+  its calls).
+- **If `HIDDEN CONTACTS HEARD: NO` fails for no fault:** no group may be within hearing range of the locked submarine
+  on `cx3`/45. Look at the `HIDDEN EVENT` lines: they give each event's distance from the main submarine. Calls are
+  tracked down to 20 dB below the quietest background and a call needs about 3 dB of contrast; a vanilla creature
+  call range of a few tens of metres, times the hearing factor, gives a few hundred metres at most, less behind rock. If
+  every distance is above that, the assertion needs a nearer level or a `sub_position`; I did not weaken it.
+- Not in the command: the report cannot say whether a call was made while the event "should" have been silent beyond
+  these state checks.
+
+### Hand-over (a member the game switches on stops getting made-up calls)
+
+BaroRemote 0.8.0 has `round_start` `sub_position` (with `lock_sub`, no level data needed), `character_order` `teleport`
+(to a world position) and `interact` (a character selects an item), and `events_list` (an event's spawn data). All of
+them need a world position that only a run can tell (the spot of an event on `cx3`/45), and a scenario file has no way to
+carry a value from one step to a later argument except entity ids. A scenario for the hand-over would need new machinery,
+which the repair forbids. The hand check for the coordinator:
+
+1. Start the round as in the scenario (`round_start`, sandbox, `cx3`, difficulty 45, Dugong, `lock_sub`, one captain)
+   and call `events_list`; pick a cave event with a spot and note it (x, y, world units).
+2. `round_end`, then `round_start` again with the same seed and difficulty and `"sub_position": {"x": X, "y": Y + 6000}`
+   (60 m above the spot; the cave distance is 80 m), `lock_sub`. The spot is then inside the event's spawn distance.
+3. Call `console_exec bloat_sonarexpanded_hearingcalls drive` every few seconds and then `bloat_sonarexpanded_hearingcalls`.
+   Expect: the `HIDDEN EVENT` line of that event shows `members hidden now` falling to 0 as the game switches them on
+   (about the stagger delay), `Hidden creatures with a spot right now` drops by their number, and the event's `calls in
+   the window` stops growing. After 30 s the event is gone from the lines (no more hidden calls in the window), while
+   `HIDDEN CALLS FAR FROM THEIR SPOT` and `FROM SWITCHED-OFF OR FINISHED EVENTS` stay 0. The enabled creatures show up in
+   the game's own calls (`from the game`) and as ordinary contacts. Whether the game wakes the group when the sub is that
+   close depends on line of sight rules for wreck and beacon spots; a cave spot has none.
+
+If the coordinator prefers, `character_order` `interact` on the nav terminal with `control: "first"` might open the panel
+so `drive` is not needed; I did not try it and the scenario does not rely on it.
+
+### S2: singleplayer only
+
+README, DESIGN D38, PLAN and the comments now say: the rule works in singleplayer only. Hearing is client code; a dedicated
+server never runs it; the host of a hosted game is a multiplayer client whose event manager creates no events
+(`EventManager.cs` 163), like every other client. Corrected above where this file said servers or hosting.
+
+### S3 and S4: round state
+
+`HearingModel.ClearRound()` (new, static) clears `HiddenGroups`, `SyntheticCalls.nextCall`, `SoundEvents` (which holds
+events and hulls) and the command's driven terminal and heard set. `PluginClient.cs` registers it on
+`PluginRoundStartedDelegate` and `PluginRoundEndedDelegate` through `Services.Hooks` (the delegates are in namespace
+`Barotrauma`, `HookDelegates.cs` at the commit; the same registration is used by CrewExpanded and BaroRemote) and
+deregisters both in `DisposeProjectSpecific`, which also calls it. A terminal's own `HearingModel.Clear` (level change)
+now clears only that terminal's contacts, sweeps and noise, no longer the shared state, so a second terminal's first
+update cannot silence made-up calls. BaroRemote notes that leaving a round through the main menu does not fire the end hook;
+then the start hook of the next round and the terminal's level check do the clearing, and nothing reads the old state in
+between (the spot list is rebuilt from live events every pass and `Level.Loaded` null empties it).
+
+### S5
+
+`SoundEvents.CountRecent` reuses its two sets (no allocation per frame in the overlay). `HiddenGroups.Spots` is now a
+read-only struct view with `Count` and a struct enumerator (no mutable dictionary, no boxing). The PLAN and this file say
+`activeEvents` holds every event of an opened set, not only events started by a mission or script.
+
+Added to "not verified": whether, on `cx3`/45 with the submarine locked, the sets that hold cave, wreck or ruin events open
+in the first frames of a singleplayer client round (the reviewer saw it on a dedicated server only; `selectedEvents`
+holds the events whatever the set state, so the rule does not depend on it, but the claim that they have a spot from the
+first frame does); and the real hearing distance of deep groups (rock, depth, the call's range).
+
+### S6: abyss groups, an open owner question
+
+Abyss and abyss-cave events have a spot from the start, but their creatures only appear once a submarine is below Y 0
+(`MonsterEvent.cs` 633-646), so by this rule they call from the deep for the whole round. I changed nothing. The owner has to
+decide whether they should be heard. The reviewer's option: skip those events (`SpawnPosType` abyss or abyss cave) while no
+player submarine is below Y 0, mirroring the game's own condition.
+
+### What the coordinator runs in the client, and what to expect
+
+Same as before: singleplayer game client, BaroRemote 0.8.0 and Sonar Expanded 0.2.0 enabled, code-mod warning approved;
+`scenario_start` with `mods/SonarExpanded/tests/client/hidden_groups_heard.json`, then `scenario_status` with `"wait": 50`
+until `finished`; time scale 16 is fine. Expected: passed, and in the log near the end the lines above with
+`HIDDEN CALLS: YES`, `FAR FROM THEIR SPOT: 0.`, `FROM SWITCHED-OFF OR FINISHED EVENTS: 0.`, `HIDDEN CONTACTS HEARD: YES`, and one
+`HIDDEN EVENT` line per event that called. Then the hand check above. Read the `HIDDEN EVENT` distances if the heard
+assertion fails.

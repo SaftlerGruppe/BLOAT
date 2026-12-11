@@ -572,10 +572,10 @@ Code: `Hearing/HiddenGroups.cs`, the made-up calls in `HearingModel.SyntheticCal
 `EventManager.cs`, `Character.cs`); nothing was run in the game yet.
 
 - **Which events:** every monster event in the event manager's `selectedEvents` (all events of the round, also those of
-  sets that have not opened) and `activeEvents` (events started by a mission or script), each member once. Needs
+  sets that have not opened) and `activeEvents` (every event of an opened set, plus events started otherwise), each member once. Needs
   `SpawnPos` set, the event not finished and not `disallowed` (switched off: no spot found, or a player character saw
-  into a wreck or beacon spot). Members must be `DisabledByEvent`, alive, not removed. A multiplayer client has no
-  monster events, so it finds none.
+  into a wreck or beacon spot). Members must be `DisabledByEvent`, alive, not removed. Singleplayer only: hearing is client code, and a
+  multiplayer client, the host included, has an event manager that creates no events (`EventManager.cs` 163).
 - **Position:** the spot plus a fixed offset per member (its index in the event, golden-angle direction, radius
   `spread * sqrt(index / count)`, so the first member sits on the spot). `spread` is the event's own scatter distance
   (private field `scatter`, default 5 m, at most 10 m here), 2 m for the indoor kinds (wreck, ruin, beacon, which the
@@ -587,8 +587,10 @@ Code: `Hearing/HiddenGroups.cs`, the made-up calls in `HearingModel.SyntheticCal
   contact position and the ping fix (`IsSwept`, which a hidden contact never gets) use the spot.
 - **Hand-over and end:** the list is rebuilt from the game's state every pass (at most every 0.1 s, inside the existing
   4 Hz refresh), so a member the game switches on, kills, removes, or whose event is switched off, finished or loses its
-  spot drops out at once; its call timer is removed in the same pass. Everything is cleared when the level changes and
-  when the plugin unloads.
+  spot drops out at once; its call timer is removed in the same pass. Everything shared by the terminals (spots, call
+  timers, recorded calls) is cleared by the plugin's round start and round end hooks and on unload, never by one
+  terminal's own reset (another terminal would silence the made-up calls for up to one interval). A round left through
+  the main menu may not fire the end hook; the next round's start hook clears it.
 - **Cost:** per pass one walk over the events of the set lists and of the active list (an event in both is visited twice
   and its members skipped the second time), then over each monster event's members; no allocation (the private lists are
   read through the publicized assembly). Counted from `../CreaturesExpanded/docs/research/LEVELS.md` (three rounds each):

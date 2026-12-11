@@ -19,9 +19,15 @@ internal readonly record struct CallEvent(Character Source, Sound Sound, Vector2
     public bool IsHidden => Group != null;
 }
 
-/// <summary>Calls recorded in a time window, by where they came from (debug command).</summary>
+/// <summary>
+/// Calls recorded in a time window, by where they came from (debug command). The last three are judged now, against
+/// the game's state and the recorded call, not against what <see cref="HiddenGroups"/> decided when it made the call.
+/// </summary>
+/// <param name="HiddenFar">Hidden calls whose position is farther from their event's spot than the rule may spread them (plus 1 m).</param>
+/// <param name="HiddenNoSpotNow">Hidden calls whose event has no spot any more (not counted as far).</param>
+/// <param name="HiddenSwitchedOff">Hidden calls whose event is switched off (<c>disallowed</c>) or finished now.</param>
 internal readonly record struct CallCounts(int Game, int Frozen, int Hidden, int HiddenEvents, int HiddenCreatures,
-    int HiddenWithoutSpot);
+    int HiddenFar, int HiddenNoSpotNow, int HiddenSwitchedOff);
 
 /// <summary>
 /// Records every creature call the game tries to play on this client, including those far beyond what the
@@ -64,12 +70,19 @@ internal static class SoundEvents
         TotalAdded++;
     }
 
+    // Reused by every CountRecent call: the debug overlay asks every frame.
+    private static readonly HashSet<MonsterEvent> countedGroups = new();
+    private static readonly HashSet<Character> countedCreatures = new();
+
+    /// <summary>Allowed distance between a hidden call and its event's spot beyond the spread: 1 m.</summary>
+    private const float SpotTolerance = 100.0f;
+
     /// <summary>For the debug view and command: calls recorded in the last <paramref name="seconds"/>, by origin.</summary>
     public static CallCounts CountRecent(double now, double seconds)
     {
-        int game = 0, frozen = 0, hidden = 0, withoutSpot = 0;
-        HashSet<MonsterEvent>? groups = null;
-        HashSet<Character>? creatures = null;
+        int game = 0, frozen = 0, hidden = 0, far = 0, noSpot = 0, off = 0;
+        countedGroups.Clear();
+        countedCreatures.Clear();
         foreach (CallEvent call in events)
         {
             if (now - call.Time > seconds) { continue; }
@@ -78,18 +91,25 @@ internal static class SoundEvents
             else
             {
                 hidden++;
-                (groups ??= new()).Add(call.Group!);
-                (creatures ??= new()).Add(call.Source);
-                // The rule never makes a call for an event without a spot: this counts the calls that break it.
-                if (call.Group!.SpawnPos == null) { withoutSpot++; }
+                MonsterEvent group = call.Group!;
+                countedGroups.Add(group);
+                countedCreatures.Add(call.Source);
+                if (group.SpawnPos is not Vector2 spot) { noSpot++; }
+                else if (Vector2.Distance(call.Position, spot) > HiddenGroups.SpreadOf(group) + SpotTolerance) { far++; }
+                if (group.disallowed || group.IsFinished) { off++; }
             }
         }
-        return new CallCounts(game, frozen, hidden, groups?.Count ?? 0, creatures?.Count ?? 0, withoutSpot);
+        var counts = new CallCounts(game, frozen, hidden, countedGroups.Count, countedCreatures.Count, far, noSpot, off);
+        countedGroups.Clear();
+        countedCreatures.Clear();
+        return counts;
     }
 
     public static void Clear()
     {
         events.Clear();
+        countedGroups.Clear();
+        countedCreatures.Clear();
         emitter = null;
     }
 

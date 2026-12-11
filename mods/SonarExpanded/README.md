@@ -15,7 +15,7 @@ The nav terminal gets a **hydrophone panel** next to the sonar.
 - You hear creatures and other subs by their own sounds (calls, swimming, machinery), much further away than vanilla sonar shows them. Rock in the way muffles them.
 - A scrolling sound display (a **waterfall**) shows what you hear in one direction. Each creature species looks different on it.
 - Creatures you hear show up on the sonar as a rough **streak** in their direction. You know roughly where they are, but not exactly how far away. Ones beyond the edge of the display show as small ticks on the rim.
-- Creatures that the game is holding back for a cave, wreck or ruin, and has not put into the level yet, are heard at their place too (only where the game runs the round: singleplayer and servers).
+- Creatures that the game is holding back for a cave, wreck or ruin, and has not put into the level yet, are heard at their place too (singleplayer only: in multiplayer, the host included, the client has no such events).
 - Your own sub makes noise too. Engines, speed, pumps and the reactor make it harder to hear, so you hear best when you slow down or stop.
 - The corner of the waterfall shows the bearing you're listening on and what is there (a size class, or the creature's name once the crew knows it).
 
