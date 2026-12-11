@@ -207,7 +207,8 @@ which the repair forbids. The hand check for the coordinator:
    Expect: the `HIDDEN EVENT` line of that event shows `members hidden now` falling to 0 as the game switches them on
    (about the stagger delay), `Hidden creatures with a spot right now` drops by their number, and the event's `calls in
    the window` stops growing. After 30 s the event is gone from the lines (no more hidden calls in the window), while
-   `HIDDEN CALLS FAR FROM THEIR SPOT` and `FROM SWITCHED-OFF OR FINISHED EVENTS` stay 0. The enabled creatures show up in
+   `HIDDEN CALLS FAR FROM THEIR SPOT` and `FROM SWITCHED-OFF OR FINISHED EVENTS` stay 0.
+   Also, on a level with an abyss event: see whether its `HIDDEN EVENT` line shows calls and the abyss contact shows, and how far it is heard (owner decision, S6). The enabled creatures show up in
    the game's own calls (`from the game`) and as ordinary contacts. Whether the game wakes the group when the sub is that
    close depends on line of sight rules for wreck and beacon spots; a cave spot has none.
 
@@ -243,7 +244,9 @@ in the first frames of a singleplayer client round (the reviewer saw it on a ded
 holds the events whatever the set state, so the rule does not depend on it, but the claim that they have a spot from the
 first frame does); and the real hearing distance of deep groups (rock, depth, the call's range).
 
-### S6: abyss groups, an open owner question
+### S6: abyss groups, decided by the owner
+
+**Decided 2026-12-11 (owner: "Yes, hear them"): abyss and abyss-cave groups are heard from their spot while hidden, also while no player submarine is below Y 0; the behaviour as built stays (D38 in `DESIGN.md`).** The question was this:
 
 Abyss and abyss-cave events have a spot from the start, but their creatures only appear once a submarine is below Y 0
 (`MonsterEvent.cs` 633-646), so by this rule they call from the deep for the whole round. I changed nothing. The owner has to

@@ -601,6 +601,9 @@ Code: `Hearing/HiddenGroups.cs`, the made-up calls in `HearingModel.SyntheticCal
 - **Crew knowledge:** familiarity points still count only creatures in the character list, so hidden groups give none.
   A call from a hidden creature is heard like any other, so it can be recognised by a species the crew knows and it adds
   its species to the candidates that share a call file (D37). Nothing was changed there.
+- **Abyss groups (owner, 2026-12-11, "Yes, hear them"):** abyss and abyss-cave events are heard from their spot like
+  every other, also while no player submarine is below Y 0. The alternative, a one-condition change if the owner
+  reverses it: skip those events until a submarine is below Y 0, mirroring `MonsterEvent.cs` 633-646.
 - **Debug command** `bloat_sonarexpanded_hearingcalls` (client, local): calls of the last 30 s by origin; `drive` runs one
   hearing update of the main sub's nav terminal, because hearing only runs while a panel is open. Scenario:
   `tests/client/hidden_groups_heard.json`, for the game client.
