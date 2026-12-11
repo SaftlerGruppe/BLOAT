@@ -1,0 +1,139 @@
+# Result: annotation follows the waterfall (issue 52)
+
+Done: the fix, the debug view, the counters, the command and the scenario are built and compile (all six targets, Debug and
+Release, 0 warnings, 0 errors). **Nothing was run in the game, no server, no scenario.** Version 0.2.1.
+Head commit: see the last commit on `sonarexpanded/waterfall-truth` (the hash is in the hand-back message).
+
+## Edits (diagnosis section 7 item numbers)
+
+| File | Change | Answers |
+|---|---|---|
+| `Hearing/HearingModel.cs` | `GetOrCreate` casts the rock ray when a contact is made (new `now` parameter, passed through `RefreshSources` and `ProcessCalls`). `UpdateContacts` judges a contact only if `RockKnown`; otherwise it stays unjudged and `UnknownRockJudged` counts it. Two judgements from one computation: would show (gain 1, `LastHeard`, as before) and shows now (the same contrasts times `WaterfallLook.BeamGain(contact.Bearing, beam)`, `LastShown`). `Update` takes the beam bearing from the `Sonar` it already gets. | 1, 2 |
+| `Hearing/Contact.cs` | `RockKnown`, `LastShown`, `IsShown(now)` (4 s hold), `WouldShowNow` / `ShowsNow` / `ShownDb` (this frame, for the debug view and command), `LastDrawnTrace` (set by the drawing, test only). | 3 |
+| `Hearing/WaterfallLook.cs` | One place for `FloorOffsetDb`, `ScaleDb`, `Ramp`, `ColourShare`, `VisibleLineDb` (1.5), `VisibleCallDb` (3), `BeamHalfWidth`, `SideLobe`, `UnderBeamGain` (0.5), `BeamBearing(pingDirection)`, `BeamGain(bearing, beam)`. Values unchanged. | 4, brief task 2 |
+| `Hearing/Waterfall.cs` | Draws nothing for a contact with unknown rock. `FindBeamContact` picks among `IsShown` contacts with the beam within gain 0.5 of the true `Bearing` (not `DisplayBearing`), showing-now first, then stronger on-beam contrast. Uses `WaterfallLook` for scale, ramp and beam. Test counters: `LabelFrames`, `LabelWithoutTrace`, `ShownMarkedAndLabelled`. | 5, 7 |
+| `Hearing/HearingOverlay.cs` | Debug line: `rock <dB> dB (<cells> cells)`, `would show yes/no`, `shows yes/no (<dB> on the beam)`, UNKNOWN if never measured. | 6 |
+| `Hearing/HearingCallsCommand.cs` | New argument `aim <species>`; report ends with the `TRUTH` lines. `Drive` unchanged in behaviour: it calls the same `Update`, so a driven contact now has its rock before it is judged (no free pass). | 7 |
+| `tests/client/waterfall_truth.json` (new), `tests/client/hidden_groups_heard.json`, `tests/README.md` | See below. | 8 |
+| `docs/DESIGN.md` (D39), `docs/PLAN.md` (Waterfall truth notes and two small lines), `README.md` and `ContentPackageBuilder/filelist.xml` (0.2.1) | | 9 |
+
+`BeamGain` is no longer public on `Waterfall`; nothing else used it. `HearingModel.VisibleLineDb` / `VisibleCallDb` moved
+to `WaterfallLook`; nothing else used them.
+
+Departures from the diagnosis:
+
+- The "unknown rock" counter is a defence, not the free pass itself: with the ray cast at creation it stays 0 by
+  construction. It counts judgements that were due while the rock was unmeasured (and were skipped), so a future code
+  path that makes contacts without a ray shows up as a number above 0. It cannot show the old bug, which is gone.
+- Own pings in the floor are taken at the contact's bearing for both judgements (the diagnosis did the same); the
+  drawing takes them at the beam bearing. The two differ by at most the 10.6 degrees the corner text allows.
+- `TraceFloorDb` (1 dB) is a new, deliberately low test constant (see "Counters").
+
+## The four decisions (all to confirm by the owner)
+
+1. Marks for contacts outside the listening beam: kept all round (D34). The mark is now honest: a contact marked is one
+   that would show with the ring on it. **To confirm by the owner.**
+2. Hold: smear and rim tick unchanged (4 s, or 1.2 x SoundInterval up to 15 s after a heard call); the corner text (size
+   label, suggested or recognised name) only while the contact shows on the beam, at most 4 s after it last showed and
+   only while the beam is within gain 0.5 of its true bearing. **To confirm by the owner.**
+3. Thresholds and colour scale unchanged; moved next to the ramp so a later change is one number. The open point (eye
+   test against the ramp, options A/B/C) is in PLAN "Waterfall truth notes". **To confirm by the owner.**
+4. Sound: nothing changes. The mod plays no sound for any contact (`SoundEvents` only records; made-up calls for frozen
+   and hidden creatures are only added to the record, nothing plays them; `PingSoundGlide` only changes the pitch of our
+   own ping sounds). What the player hears is the game's own creature audio, which the game plays within a call's vanilla
+   range also through rock; a hidden creature runs no update and makes no sound. The owner's rule mentions hearing, but the
+   mod adds no sound, so there is nothing of ours to bring in line. Muting vanilla audio is a different, larger change.
+   **To confirm by the owner.**
+
+## The command's new texts
+
+`bloat_sonarexpanded_hearingcalls aim <species>` prints `AIM: <species> <m> m, ring turned to its bearing.` or
+`AIM: no contact of species '<x>' on the terminal.` / `AIM: no nav terminal with hydrophones on the main submarine.`
+The report ends with (counted lines end with a full stop):
+
+```
+TRUTH JUDGED WITH UNKNOWN ROCK: n.
+TRUTH LABEL FRAMES: n.
+TRUTH LABEL WITHOUT TRACE: n.
+TRUTH CONTACT: <species> <m> m, rock <dB> dB (<cells> cells), would show yes/no, shows yes/no, marked yes/no, labelled yes/no.   (one per contact, at most 40)
+TRUTH SHOWN, MARKED AND LABELLED: YES | NO
+```
+
+**Counters.** `LABEL WITHOUT TRACE` is counted in `Waterfall.ComputeRow`, not from the model's flags: for the contact the
+corner names, its own contribution to the row (the power it added, blurred like the picture, over the known background)
+is measured on every drawn row; a frame counts when the label has stood for 0.6 s and no row in the last 4.6 s showed
+that contribution at or above 1 dB. The Endworm's call at 853 m behind 30 dB of rock draws about 0.08 dB, so it cannot
+pass; a real call or swim noise draws several dB. 1 dB is below both thresholds on purpose, so the 0.15 s row spacing
+can miss the one frame of a call without making a true label fail. `TRUTH SHOWN, MARKED AND LABELLED` is set when a
+contact is named, has a recent drawn trace and `Visibility > 0` (the display marks it) at the same frame.
+
+## What the coordinator runs
+
+In the singleplayer client with BaroRemote 0.8.0 and Sonar Expanded 0.2.1 (code-mod warning approved), time scale 16 is
+the plan, try 4 if the label counter is flaky:
+
+1. `tests/client/waterfall_truth.json`. Expected output: `TRUTH JUDGED WITH UNKNOWN ROCK: 0.`, `TRUTH LABEL WITHOUT TRACE: 0.`,
+   `TRUTH LABEL FRAMES:` with a number other than 0, `TRUTH SHOWN, MARKED AND LABELLED: YES`, and a `TRUTH CONTACT: Hammerhead ...
+   would show yes, shows yes, marked yes, labelled yes.` line; the Endworm line reads `rock 30 dB (24 cells), would show no,
+   shows no, marked no, labelled no.`
+2. **Check the spawn position first.** `setup.spawns[0].at` is `{ x: 23606, y: 48400 }`: 18 m straight above the helm of the
+   locked Dugong (helm about 23606, 46557 on cx3/45). It is the only position value in the file. If the Hammerhead is not
+   in clear water (the level's ceiling is near, rock above) or inside the hull, move it: use `world_list` for the helm
+   and put the creature 15 to 20 m away where no rock lies between. Without a clear line the TRUTH CONTACT line shows
+   `rock` above 0 dB and the positive assertion fails for the right reason.
+3. A Hammerhead may attack the submarine during the 70 s. If it drives the player's character away from the terminal, the
+   panel closes and the counters stop: use another species (a crawler has idle calls, range 1000) or lower the time scale.
+4. `character_order interact` must open the panel and keep it open. If the log shows `TRUTH LABEL FRAMES: 0.` and the
+   Hammerhead line shows `shows yes` but `labelled no`, the panel was not open.
+
+**Why it fails without the fix (by reading).** Before: the Endworm contact made by its first call is judged with rock 0,
+`LastHeard` is set and the hold is 12 s; aiming at it in that time puts `BeamContact` on it from `IsHeard` and the
+waterfall draws about 0.08 dB of it, so `LABEL WITHOUT TRACE` counts frames (the counter reads the drawn rows). With the
+fix the Endworm is never `IsShown`, so it is never named. `SHOWN, MARKED AND LABELLED` needs a contact that is shown, so
+it is YES only through a real, visible creature. `LABEL FRAMES` above 0 stops the first counter from passing without any
+label ever having appeared.
+
+## `hidden_groups_heard.json`
+
+The two `HIDDEN CONTACTS HEARD` assertions are removed (the line is still printed); the description says why: at the locked
+start of cx3/45 no hidden group has clear water to the submarine (abyss Endworm behind 24 cells, cave Tigerthresher behind
+7, the rest far or behind rock, per the previous unit), and the earlier "heard" came from the rock-0 judgement.
+The `drive` argument gives no free pass any more: it runs `HearingModel.Update`, in which a new contact casts its ray in
+`GetOrCreate` before `UpdateContacts` judges it.
+
+**Hand check for a hidden group in clear water (coordinator, once):** find a hidden group the report lists (`HIDDEN EVENT:` lines
+give its type and spot in metres); start the round with `sub_position` (BaroRemote `round_start`) so the submarine
+sits 100 to 300 m from the spot with open water between, run `drive` every 2 s for 60 s and read the report. Expected:
+`TRUTH CONTACT:` for that species with `rock 0 dB` (or a few dB), and `HIDDEN CONTACTS HEARD: YES` (the contact is heard when its
+call at that range passes the 3 dB threshold at gain 1). With rock in the way (the cx3 start) it reads `would show no`.
+
+## What changes for a player
+
+- A creature behind rock, far away, or one the mod once marked by mistake for a moment (the Endworm in the abyss) is no
+  longer marked on the sonar or named in the corner, unless the waterfall would really show it. **Hidden groups behind
+  rock are no longer marked.** Because a hidden creature only has its calls, one in clear water at a long range is still
+  marked while its calls pass the 3 dB threshold.
+- Turning the ring onto a marked contact no longer reads "Large biologic" over an empty waterfall: the name or size label
+  appears only while the rows show the contact, and goes about 4 s after it stops (the call ended) or at once when the ring
+  turns away by more than about 10.6 degrees. An idle caller is therefore named for a few seconds at each call.
+- The smear and rim tick are unchanged for contacts that really show: they hold up to the call hold.
+- The debug view reads `rock 30 dB (24 cells)` and shows would show / shows.
+
+## Older problems found (not changed)
+
+- `HearingModel.ProcessCalls` creates a contact (with a ray now) for every call within -20 dB; the ray cast per new
+  contact is not bounded by `MaxRaysPerRefresh`. A level with many hidden groups calling in the same frame casts one ray each
+  once. Not measured.
+- `Waterfall.ComputeRow` copies `hearing.Contacts.ToArray()` for every row (allocation, 6.7 Hz). `Waterfall.cs`.
+- `Contact.Visibility` fades with `Hold`, so a contact kept by a long call hold fades only in the second half of up to
+  15 s; unchanged.
+
+## Not done, not verified
+
+- Nothing was run: no game, no scenario, no server. Every behaviour claim above is from reading.
+- The spawn position of the Hammerhead is not verified (it is the coordinator's number from his round plus 18 m up).
+- Whether 1.5 and 3 dB are visible by eye (owner question 3): not touched.
+- Whether the panel stays open for 70 s after `character_order interact` with a Hammerhead near: not seen.
+- `LABEL WITHOUT TRACE` timing constants (0.6 s grace, 4.6 s window, 1 dB) are by reasoning from the row spacing and the
+  hold; they may need one adjustment after the first client round.
+- Multiplayer: not touched, and still singleplayer only for hidden groups.

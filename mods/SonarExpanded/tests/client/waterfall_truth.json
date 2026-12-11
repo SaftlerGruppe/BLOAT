@@ -1,0 +1,113 @@
+{
+  "name": "SonarExpanded, game client: what the sonar marks and names is what the waterfall shows (issue 52)",
+  "description": "docs/work/units/2026-12-12-waterfall-truth. Singleplayer game client only. Level seed cx3 at difficulty 45, Dugong locked, the player's character opens the nav terminal for real (character_order interact), so the real panel drives the hearing and the waterfall every frame. Two kinds of contact in one round. NEGATIVE: the hidden abyss Endworm (about 850 m away behind 24 cells of rock, 30 dB at most) must never be judged heard, and the corner text must never name a contact the waterfall drew nothing of: TRUTH JUDGED WITH UNKNOWN ROCK and TRUTH LABEL WITHOUT TRACE stay 0 (the second is counted in the waterfall from what it really drew on the beam's rows). POSITIVE: one Hammerhead spawned in open water above the submarine must show on the waterfall, be marked on the display and be named in the corner while the ring points at it (TRUTH SHOWN, MARKED AND LABELLED). The spawn position is the one value to move if the creature is not in clear water: it is 18 m straight above the helm of the locked Dugong on this level (helm at about 23606, 46557 in world units); the coordinator checks it in the first client run. Without the fix the first judgement of every call-made contact uses rock damping 0, so the Endworm is marked for 12 s and the label over it fails the counter.",
+  "setup": {
+    "mods": [
+      "SonarExpanded"
+    ],
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Dugong",
+      "level_seed": "cx3",
+      "difficulty": 45,
+      "jobs": [
+        "captain"
+      ],
+      "lock_sub": true,
+      "control": "first"
+    },
+    "spawns": [
+      {
+        "ref": "hunter",
+        "kind": "character",
+        "prefab": "hammerhead",
+        "at": {
+          "x": 23606,
+          "y": 48400
+        }
+      }
+    ],
+    "refs": {
+      "terminal": {
+        "kind": "item",
+        "tag": "navterminal"
+      }
+    }
+  },
+  "steps": [
+    {
+      "tick": 3,
+      "comment": "The game creates every monster event's creatures hidden in the first frames of the round."
+    },
+    {
+      "call": "character_order",
+      "args": {
+        "character": "$crew1",
+        "action": "interact",
+        "target": "$terminal"
+      },
+      "comment": "Opens the nav terminal's panel for the player's character. The character must stay at the terminal for the rest of the run."
+    },
+    {
+      "tick": 40,
+      "comment": "Every hidden group calls at least three times in this time; the Endworm is made as a contact at its first call and judged at once."
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Endworm"
+      }
+    },
+    {
+      "tick": 15,
+      "comment": "The ring points at the abyss creature: its calls have no trace on the rows, so nothing may be named."
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Hammerhead"
+      }
+    },
+    {
+      "tick": 15,
+      "comment": "The ring points at the creature in open water: its swim noise and calls show, and it is named."
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls"
+      }
+    }
+  ],
+  "assert": [
+    {
+      "log": "TRUTH JUDGED WITH UNKNOWN ROCK: 0.",
+      "min": 1
+    },
+    {
+      "log": "TRUTH LABEL WITHOUT TRACE: 0.",
+      "min": 1
+    },
+    {
+      "log": "TRUTH LABEL FRAMES: 0.",
+      "max": 0,
+      "comment": "The label really appeared at some time, or the check above counted nothing."
+    },
+    {
+      "log": "TRUTH SHOWN, MARKED AND LABELLED: YES",
+      "min": 1
+    },
+    {
+      "log": "TRUTH SHOWN, MARKED AND LABELLED: NO",
+      "max": 0
+    },
+    {
+      "log": "AIM: no",
+      "max": 0
+    },
+    {
+      "log": "no nav terminal",
+      "max": 0
+    }
+  ]
+}
