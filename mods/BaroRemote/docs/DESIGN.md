@@ -218,6 +218,54 @@ Read in `BarotraumaServer/ServerSource/GameMain.cs` (`Run`) and
 - On a server `LevelEndSelected` reads true from the start, also while the position is
   maintained. `MaintainPos` is the value that tells the two apart.
 
+### 12. Loadouts and missions without a campaign (0.8.0)
+
+- **Skills:** `CharacterInfo.SetSkillLevel` is what the cheat `setskill` calls; on a server its
+  `OnSkillChanged` sends `Character.UpdateSkillsEventData`. For an identifier the job lacks it adds
+  a new skill, so BaroRemote accepts only identifiers some `JobPrefab` defines.
+  `Character.GetSkillLevel` adds the stat overrides, afflictions and `wearableSkillModifiers`:
+  **measured**, a mechanic set to 80 reads 90 (job clothing).
+- **Talents:** `Character.GiveTalent` as in the cheat `unlocktalents` (synced by the game).
+  `TalentTree.IsViableTalentForCharacter` refuses everything without talent points, so `count`
+  walks the tree itself with the same rules (`TalentOption.HasEnoughTalents`/`HasMaxTalents`,
+  `TalentTree.TalentTreeMeetsRequirements`). A stage's talents are an `ImmutableHashSet`, so the
+  order within a stage is alphabetical, not the file's.
+- **Upgrades:** the cheat `maxupgrades` needs `Campaign.UpgradeManager`. Outside a campaign the
+  game itself applies upgrades in `UpgradeSubmarinePerk` (PvP perks): `new Upgrade(entity, prefab,
+  level)` and `MapEntity.AddUpgrade` on `Submarine.GetItems`/`GetWalls` (with connected subs) where
+  `UpgradeCategory.CanBeApplied`. `AddUpgrade` adds to an existing level, so an existing upgrade gets
+  its `Level` set and `ApplyUpgrade` again, which computes from the stored original values (what
+  `MapEntity.SetUpgrade` does). The limit is `UpgradePrefab.GetMaxLevel(SubmarineInfo)`.
+  **Measured:** Dugong engine 270 → 313.2 at level 2 → 291.6 at level 1; walls 200/240/280 max
+  health at levels 0/1/2.
+- **Upgrade sync:** none. `AddUpgrade`'s `createNetworkEvent` is not used by the game, and
+  `Item.UpgradeEventData` is never sent: its writer casts each original value to float (fails for
+  `enablemineralscanner`, a bool) and the client adds the level to its own. The tool reports
+  `server_only`.
+- **Walls at level 2:** a server round applies the disembark perk `hullupgradesteel` (cost 0,
+  `UpgradeSubmarinePerk`, `increasewallhealth` level 2) at round start. **Measured** on the Dugong.
+- **Missions:** a server mission round gets its mission from `Mission.LoadRandom`, called by
+  `MissionMode` with the lobby's mission types and the level seed (twice, without the difficulty,
+  if nothing fits). A Harmony prefix on the `MTRandom` overload returns
+  `MissionPrefab.Instantiate(locations, Submarine.MainSub)` for `mission` (what the constructor for
+  given prefabs does) or narrows the types for `mission_type`; gated like the other round patches
+  and cleared once the round has loaded. The lobby's `MissionTypes` are a saved server setting and
+  stay untouched. The start message sends the mission prefab to clients
+  (`GameServer.SendStartMessage`). **Measured** on seed `baroremote`, difficulty 0: killhammerhead,
+  crawlernest, a Mineral mission (physicoriumcollection), beacon; the seed alone gave
+  killgiantspineling2. A type is picked by seed and difficulty. PvP mode: outpostdeathmatch on the
+  same seed; a co-op mission there is refused.
+- **Mission rounds in the client:** `GameSession(sub, GameModePreset.Mission, ...)` throws in
+  singleplayer: the mission preset is a multiplayer one, so it makes a multiplayer `CrewManager`
+  ("Attempted to initialize CrewManager for multiplayer, but no multiplayer client is active";
+  **measured**). The type-based `MissionMode` constructor reads `GameMain.NetworkMember.ServerSettings`.
+  So the client makes a DevSandbox session (singleplayer crew manager) and sets `GameMode` to
+  `new CoOpMode(GameModePreset.Mission, [prefab])`, the constructor a multiplayer client uses for
+  the mission the server sent; `StartRound(seed, difficulty)` then fits the level to the mission.
+  `mission_type` picks with `ToolBox.SelectWeightedRandom` on `MTRandom(seed)` like
+  `Mission.LoadRandom`, leaving out `MultiplayerOnly` missions. **Measured** on Linux:
+  killhammerhead and a Nest mission, 20 simulated seconds each, no error or warning, twice.
+
 ## Architecture
 
 ```text
@@ -276,8 +324,8 @@ agent ── HTTP ──> HttpListener (127.0.0.1) ──> McpHandler ──> jo
 ## Not built, not verified
 
 - **Screenshot tool:** not built.
-- **Client target:** run on Windows in singleplayer sandbox rounds (0.6.0, 0.7.0) and on Linux in
-  a campaign (0.5.0). Not run: the mod tools on a client, a client connected to a server, macOS.
+- **Client target:** run on Windows in singleplayer sandbox rounds (0.6.0, 0.7.0), on Linux in
+  a campaign (0.5.0) and in sandbox and mission rounds (0.8.0). Not run: the mod tools on a client, a client connected to a server, macOS.
 - **Real players:** the guard for mutating tools was not tested with a connected client, and
   neither was the sync of `mods_settings_set` to clients, nor the time scale falling back to 1
   when a player connects.

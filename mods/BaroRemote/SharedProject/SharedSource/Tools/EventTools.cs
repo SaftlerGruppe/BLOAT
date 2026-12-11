@@ -19,7 +19,9 @@ public static class EventTools
             "it reports species, how many monsters the event created, where it spawns them (spawn_type), whether they " +
             "have been placed yet, and the conditions of the event set the event belongs to. Monsters that an event " +
             "has created but not placed are hidden from world_list; they are counted here. Also returns the level's " +
-            "size, difficulty, biome and the number of caves, wrecks and ruins. Pass \"detail\": true for one row per " +
+            "size, difficulty, biome and the number of caves, wrecks and ruins, and the round's missions with what belongs " +
+            "to them (a monster mission's monsters, a nest's position and items, a mineral mission's resources, the beacon " +
+            "station, salvage targets, sonar markers). Pass \"detail\": true for one row per " +
             "event (can be several hundred with large monster mods); the default returns totals only.",
             """
             {"type":"object","properties":{
@@ -141,6 +143,7 @@ public static class EventTools
         var result = new JsonObject
         {
             ["level"] = LevelInfo(),
+            ["missions"] = new JsonArray(MissionInfo.Current.Select(m => (JsonNode)MissionInfo.Detail(m)).ToArray()),
             ["events"] = rows.Count,
             ["events_by_state"] = states,
             ["monster_events"] = monsterEvents,

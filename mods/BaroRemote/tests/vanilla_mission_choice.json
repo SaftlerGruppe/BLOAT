@@ -1,0 +1,37 @@
+{
+  "name": "vanilla: choose the mission of a mission round",
+  "description": "round_start with mission or mission_type on one level seed gives a monster, a nest, a mineral and a beacon mission in turn (at difficulty 0 the seed alone picks killgiantspineling2). events_list reports what belongs to each: the monsters, the nest's eggs, the minerals, the beacon station. In pvp mode it gives the outpost deathmatch. A mission in sandbox mode, a co-op mission in pvp mode or an unknown one is refused.",
+  "time_scale": 16,
+  "setup": {
+    "round": {"mode": "mission", "submarine": "Dugong", "level_seed": "baroremote", "difficulty": 0, "bots": 1, "mission": "killhammerhead"}
+  },
+  "steps": [
+    {"wait_until": {"all": [
+      {"mission": "killhammerhead", "type": "Monster", "count": 1},
+      {"mission": "*", "count": 1}
+    ]}, "timeout": 1},
+    {"call": "events_list", "args": {}},
+    {"call": "round_end", "args": {}},
+    {"call": "round_start", "expect_error": true, "args": {"mode": "sandbox", "submarine": "Dugong", "difficulty": 0, "mission": "crawlernest"}},
+    {"call": "round_start", "expect_error": true, "args": {"mode": "mission", "submarine": "Dugong", "difficulty": 0, "mission": "nosuchmission"}},
+    {"call": "round_start", "args": {"mode": "mission", "submarine": "Dugong", "level_seed": "baroremote", "difficulty": 0, "bots": 1, "mission": "crawlernest"}},
+    {"wait_until": {"mission": "crawlernest", "type": "Nest", "count": 1}, "timeout": 1},
+    {"call": "events_list", "args": {}},
+    {"call": "round_end", "args": {}},
+    {"call": "round_start", "args": {"mode": "mission", "submarine": "Dugong", "level_seed": "baroremote", "difficulty": 0, "bots": 1, "mission_type": "Mineral"}},
+    {"wait_until": {"mission": "*", "type": "Mineral", "count": 1}, "timeout": 1},
+    {"call": "events_list", "args": {}},
+    {"call": "round_end", "args": {}},
+    {"call": "round_start", "args": {"mode": "mission", "submarine": "Dugong", "level_seed": "baroremote", "difficulty": 0, "bots": 1, "mission": "beacon"}},
+    {"wait_until": {"mission": "beacon", "type": "Beacon", "state": 0, "count": 1}, "timeout": 1},
+    {"call": "events_list", "args": {}},
+    {"call": "round_end", "args": {}},
+    {"call": "round_start", "expect_error": true, "comment": "A co-op mission in pvp mode is refused.", "args": {"mode": "pvp", "submarine": "Dugong", "difficulty": 0, "mission": "killhammerhead"}},
+    {"call": "round_start", "args": {"mode": "pvp", "submarine": "Dugong", "level_seed": "baroremote", "difficulty": 0, "bots": 2, "mission": "outpostdeathmatch"}},
+    {"call": "events_list", "args": {}}
+  ],
+  "assert": [
+    {"mission": "outpostdeathmatch", "type": "OutpostCombat", "count": 1},
+    {"mission": "*", "count": 1}
+  ]
+}

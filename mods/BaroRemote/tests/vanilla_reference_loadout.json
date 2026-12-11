@@ -1,0 +1,39 @@
+{
+  "name": "vanilla: a novice and a veteran crew and boat in one mission round",
+  "description": "The loadout of a reference trip without a driver script: a mission round with a fixed mission, a veteran crew (skills 80, eight talents) next to a novice one (skills 20, no talents), and a boat at its tier's upgrade limits except bare walls. Every value is set from the scenario, so the trip is the same each time.",
+  "time_scale": 16,
+  "setup": {
+    "round": {"mode": "mission", "submarine": "Dugong", "level_seed": "reftrip", "difficulty": 0, "mission": "killhammerhead", "jobs": ["mechanic", "engineer", "mechanic", "engineer"], "lock_sub": true},
+    "set": [
+      {"id": "$crew1", "property": "skill.all", "value": 80},
+      {"id": "$crew2", "property": "skill.all", "value": 80},
+      {"id": "$crew3", "property": "skill.all", "value": 20},
+      {"id": "$crew4", "property": "skill.all", "value": 20}
+    ],
+    "refs": {
+      "engine": {"kind": "item", "tag": "engine", "submarine": "main"}
+    }
+  },
+  "steps": [
+    {"call": "character_talents", "args": {"id": "$crew1", "count": 8}},
+    {"call": "character_talents", "args": {"id": "$crew2", "count": 8}},
+    {"call": "submarine_upgrade", "args": {"upgrade": "increaseenginemaxforce", "level": 2}},
+    {"call": "submarine_upgrade", "args": {"upgrade": "increasemaxpumpflow", "level": 1}},
+    {"call": "submarine_upgrade", "args": {"upgrade": "increasereactoroutput", "level": 1}},
+    {"call": "submarine_upgrade", "args": {"upgrade": "increasewallhealth", "level": 0}, "comment": "Undo the server's default disembark perk (walls at level 2)."},
+    {"call": "events_list", "args": {}}
+  ],
+  "assert": [
+    {"mission": "killhammerhead", "count": 1},
+    {"property": "BaseSkill.mechanical", "of": {"id": "$crew1"}, "value": 80},
+    {"property": "BaseSkill.helm", "of": {"id": "$crew4"}, "value": 20},
+    {"property": "TalentCount", "of": {"id": "$crew1"}, "value": 8},
+    {"property": "TalentCount", "of": {"id": "$crew2"}, "value": 8},
+    {"property": "Talent.miner", "of": {"id": "$crew1"}, "value": true, "description": "eight mechanic talents reach the first specialization"},
+    {"property": "TalentCount", "of": {"id": "$crew3"}, "value": 0},
+    {"property": "MaxForce", "component": "Engine", "of": {"id": "$engine"}, "value": 313.2, "tolerance": 0.01},
+    {"property": "Upgrade.increasemaxpumpflow", "of": {"kind": "item", "tag": "pump", "submarine": "main"}, "match": "all", "value": 1},
+    {"property": "Upgrade.increasereactoroutput", "of": {"kind": "item", "tag": "reactor", "submarine": "main"}, "match": "all", "value": 1},
+    {"property": "Upgrade.increasewallhealth", "of": {"kind": "structure", "submarine": "main"}, "match": "all", "value": 0}
+  ]
+}

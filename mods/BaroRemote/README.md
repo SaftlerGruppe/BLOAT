@@ -8,16 +8,18 @@ changed, built, started and tested without a human clicking through menus.
 > Built exclusively with Barotrauma's official C# Plugin API (`IBarotraumaPlugin`). **No LuaCs
 > required.** Nothing but the mod is installed: the plugin itself is the server.
 
-**Status:** version 0.7.0. Tested on a Linux dedicated server (game 1.15.34.1); 0.4.0, 0.6.0 and
+**Status:** version 0.8.0. Tested on a Linux dedicated server (game 1.15.38.1 since 0.8.0); 0.4.0, 0.6.0 and
 0.7.0 were also run on a Windows dedicated server, started by hand (`tools/barotest.sh` is Linux
 only). The client build was run in singleplayer on Linux (0.5.0, a campaign) and on Windows (0.6.0
 and 0.7.0, sandbox rounds started with `round_start` and watched from the free camera): the example
-scenarios pass in the client except the one that needs mission mode; the mod tools
+scenarios pass in the client; 0.8.0 adds mission rounds there (run on Linux); the mod tools
 (`mods_set_enabled`, `mods_reload`, `mods_settings_*`) are not tested on a client. On the Steam
 Workshop as item
 [3852524446](https://steamcommunity.com/sharedfiles/filedetails/?id=3852524446) (0.5.0 published so
-far). Version 0.7.0 makes a round in the game client run without a person at the keyboard; see
-[What changed in 0.7.0](#what-changed-in-070). Version 0.6.0 rebuilds a given level
+far). Version 0.8.0 gives a scenario crew and submarine loadouts (skills, talents, the game's own
+upgrades, walls) and chooses the mission of a mission round; see
+[What changed in 0.8.0](#what-changed-in-080). Version 0.7.0 makes a round in the game client run
+without a person at the keyboard; see [What changed in 0.7.0](#what-changed-in-070). Version 0.6.0 rebuilds a given level
 (`round_start` `level_data`, `mirror`, `sub_position`, and the new `level_snapshot`) and starts
 scenarios with the tested mods' settings at their defaults; see
 [What changed in 0.6.0](#what-changed-in-060). Version 0.5.0 added the `OrderObjectiveTypes`
@@ -33,11 +35,12 @@ control over the running game. It listens on localhost only; see [Safety](#safet
 
 ## What it does
 
-- Hosts `http://127.0.0.1:15702/mcp` while the mod is enabled. 25 tools:
+- Hosts `http://127.0.0.1:15702/mcp` while the mod is enabled. 27 tools:
 
   | Area | Tools |
   | --- | --- |
   | State and world | `game_state`, `world_list`, `world_get`, `world_set`, `world_spawn`, `world_remove`, `character_order`, `console_exec` |
+  | Loadouts | `character_talents`, `submarine_upgrade` |
   | Rounds and time | `round_start`, `round_end`, `level_snapshot`, `game_tick`, `wait_until`, `game_time_scale` |
   | Observation | `events_poll`, `logs_tail`, `events_list` |
   | Mods | `mods_list`, `mods_set_enabled`, `mods_reload`, `mods_settings_get`, `mods_settings_set` |
@@ -288,6 +291,58 @@ server it has no effect, because the server never asks.
 - Mod changes made through the tools last until the game exits. They are not written to the
   game's config.
 - There is no screenshot tool.
+
+## What changed in 0.8.0
+
+From the reference trips of Creatures Expanded: three difficulties, each with a novice, an
+intermediate and a veteran crew and boat, and test levels that need a given mission. Before, a
+driver script outside the scenario had to look up names and values and set each one.
+([#39](https://github.com/SaftlerGruppe/BLOAT/issues/39), [#40](https://github.com/SaftlerGruppe/BLOAT/issues/40))
+
+- **Skills from a scenario.** `world_set` on a character takes `skill.<identifier>` and
+  `skill.all` (every skill of its job), with a level, `"max"` (100) or `scale`. A skill no job
+  defines is refused: the game would quietly add it. The new property `BaseSkill.<id>` reads the
+  level that was set; `Skill.<id>` stays the effective level, which adds what the job clothing and
+  talents give (a mechanic set to 80 reads 90).
+- **Talents: `character_talents`.** A list of talents, `"all"` (like the cheat `unlocktalents`), or a
+  `count`: the character ends up with that many talents of its tree, picked in a fixed order that
+  follows the tree's rules the way a player levels up (the talents each stage needs, lowest stage
+  first, primary tree and then the first specialization). No talent points are needed. New
+  properties `Talent.<id>`, `TalentCount`, `Talents`.
+- **Upgrades without a campaign: `submarine_upgrade`.** The game's own `Upgrade` class on the items
+  and walls the upgrade store would upgrade, so percentages and the per-tier limits are the game's
+  (Dugong engine: force 270, 291.6 at level 1, 313.2 at level 2; level 3 is refused for its tier).
+  `level` is absolute: 1 after 2 is 1. Without `upgrade` it lists the upgrades with their limits and
+  current levels. New property `Upgrade.<id>` on items and walls. The cheat `maxupgrades` only works
+  in a campaign. Upgrades are not sent to connected clients (the game has no working channel); a
+  server round has the default disembark perk `hullupgradesteel`, which puts the walls at
+  `increasewallhealth` level 2 when the round starts.
+- **Relative values: `scale` in `world_set`.** Each entity is scaled from its own value, so pumps
+  with a flow of 100 and of 600 both gain 8 % with `"scale": 1.08`.
+- **Filter:** kind `structure` (the walls, with their health per section in `world_get`), and
+  `submarine` (an entity id or `"main"`) for items, characters, hulls and structures. In the
+  Dugong's test level a tag filter for engines matched four engines; with `"submarine": "main"`
+  it matches the one in the submarine.
+- **Choose the mission: `round_start` `mission` and `mission_type`** (mission mode; pvp on a server).
+  One level seed gives a monster, a nest, a mineral or a beacon mission on request; alone it gives
+  the one the game picks. Pass `difficulty` too: a mission type is picked by seed and difficulty. A mission the mode cannot play is refused up front. The server's own
+  mission types, a saved setting, are not touched.
+- **Missions in the reports.** `round_start` and `game_state` list the round's missions (prefab,
+  type, state). `events_list` adds what belongs to each: a monster mission's monsters, a nest's
+  position and eggs, a mineral mission's resources, the beacon station, salvage targets, sonar
+  markers. New condition `{"mission": PREFAB, "state": N}`.
+- Tests: `tests/vanilla_crew_loadout.json`, `tests/vanilla_submarine_upgrades.json`,
+  `tests/vanilla_mission_choice.json` (also a pvp round with the outpost deathmatch), and
+  `tests/vanilla_reference_loadout.json`: a reference trip as a plain scenario, a veteran and a
+  novice crew next to each other and a boat at its tier's limits, with no driver script.
+- **Mission rounds in the game client.** `round_start` with `"mode": "mission"` and `mission` or
+  `mission_type` now works in singleplayer too, where creatures are awake. The game itself has no
+  singleplayer mission round, so BaroRemote builds a sandbox session and gives it the game's
+  mission mode for chosen missions; with `mission_type` it picks the mission from the seed as the
+  game does. Tested on Linux by hand (`tests/client_mission_choice.json`: a monster and a nest
+  round, 20 simulated seconds each, no errors; run twice). Turn off pausing on lost focus in the
+  game's settings first: a paused client stops a scenario.
+- **Not verified:** the loadout tools with a connected client.
 
 ## What changed in 0.7.0
 
