@@ -136,12 +136,12 @@ switched on.
 
 ## Not done, and not verified
 
-- Nothing was started or run: no game, no server, no scenario, no check on cx3. Everything above about the game is read, not run.
-- That the `selectedEvents` / `activeEvents` fields exist with these names in the build the game ships: they compile against the publicized 1.15.38.1 assembly, which is what the game runs.
-- That a hidden creature really holds its sound list at hidden time and that its `AIController` is an `EnemyAIController` on the client (read, not run).
+- Nothing was started or run by the builder: no game, no server, no scenario, no check on cx3. Everything above about the game is read, not run. The coordinator's client run (below) has since run the scenario and the panel path.
+- That the `selectedEvents` / `activeEvents` fields exist with these names in the build the game ships: they compile against the publicized 1.15.38.1 assembly, which is what the game runs. (verified in the coordinator's client run, see below): the scenario ran with 0 logged errors.
+- That a hidden creature really holds its sound list at hidden time and that its `AIController` is an `EnemyAIController` on the client (read, not run). (verified in the coordinator's client run, see below): 59 made-up calls from hidden creatures were recorded.
 - The in-game behaviour of damping for a spot in a wreck or ruin (the ruin hull's `Submarine` is probably null, so the own-sub test does not matter there).
-- Whether the real call range puts any of these calls above the hydrophones' threshold (the command counts recorded calls, not heard ones).
-- The panel-open path (the scenario drives the update by command).
+- Whether the real call range puts any of these calls above the hydrophones' threshold (the command counts recorded calls, not heard ones). Partly verified in the coordinator's client run, see below: hidden contacts were heard (2 at some drive, 4 held); what a player sees and hears on the waterfall was not checked.
+- The panel-open path (the scenario drives the update by command). (verified in the coordinator's client run, see below): a second round by hand opened the panel.
 - Multiplayer: nothing; a client has no events.
 - The BaroRemote `barotest.sh` loop was not used (it starts a dedicated server; this rule needs the client).
 - `UserBuildData.props` was created locally from the example (no path; ignored by Git) to compile; it is not committed.
@@ -242,7 +242,7 @@ read-only struct view with `Count` and a struct enumerator (no mutable dictionar
 Added to "not verified": whether, on `cx3`/45 with the submarine locked, the sets that hold cave, wreck or ruin events open
 in the first frames of a singleplayer client round (the reviewer saw it on a dedicated server only; `selectedEvents`
 holds the events whatever the set state, so the rule does not depend on it, but the claim that they have a spot from the
-first frame does); and the real hearing distance of deep groups (rock, depth, the call's range).
+first frame does); and the real hearing distance of deep groups (rock, depth, the call's range). The first is verified in the coordinator's client run, see below; the second only partly (a contact at 853 m through rock).
 
 ### S6: abyss groups, decided by the owner
 
@@ -261,3 +261,45 @@ until `finished`; time scale 16 is fine. Expected: passed, and in the log near t
 `HIDDEN CALLS: YES`, `FAR FROM THEIR SPOT: 0.`, `FROM SWITCHED-OFF OR FINISHED EVENTS: 0.`, `HIDDEN CONTACTS HEARD: YES`, and one
 `HIDDEN EVENT` line per event that called. Then the hand check above. Read the `HIDDEN EVENT` distances if the heard
 assertion fails.
+
+## Coordinator's check (2026-12-11)
+
+- **Paths and rules.** Every changed file is inside the unit's allowed paths; no machine path or personal detail in the
+  diff.
+- **Independent review** (Opus, read only, of `f51ee9c`): "Merge: yes, after the listed repairs"; the repairs S1 to S6 are
+  in `3eb5669`, the owner's abyss decision in `a69cc76`.
+- **Compile.** I built `3eb5669` on all six targets in Debug and Release: 0 warnings, 0 errors.
+- **Client run** of `a69cc76`: singleplayer game client 1.15.38.1 on Windows, Debug build deployed by me, mods BaroRemote
+  0.8.0 and Sonar Expanded 0.2.0 only, `logs_tail` with `min_level=error` empty after loading, after the scenario and at
+  the end.
+  - `tests/client/hidden_groups_heard.json` at time scale 16: **passed**, all 8 assertions, 0 logged errors. Report at the
+    end: 59 made-up calls for hidden creatures from 14 events and 20 creatures in 30 s, 34 hidden creatures with a spot,
+    0 far from their spot, 0 from switched-off or finished events, hidden contacts on the driven terminal 4 held and 2
+    heard at some drive. The events were cave, wreck, ruin, beacon station and one abyss event (an Endworm, 1020 m from
+    the submarine). So the precondition holds in the client: on `cx3`/45 with the submarine locked the place-bound sets
+    are open and have their spots from the first seconds.
+  - **The real panel path** (not covered by the scenario): a second round by hand with `control: "first"`;
+    `character_order` `interact` on the nav terminal opens its panel for the player character, so the panel drives the
+    hearing. With `bloat_sonarexpanded_hearingdebug` on, the display showed 4 to 9 contacts, hidden groups at their spots
+    (cave Tigerthresher 163 m, beacon Husk 338 m, cave Crawlerhusk 388 m, wreck Mudraptor 533 m, abyss Endworm 853 m,
+    ruin Fractalguardian 1019 m), none at the level's corner, update cost 0.05 to 0.09 ms.
+  - **Hand-over:** the player character (god mode) was teleported onto the cave Tigerthresher spot. Two seconds later the
+    event had 0 members hidden, the count of hidden creatures with a spot fell from 37 to 33, the event's calls in the
+    window stopped growing and its line was gone after about 10 s; calls from the game rose from 0 to 17 in 30 s. Far
+    from spot and switched-off stayed 0. Back at the panel the woken creatures showed as ordinary contacts with their own
+    calls (two Tigerthreshers at 140 and 165 m, a Mantis), with no second contact at the spot.
+  - **An event the game switches off:** the character was teleported onto the beacon station spot (line of sight). The
+    three beacon events' members left the hidden count (33 to 30), no new call was made for them, their old calls aged out
+    of the window after about 12 s, and the switched-off line read 3 during that time and 0 afterwards (the known late
+    count of calls made before the switch-off). At the panel the beacon contact was gone.
+  - **Abyss:** the abyss Endworm calls from its spot from the start of the round and shows as a contact at 853 m (second
+    round) with the submarine locked at the start, with rock in between (the debug line read "rock 24").
+- **Not checked:** what a player hears and sees on the waterfall. Most hidden contacts read "contrast 0.0 dB" at these
+  distances and I saw no clear trace on the waterfall; whether the calls are loud enough to notice is the existing
+  model's tuning and needs the owner's ears. The damping inside a wreck or ruin was not looked at separately.
+  Multiplayer was not run (the rule finds nothing there by design). The round-end hook in a round left through the main
+  menu was not checked; rounds ended through BaroRemote left no error.
+- **A possible follow-up:** since `character_order` `interact` opens the panel with `control: "first"`, the scenario could
+  cover the real panel path instead of the `drive` argument.
+- The game was closed afterwards, the owner's mod list restored and the earlier local Sonar Expanded build put back.
+  Nothing pushed.
