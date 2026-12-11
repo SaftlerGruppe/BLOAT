@@ -21,6 +21,58 @@ internal static class WaterfallLook
     /// <summary>Calls are drawn this much stronger than their true level (+5 dB), on top of their lifted quieter pitches.</summary>
     public const float CallDisplayGain = 3.0f;
 
+    // ---- What the waterfall shows: the colour scale, the thresholds judged against it, and the listening beam. ----
+    // One place for all of it (issue 52): the drawing (Waterfall) and the judging (HearingModel) both read these, so
+    // a contact is marked or labelled exactly when the drawn rows show it. Change a number here and both follow.
+
+    /// <summary>Colour scale: from a little below the known background up to this far above it, in dB.</summary>
+    public const float FloorOffsetDb = -1.0f;
+
+    public const float ScaleDb = 18.0f;
+
+    /// <summary>
+    /// The colour ramp, one quarter of the scale per step: transparent black at the bottom of the scale, then dark
+    /// blue, teal, green and white. The known background itself (0 dB) draws at about a fifth of the first colour.
+    /// </summary>
+    public static readonly Color[] Ramp =
+    {
+        Color.TransparentBlack, new Color(0, 50, 160), new Color(0, 133, 166), new Color(2, 159, 30), new Color(255, 255, 255)
+    };
+
+    /// <summary>Where a row's dB above the known background falls on the colour ramp, 0 to 1.</summary>
+    public static float ColourShare(float dB) => Math.Clamp((dB - FloorOffsetDb) / (ScaleDb - FloorOffsetDb), 0.0f, 1.0f);
+
+    /// <summary>
+    /// D34 (user, 2026-12-07): a steady swim band or chatter line is visible on the waterfall from this far above the
+    /// background (dB, best column). Whether that is clearly visible against the colour ramp is for the owner to judge
+    /// by eye (issue 52): this is the one number to change.
+    /// </summary>
+    public const float VisibleLineDb = 1.5f;
+
+    /// <summary>A call is a short patch, so it needs more contrast to be noticed than a steady line (dB, best column).</summary>
+    public const float VisibleCallDb = 3.0f;
+
+    /// <summary>Half the listening beam, the same as vanilla's 30 degree directional ping sector.</summary>
+    public static readonly float BeamHalfWidth = MathHelper.ToRadians(15.0f);
+
+    /// <summary>Off-beam sounds still leak in this much (side lobes).</summary>
+    public const float SideLobe = 0.003f;
+
+    /// <summary>The beam gain at which a contact still counts as under the beam (about 10.6 degrees off).</summary>
+    public const float UnderBeamGain = 0.5f;
+
+    /// <summary>
+    /// The world bearing the waterfall listens on, from the sonar's ring direction (screen orientation, Y down).
+    /// </summary>
+    public static float BeamBearing(Vector2 pingDirection) => MathF.Atan2(-pingDirection.Y, pingDirection.X);
+
+    /// <summary>The listening beam's gain for a sound from <paramref name="bearing"/> when it points to <paramref name="beam"/> (world radians).</summary>
+    public static float BeamGain(float bearing, float beam)
+    {
+        float off = MathF.Abs(MathHelper.WrapAngle(bearing - beam)) / BeamHalfWidth;
+        return Math.Max(MathF.Exp(-1.4f * off * off), SideLobe);
+    }
+
     // Engine noise is a comb on the 59 Hz line of the game's Engine.ogg.
     private const float EngineFundamental = 59.0f;
 

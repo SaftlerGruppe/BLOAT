@@ -12,10 +12,18 @@ namespace SonarExpanded.Hearing;
 /// rule decided when it made them.
 /// </summary>
 /// <remarks>
-/// Hearing only runs while a terminal's panel is open (<see cref="SonarExpandedConsole"/>). A scripted test cannot open
-/// it, so <c>drive</c> runs one update of the first nav terminal of the main submarine, the call a panel makes every
-/// frame while it is open, and notes which hidden creatures that terminal hears. Nothing is changed in the game; it only
-/// makes the same calls a listening crew member would.
+/// <para>
+/// Hearing only runs while a terminal's panel is open (<see cref="SonarExpandedConsole"/>). A scripted test that does
+/// not open it can use <c>drive</c>: one update of the first nav terminal of the main submarine, the call a panel makes
+/// every frame while it is open, noting which hidden creatures that terminal hears. Nothing is changed in the game; it
+/// only makes the same calls a listening crew member would.
+/// </para>
+/// <para>
+/// Issue 52 (the annotation follows the waterfall): <c>aim &lt;species&gt;</c> turns the sonar's ring onto the nearest
+/// contact of that species (local UI state, as a drag on the ring does), and the report ends with the <c>TRUTH</c>
+/// lines, which check that what the mod marks and names is what the waterfall draws. A scenario that opens the nav
+/// terminal for real lets the panel drive the hearing and the waterfall every frame.
+/// </para>
 /// </remarks>
 internal static class HearingCallsCommand
 {
@@ -30,7 +38,8 @@ internal static class HearingCallsCommand
     public const string Help =
         "Prints where the calls of the last 30 seconds came from: the game, made up for frozen creatures, made up for " +
         "creatures an event holds hidden, with checks on the hidden ones. 'drive' first runs one hearing update of the " +
-        "main submarine's nav terminal.";
+        "main submarine's nav terminal. 'aim <species>' turns the sonar's ring onto the nearest contact of that species. " +
+        "The report ends with the TRUTH lines: what the hydrophones mark and name against what the waterfall draws.";
 
     /// <summary>The terminal <c>drive</c> updates last, whose contacts the report shows.</summary>
     private static HearingModel? driven;
@@ -41,6 +50,7 @@ internal static class HearingCallsCommand
     public static void Run(string[] args)
     {
         if (args.Length > 0 && args[0] == "drive") { Drive(); }
+        else if (args.Length > 0 && args[0] == "aim") { Aim(string.Join(' ', args.Skip(1))); }
         else { Report(); }
     }
 
@@ -51,23 +61,73 @@ internal static class HearingCallsCommand
         everHeard.Clear();
     }
 
-    private static void Drive()
+    /// <summary>The first nav terminal of the main submarine that has the hydrophones.</summary>
+    private static bool FindTerminal(out SonarExpandedConsole console, out Sonar sonar)
     {
         foreach (Item item in Item.ItemList)
         {
             if (item.Removed || item.Submarine != Submarine.MainSub) { continue; }
-            if (item.GetComponent<SonarExpandedConsole>() is not { } console || item.GetComponent<Sonar>() is not { } sonar) { continue; }
-            console.Hearing.Update(sonar, DriveStep);
-            if (driven != console.Hearing) { everHeard.Clear(); }
-            driven = console.Hearing;
-            double now = Timing.TotalTime;
-            foreach (Contact contact in driven.Contacts)
+            if (item.GetComponent<SonarExpandedConsole>() is { } foundConsole && item.GetComponent<Sonar>() is { } foundSonar)
             {
-                if (contact.Source is Character character && HiddenGroups.IsHidden(character) && contact.IsHeard(now)) { everHeard.Add(character); }
+                console = foundConsole;
+                sonar = foundSonar;
+                return true;
             }
+        }
+        console = null!;
+        sonar = null!;
+        return false;
+    }
+
+    private static void Drive()
+    {
+        if (!FindTerminal(out SonarExpandedConsole console, out Sonar sonar))
+        {
+            Say("DRIVE: no nav terminal with hydrophones on the main submarine.");
             return;
         }
-        Say("DRIVE: no nav terminal with hydrophones on the main submarine.");
+        console.Hearing.Update(sonar, DriveStep);
+        if (driven != console.Hearing) { everHeard.Clear(); }
+        driven = console.Hearing;
+        double now = Timing.TotalTime;
+        foreach (Contact contact in driven.Contacts)
+        {
+            if (contact.Source is Character character && HiddenGroups.IsHidden(character) && contact.IsHeard(now)) { everHeard.Add(character); }
+        }
+    }
+
+    /// <summary>Turns the ring onto the nearest contact of the species, by its true position (hidden ones included).</summary>
+    private static void Aim(string species)
+    {
+        if (!FindTerminal(out SonarExpandedConsole console, out Sonar sonar))
+        {
+            Say("AIM: no nav terminal with hydrophones on the main submarine.");
+            return;
+        }
+        Vector2 origin = sonar.GetTransducerPos();
+        Character? nearest = null;
+        float nearestDistance = float.MaxValue;
+        foreach (Contact contact in console.Hearing.Contacts)
+        {
+            if (contact.Source is not Character character
+                || !character.SpeciesName.Value.Equals(species, StringComparison.OrdinalIgnoreCase)) { continue; }
+            float distance = Vector2.Distance(HiddenGroups.PositionOf(character), origin);
+            if (distance < nearestDistance)
+            {
+                nearest = character;
+                nearestDistance = distance;
+            }
+        }
+        if (nearest == null)
+        {
+            Say($"AIM: no contact of species '{species}' on the terminal.");
+            return;
+        }
+        Vector2 diff = HiddenGroups.PositionOf(nearest) - origin;
+        float bearing = MathF.Atan2(diff.Y, diff.X);
+        // The ring is in screen orientation (Y down); the bearing is a world angle (Y up).
+        sonar.SetPingDirection(new Vector2(MathF.Cos(bearing), -MathF.Sin(bearing)));
+        Say($"AIM: {nearest.SpeciesName.Value} {nearestDistance / 100:0} m, ring turned to its bearing.");
     }
 
     private static void Report()
@@ -97,6 +157,42 @@ internal static class HearingCallsCommand
         Say(everHeard.Count > 0 ? "HIDDEN CONTACTS HEARD: YES" : "HIDDEN CONTACTS HEARD: NO");
 
         ReportEvents(now);
+        ReportTruth(now);
+    }
+
+    /// <summary>
+    /// Issue 52: does what the hydrophones mark and name follow what the waterfall draws? The label counter is counted
+    /// from what the waterfall really drew on the beam's rows (it only runs while the panel is open), not from the
+    /// model's own flags, so it can fail. Every counted line ends with a full stop so that a test's value 0 only
+    /// matches zero.
+    /// </summary>
+    private static void ReportTruth(double now)
+    {
+        bool found = FindTerminal(out SonarExpandedConsole console, out _);
+        HearingModel? model = driven ?? (found ? console.Hearing : null);
+        if (model == null)
+        {
+            Say("TRUTH: no nav terminal with hydrophones on the main submarine.");
+            return;
+        }
+        Waterfall? waterfall = found ? console.Waterfall : null;
+
+        Say($"TRUTH JUDGED WITH UNKNOWN ROCK: {model.UnknownRockJudged}.");
+        Say($"TRUTH LABEL FRAMES: {waterfall?.LabelFrames ?? 0}.");
+        Say($"TRUTH LABEL WITHOUT TRACE: {waterfall?.LabelWithoutTrace ?? 0}.");
+        foreach (Contact contact in model.Contacts.Take(40))
+        {
+            string name = contact.Source switch
+            {
+                Character character => character.SpeciesName.Value,
+                Submarine sub => sub.Info?.Name ?? "sub",
+                _ => "?"
+            };
+            Say($"TRUTH CONTACT: {name} {contact.Distance / 100:0} m, rock {contact.RockDb:0} dB ({contact.RockCells} cells), " +
+                $"would show {(contact.WouldShowNow ? "yes" : "no")}, shows {(contact.ShowsNow ? "yes" : "no")}, " +
+                $"marked {(contact.Visibility(now) > 0.0f ? "yes" : "no")}, labelled {(waterfall?.BeamContact == contact ? "yes" : "no")}.");
+        }
+        Say(waterfall is { ShownMarkedAndLabelled: true } ? "TRUTH SHOWN, MARKED AND LABELLED: YES" : "TRUTH SHOWN, MARKED AND LABELLED: NO");
     }
 
     /// <summary>One line per event that had hidden calls in the window.</summary>

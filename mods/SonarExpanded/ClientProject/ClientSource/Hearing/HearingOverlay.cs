@@ -168,7 +168,8 @@ internal static class HearingOverlay
             string calls = contact.Calls.Count > 0 ? " CALL" :
                 now - contact.LastCallTime < 30.0 ? $" call {now - contact.LastCallTime:0}s ago" : "";
             GUI.DrawString(spriteBatch, centre + offset + new Vector2(6, -6),
-                $"{name} {contact.Distance / 100:0} m, contrast {contact.SnrDb:0.0} dB, rock {contact.RockCells}{calls}",
+                $"{name} {contact.Distance / 100:0} m, contrast {contact.SnrDb:0.0} dB, rock {contact.RockDb:0} dB ({contact.RockCells} cells){(contact.RockKnown ? "" : " UNKNOWN")}, " +
+                $"would show {(contact.WouldShowNow ? "yes" : "no")}, shows {(contact.ShowsNow ? "yes" : "no")} ({contact.ShownDb:0.0} dB on the beam){calls}",
                 color, font: GUIStyle.SmallFont);
         }
     }
