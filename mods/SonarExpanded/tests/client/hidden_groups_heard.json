@@ -1,0 +1,332 @@
+{
+  "name": "SonarExpanded, game client: creatures an event holds hidden at a known spot are heard there",
+  "description": "docs/work/units/2026-12-11-hear-hidden-groups. Singleplayer game client only (monster events exist only where the game simulates the round, and the command is client code). Level seed cx3 at difficulty 45 has cave, wreck and ruin groups hidden with a spot from the first frame. Hearing only runs while a nav terminal's panel is open and a scenario cannot open it, so every 2 s the steps call 'bloat_sonarexpanded_hearingcalls drive': one hearing update of the main submarine's nav terminal, what the panel does every frame. After 60 s the report must show made-up calls for hidden creatures from at least one event, none of them far from their event's spot (judged from the recorded position against the event's spot now) and none from a switched-off or finished event, and at least one hidden creature heard by the driven terminal at some drive. Without the rule the report says HIDDEN CALLS: NO.",
+  "setup": {
+    "mods": [
+      "SonarExpanded"
+    ],
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Dugong",
+      "level_seed": "cx3",
+      "difficulty": 45,
+      "jobs": [
+        "captain"
+      ],
+      "lock_sub": true
+    }
+  },
+  "steps": [
+    {
+      "tick": 3,
+      "comment": "The game creates every monster event's creatures hidden in the first frames of the round."
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls drive"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls drive"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls drive"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls drive"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls drive"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls drive"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls drive"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls drive"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls drive"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls drive"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls drive"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls drive"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls drive"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls drive"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls drive"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls drive"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls drive"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls drive"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls drive"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls drive"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls drive"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls drive"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls drive"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls drive"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls drive"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls drive"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls drive"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls drive"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls drive"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls drive"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls"
+      }
+    }
+  ],
+  "assert": [
+    {
+      "log": "HIDDEN CALLS: YES",
+      "min": 1
+    },
+    {
+      "log": "HIDDEN CALLS: NO",
+      "max": 0
+    },
+    {
+      "log": "HIDDEN CALLS FAR FROM THEIR SPOT: 0.",
+      "min": 1
+    },
+    {
+      "log": "HIDDEN CALLS FROM SWITCHED-OFF OR FINISHED EVENTS: 0.",
+      "min": 1
+    },
+    {
+      "log": "HIDDEN CONTACTS HEARD: YES",
+      "min": 1
+    },
+    {
+      "log": "HIDDEN CONTACTS HEARD: NO",
+      "max": 0
+    },
+    {
+      "log": "from 0 events",
+      "max": 0
+    },
+    {
+      "log": "no nav terminal",
+      "max": 0
+    }
+  ]
+}

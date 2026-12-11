@@ -6,9 +6,28 @@ using Microsoft.Xna.Framework;
 namespace SonarExpanded.Hearing;
 
 /// <summary>One creature call: which character made it, which clip, where, and its vanilla audible range.</summary>
-/// <remarks><see cref="Synthetic"/>: made up by us for a creature the game has frozen far away.</remarks>
+/// <remarks>
+/// <see cref="Synthetic"/>: made up by us, for a creature the game has frozen far away or one an event holds hidden.
+/// <see cref="Group"/>: set for the second kind. The creature is then in no hull and no sub as far as the game's
+/// state goes (it has not been put into the level), so <see cref="Hull"/> says what surrounds the call's
+/// <see cref="Position"/>, and nothing may read the creature's own <c>Submarine</c> or <c>CurrentHull</c>.
+/// </remarks>
 internal readonly record struct CallEvent(Character Source, Sound Sound, Vector2 Position, float Range, float Volume, double Time,
-    bool Synthetic = false);
+    bool Synthetic = false, MonsterEvent? Group = null, Hull? Hull = null)
+{
+    /// <summary>A made-up call for a creature that an event holds hidden at a known spot.</summary>
+    public bool IsHidden => Group != null;
+}
+
+/// <summary>
+/// Calls recorded in a time window, by where they came from (debug command). The last three are judged now, against
+/// the game's state and the recorded call, not against what <see cref="HiddenGroups"/> decided when it made the call.
+/// </summary>
+/// <param name="HiddenFar">Hidden calls whose position is farther from their event's spot than the rule may spread them (plus 1 m).</param>
+/// <param name="HiddenNoSpotNow">Hidden calls whose event has no spot any more (not counted as far).</param>
+/// <param name="HiddenSwitchedOff">Hidden calls whose event is switched off (<c>disallowed</c>) or finished now.</param>
+internal readonly record struct CallCounts(int Game, int Frozen, int Hidden, int HiddenEvents, int HiddenCreatures,
+    int HiddenFar, int HiddenNoSpotNow, int HiddenSwitchedOff);
 
 /// <summary>
 /// Records every creature call the game tries to play on this client, including those far beyond what the
@@ -21,8 +40,8 @@ internal readonly record struct CallEvent(Character Source, Sound Sound, Vector2
 /// </remarks>
 internal static class SoundEvents
 {
-    /// <summary>Calls are kept this long, enough for the longest clip the waterfall replays.</summary>
-    private const double KeepSeconds = 12.0;
+    /// <summary>Calls are kept this long: the waterfall replays a clip for a few seconds, the debug command counts 30 s.</summary>
+    private const double KeepSeconds = 30.0;
 
     private const int MaxEvents = 512;
 
@@ -51,21 +70,46 @@ internal static class SoundEvents
         TotalAdded++;
     }
 
-    /// <summary>For the debug view: calls recorded in the last <paramref name="seconds"/>, from the game and made up by us.</summary>
-    public static (int Game, int Synthetic) CountRecent(double now, double seconds)
+    // Reused by every CountRecent call: the debug overlay asks every frame.
+    private static readonly HashSet<MonsterEvent> countedGroups = new();
+    private static readonly HashSet<Character> countedCreatures = new();
+
+    /// <summary>Allowed distance between a hidden call and its event's spot beyond the spread: 1 m.</summary>
+    private const float SpotTolerance = 100.0f;
+
+    /// <summary>For the debug view and command: calls recorded in the last <paramref name="seconds"/>, by origin.</summary>
+    public static CallCounts CountRecent(double now, double seconds)
     {
-        int game = 0, synthetic = 0;
+        int game = 0, frozen = 0, hidden = 0, far = 0, noSpot = 0, off = 0;
+        countedGroups.Clear();
+        countedCreatures.Clear();
         foreach (CallEvent call in events)
         {
             if (now - call.Time > seconds) { continue; }
-            if (call.Synthetic) { synthetic++; } else { game++; }
+            if (!call.Synthetic) { game++; }
+            else if (!call.IsHidden) { frozen++; }
+            else
+            {
+                hidden++;
+                MonsterEvent group = call.Group!;
+                countedGroups.Add(group);
+                countedCreatures.Add(call.Source);
+                if (group.SpawnPos is not Vector2 spot) { noSpot++; }
+                else if (Vector2.Distance(call.Position, spot) > HiddenGroups.SpreadOf(group) + SpotTolerance) { far++; }
+                if (group.disallowed || group.IsFinished) { off++; }
+            }
         }
-        return (game, synthetic);
+        var counts = new CallCounts(game, frozen, hidden, countedGroups.Count, countedCreatures.Count, far, noSpot, off);
+        countedGroups.Clear();
+        countedCreatures.Clear();
+        return counts;
     }
 
     public static void Clear()
     {
         events.Clear();
+        countedGroups.Clear();
+        countedCreatures.Clear();
         emitter = null;
     }
 

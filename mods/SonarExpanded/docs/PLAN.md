@@ -565,6 +565,49 @@ Own noise band (D36, 2026-12-07; `Hearing/NoiseRing.cs`):
   raises the sonar's sound range with its wave (`Range * State / zoom`) and it fades over `FadeOutTime` (5 s on Real
   Sonar's terminals). The orange band works in game (user, Windows, singleplayer, 2026-12-07).
 
+### Hidden groups notes (2026-12-11, D38)
+
+Code: `Hearing/HiddenGroups.cs`, the made-up calls in `HearingModel.SyntheticCalls`, the command in
+`Hearing/HearingCallsCommand.cs`. Built from a reading of the game source 1.15.38.1 (`MonsterEvent.cs`,
+`EventManager.cs`, `Character.cs`); nothing was run in the game yet.
+
+- **Which events:** every monster event in the event manager's `selectedEvents` (all events of the round, also those of
+  sets that have not opened) and `activeEvents` (every event of an opened set, plus events started otherwise), each member once. Needs
+  `SpawnPos` set, the event not finished and not `disallowed` (switched off: no spot found, or a player character saw
+  into a wreck or beacon spot). Members must be `DisabledByEvent`, alive, not removed. Singleplayer only: hearing is client code, and a
+  multiplayer client, the host included, has an event manager that creates no events (`EventManager.cs` 163).
+- **Position:** the spot plus a fixed offset per member (its index in the event, golden-angle direction, radius
+  `spread * sqrt(index / count)`, so the first member sits on the spot). `spread` is the event's own scatter distance
+  (private field `scatter`, default 5 m, at most 10 m here), 2 m for the indoor kinds (wreck, ruin, beacon, which the
+  game spawns on the exact spot) and 3 m if the event has none. A hidden creature sits at position zero; one farther
+  than 5 m from zero is taken to have been placed on purpose and is heard where it is.
+- **Surroundings:** a hidden creature has no `Submarine` or `CurrentHull`. The call carries `Hull.FindHull(position)`
+  (else the hull at the spot itself); `ProcessCalls` reads that instead of the creature (own-sub skip, 10 dB in-hull
+  damping). Wreck and ruin rooms are hulls, so a spot inside them is damped like a creature inside. The rock ray, the
+  contact position and the ping fix (`IsSwept`, which a hidden contact never gets) use the spot.
+- **Hand-over and end:** the list is rebuilt from the game's state every pass (at most every 0.1 s, inside the existing
+  4 Hz refresh), so a member the game switches on, kills, removes, or whose event is switched off, finished or loses its
+  spot drops out at once; its call timer is removed in the same pass. Everything shared by the terminals (spots, call
+  timers, recorded calls) is cleared by the plugin's round start and round end hooks and on unload, never by one
+  terminal's own reset (another terminal would silence the made-up calls for up to one interval). A round left through
+  the main menu may not fire the end hook; the next round's start hook clears it.
+- **Cost:** per pass one walk over the events of the set lists and of the active list (an event in both is visited twice
+  and its members skipped the second time), then over each monster event's members; no allocation (the private lists are
+  read through the publicized assembly). Counted from `../CreaturesExpanded/docs/research/LEVELS.md` (three rounds each):
+  a busy level has about 12 events and 35 creatures per round (`cx2`/85), up to about 19 events and 45 creatures with a
+  large creature mod (`cx-wreck-3`/55). That is at most about 40 event visits and 90 member visits per pass, each a few
+  field reads and a dictionary lookup, run at most every 0.1 s and in practice once per 4 Hz refresh of the open
+  terminal. The hull lookup runs once per member (the position does not change), not per pass. Not measured in the game.
+- **Crew knowledge:** familiarity points still count only creatures in the character list, so hidden groups give none.
+  A call from a hidden creature is heard like any other, so it can be recognised by a species the crew knows and it adds
+  its species to the candidates that share a call file (D37). Nothing was changed there.
+- **Abyss groups (owner, 2026-12-11, "Yes, hear them"):** abyss and abyss-cave events are heard from their spot like
+  every other, also while no player submarine is below Y 0. The alternative, a one-condition change if the owner
+  reverses it: skip those events until a submarine is below Y 0, mirroring `MonsterEvent.cs` 633-646.
+- **Debug command** `bloat_sonarexpanded_hearingcalls` (client, local): calls of the last 30 s by origin; `drive` runs one
+  hearing update of the main sub's nav terminal, because hearing only runs while a panel is open. Scenario:
+  `tests/client/hidden_groups_heard.json`, for the game client.
+
 ## 6. Questions
 
 Answered 2026-12-07:
@@ -612,7 +655,9 @@ Checked in `Shared/Events/MonsterEvent.cs`, `EventManager.cs`, `EventSet.cs` at 
   vanilla already shows them as long-distance sonar blips out to 300 m.
 
 Consequences:
-- Nothing can be heard **before** it spawns; that is fine and keeps the event system untouched. With hearing out to
+- ~~Nothing can be heard **before** it spawns~~ (corrected 2026-12-11, D38): a group an event holds hidden for a cave,
+  wreck, ruin or beacon is heard at its spot while the event has one, see "Hidden groups notes" below. A creature that
+  has no spot yet (a path monster the event has not placed) still cannot be heard. That keeps the event system untouched. With hearing out to
   10x and more, path monsters are typically heard right as they appear 90–150 m ahead: early warning, bearing only.
 - An endworm appears at 180 m or more and stays active out to 1 km, so it is a real, moving source the whole time. Only
   creatures beyond their own freeze distance (mostly small ones, 250 m) need synthetic calls at their frozen position.
