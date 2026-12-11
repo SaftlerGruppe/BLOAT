@@ -1,0 +1,192 @@
+{
+  "name": "items: every tool and part lies on the floor with its own physics body",
+  "description": "Drops each EngineerExpanded item into a room of the submarine, so the game builds the Body that matches its world sprite (rectangles, and a circle for the tape roll). After a few seconds every item still exists and is still in that room: it landed on the floor instead of passing through it. Texture loading itself is skipped on a dedicated server; the log check still catches a bad Body or Sprite element. The item's Rect is its world sprite at scale 0.5, so the sizes check that the sprites are the new horizontal ones (the old sheet made every item 32 by 32).",
+  "setup": {
+    "mods": [
+      "EngineerExpanded"
+    ],
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Humpback",
+      "level_seed": "baroremote",
+      "jobs": [
+        "engineer"
+      ],
+      "lock_sub": true,
+      "difficulty": 0
+    },
+    "refs": {
+      "room": {
+        "kind": "hull",
+        "name": "electrical"
+      }
+    }
+  },
+  "steps": [
+    {
+      "call": "world_spawn",
+      "ref": "vde",
+      "args": {
+        "kind": "item",
+        "prefab": "bloat_engineerexpanded_vdescrewdriver",
+        "hull": "$room"
+      }
+    },
+    {
+      "call": "world_spawn",
+      "ref": "meter",
+      "args": {
+        "kind": "item",
+        "prefab": "bloat_engineerexpanded_multimeter",
+        "hull": "$room"
+      }
+    },
+    {
+      "call": "world_spawn",
+      "ref": "iron",
+      "args": {
+        "kind": "item",
+        "prefab": "bloat_engineerexpanded_solderingiron",
+        "hull": "$room"
+      }
+    },
+    {
+      "call": "world_spawn",
+      "ref": "wool",
+      "args": {
+        "kind": "item",
+        "prefab": "bloat_engineerexpanded_steelwool",
+        "hull": "$room"
+      }
+    },
+    {
+      "call": "world_spawn",
+      "ref": "spray",
+      "args": {
+        "kind": "item",
+        "prefab": "bloat_engineerexpanded_dryingspray",
+        "hull": "$room"
+      }
+    },
+    {
+      "call": "world_spawn",
+      "ref": "fuse",
+      "args": {
+        "kind": "item",
+        "prefab": "bloat_engineerexpanded_fuse",
+        "hull": "$room"
+      }
+    },
+    {
+      "call": "world_spawn",
+      "ref": "cap",
+      "args": {
+        "kind": "item",
+        "prefab": "bloat_engineerexpanded_capacitor",
+        "hull": "$room"
+      }
+    },
+    {
+      "call": "world_spawn",
+      "ref": "tape",
+      "args": {
+        "kind": "item",
+        "prefab": "bloat_engineerexpanded_electricaltape",
+        "hull": "$room"
+      }
+    },
+    {
+      "tick": 6
+    }
+  ],
+  "assert": [
+    {
+      "property": "Hull",
+      "of": {
+        "id": "$vde"
+      },
+      "value": "$room"
+    },
+    {
+      "property": "Hull",
+      "of": {
+        "id": "$meter"
+      },
+      "value": "$room"
+    },
+    {
+      "property": "Hull",
+      "of": {
+        "id": "$iron"
+      },
+      "value": "$room"
+    },
+    {
+      "property": "Hull",
+      "of": {
+        "id": "$wool"
+      },
+      "value": "$room"
+    },
+    {
+      "property": "Hull",
+      "of": {
+        "id": "$spray"
+      },
+      "value": "$room"
+    },
+    {
+      "property": "Hull",
+      "of": {
+        "id": "$fuse"
+      },
+      "value": "$room"
+    },
+    {
+      "property": "Hull",
+      "of": {
+        "id": "$cap"
+      },
+      "value": "$room"
+    },
+    {
+      "property": "Hull",
+      "of": {
+        "id": "$tape"
+      },
+      "value": "$room"
+    },
+    {
+      "property": "Rect",
+      "of": {
+        "id": "$vde"
+      },
+      "op": "matches",
+      "value": ",37,9$"
+    },
+    {
+      "property": "Rect",
+      "of": {
+        "id": "$iron"
+      },
+      "op": "matches",
+      "value": ",41,9$"
+    },
+    {
+      "property": "Rect",
+      "of": {
+        "id": "$meter"
+      },
+      "op": "matches",
+      "value": ",18,26$"
+    },
+    {
+      "property": "Rect",
+      "of": {
+        "id": "$tape"
+      },
+      "op": "matches",
+      "value": ",19,19$"
+    }
+  ]
+}
