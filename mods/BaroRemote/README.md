@@ -332,13 +332,14 @@ driver script outside the scenario had to look up names and values and set each 
   position and eggs, a mineral mission's resources, the beacon station, salvage targets, sonar
   markers. New condition `{"mission": PREFAB, "state": N}`.
 - Tests: `tests/vanilla_crew_loadout.json`, `tests/vanilla_submarine_upgrades.json`,
-  `tests/vanilla_mission_choice.json`.
+  `tests/vanilla_mission_choice.json` (also a pvp round with the outpost deathmatch), and
+  `tests/vanilla_reference_loadout.json`: a reference trip as a plain scenario, a veteran and a
+  novice crew next to each other and a boat at its tier's limits, with no driver script.
 - **Not done:** mission rounds in the game client were not attempted: a client round cannot be run
   from `barotest.sh`, and the game builds mission rounds from its multiplayer settings (the
   type-based `MissionMode` constructor reads `GameMain.NetworkMember.ServerSettings`; the one for
   given prefabs was not tried in singleplayer). `round_start` on a client stays sandbox only.
-- **Not verified:** `mission` in pvp mode (accepted for pvp missions, no pvp round was run), and
-  the loadout tools with a connected client.
+- **Not verified:** the loadout tools with a connected client.
 
 ## What changed in 0.7.0
 

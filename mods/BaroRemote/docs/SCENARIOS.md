@@ -322,6 +322,7 @@ it runs, `steps_done` shows how far it is. Only one scenario runs at a time.
 - `tests/vanilla_level_data.json`: a campaign level rebuilt from its level data, the submarine placed above a cave.
 - `tests/vanilla_crew_loadout.json`: skills with `world_set`, talents with `character_talents`.
 - `tests/vanilla_submarine_upgrades.json`: the game's upgrades, walls, the `submarine` filter, `scale`.
-- `tests/vanilla_mission_choice.json`: four missions on one seed, the `mission` condition.
+- `tests/vanilla_mission_choice.json`: four missions on one seed and a pvp one, the `mission` condition.
+- `tests/vanilla_reference_loadout.json`: a veteran and a novice crew and an upgraded boat in a mission round.
 - `tests/failing_on_purpose.json`: fails by design; used to check that the test loop reports failures.
 - `../CrewExpanded/tests/loaditems_options.json`: a test for a code mod of this repository.

@@ -253,7 +253,8 @@ Read in `BarotraumaServer/ServerSource/GameMain.cs` (`Run`) and
   stay untouched. The start message sends the mission prefab to clients
   (`GameServer.SendStartMessage`). **Measured** on seed `baroremote`, difficulty 0: killhammerhead,
   crawlernest, a Mineral mission (physicoriumcollection), beacon; the seed alone gave
-  killgiantspineling2. A type is picked by seed and difficulty. PvP missions: accepted, not run.
+  killgiantspineling2. A type is picked by seed and difficulty. PvP mode: outpostdeathmatch on the
+  same seed; a co-op mission there is refused.
 - **Mission rounds in the client:** not attempted. The type-based `MissionMode` constructor reads
   `GameMain.NetworkMember.ServerSettings`; the constructor for given prefabs was not tried in
   singleplayer, and a client round cannot be run from `barotest.sh`.
