@@ -187,7 +187,7 @@ public static class SafetyAndRepair
                     return false;
                 }
                 bool hasTalent = character.GetStatValue(StatTypes.MaxRepairConditionMultiplierElectrical) > 0f;
-                if (character.GetSkillLevel(ItemIds.ElectricalSkill) < 65.0f && !hasTalent)
+                if (character.GetSkillLevel(ItemIds.ElectricalSkill) < Balance.FineTuneSkill && !hasTalent)
                 {
                     reason = "msg_tuning_needs_skill";
                     return false;
@@ -233,7 +233,7 @@ public static class SafetyAndRepair
             case RepairActionKind.ToggleBreaker:
                 state.BreakerOff = !state.BreakerOff;
                 state.MarkDirty();
-                if (!state.BreakerOff && state.Moisture >= 0.25f)
+                if (!state.BreakerOff && state.Moisture >= Balance.WetFuseMoisture)
                 {
                     if (!state.FuseBlown && !state.FuseBypassed)
                     {
@@ -323,7 +323,7 @@ public static class SafetyAndRepair
                 }
                 state.Moisture = 0f;
                 state.MoistureStress = 0f;
-                ConsumeUse(spray, 20.0f);
+                ConsumeUse(spray, Balance.SprayUseCost);
                 AwardElectricalXp(character);
                 state.MarkDirty();
                 return new RepairActionResult(ActionOutcome.Success, "msg_dried");
@@ -340,7 +340,7 @@ public static class SafetyAndRepair
                 {
                     return new RepairActionResult(ActionOutcome.MissingToolOrPart, "msg_requires_steelwool");
                 }
-                ConsumeUse(wool, 20.0f);
+                ConsumeUse(wool, Balance.SteelWoolUseCost);
 
                 if (live)
                 {
@@ -353,9 +353,9 @@ public static class SafetyAndRepair
                     return new RepairActionResult(ActionOutcome.Shocked, "msg_steelwool_live");
                 }
 
-                if (state.Moisture >= 0.20f)
+                if (state.Moisture >= Balance.WetCleaningMoisture)
                 {
-                    state.Corrosion = Math.Max(0f, state.Corrosion - 0.12f);
+                    state.Corrosion = Math.Max(0f, state.Corrosion - Balance.WetCleaningEffect);
                     state.MarkDirty();
                     return new RepairActionResult(ActionOutcome.WetContactsIneffective, "msg_clean_wet");
                 }
@@ -388,7 +388,7 @@ public static class SafetyAndRepair
 
                 // Decided by the breaker like closing it on wet internals: a box whose fuse was out is cut off
                 // from the grid and reads 0 V, so it never counts as live at this moment.
-                if (!state.BreakerOff && state.Moisture >= 0.25f)
+                if (!state.BreakerOff && state.Moisture >= Balance.WetFuseMoisture)
                 {
                     state.FuseBlown = true;
                     state.MarkDirty();
@@ -439,7 +439,7 @@ public static class SafetyAndRepair
                     return new RepairActionResult(ActionOutcome.Shocked, "msg_tighten_shocked");
                 }
 
-                float reduction = 0.45f + skill01 * 0.55f;
+                float reduction = Balance.TightenMinEffect + skill01 * (1.0f - Balance.TightenMinEffect);
                 state.LooseTerminal = Math.Max(0f, state.LooseTerminal - reduction);
                 state.ImpactStress = 0f;
                 AwardElectricalXp(character);
@@ -465,8 +465,8 @@ public static class SafetyAndRepair
                     return new RepairActionResult(ActionOutcome.ArcFlash, "msg_solder_arcflash");
                 }
 
-                // Cold solder risk at low Electrical skill (< 35)
-                if (skill < 35.0f && Rand.Range(0f, 1f) < ((35.0f - skill) / 35.0f) * 0.30f)
+                // Cold solder risk at low Electrical skill
+                if (skill < Balance.ColdSolderSkill && Rand.Range(0f, 1f) < ((Balance.ColdSolderSkill - skill) / Balance.ColdSolderSkill) * 0.30f)
                 {
                     state.LooseTerminal = Math.Max(0.25f, state.LooseTerminal * 0.5f);
                     Limb? hand = character.AnimController?.GetLimb(LimbType.RightHand) ?? character.AnimController?.MainLimb;
@@ -562,7 +562,7 @@ public static class SafetyAndRepair
                 {
                     return new RepairActionResult(ActionOutcome.NotApplicable, state.InsulationTaped ? AlreadyTaped : WiringSound);
                 }
-                ConsumeUse(tape, 25.0f);
+                ConsumeUse(tape, Balance.TapeUseCost);
                 state.InsulationTaped = true;
                 state.MarkDirty();
                 return new RepairActionResult(ActionOutcome.Success, "msg_taped");
@@ -616,7 +616,7 @@ public static class SafetyAndRepair
                     return new RepairActionResult(ActionOutcome.MissingToolOrPart, "msg_tuning_needs_tools");
                 }
                 bool hasTalent = character.GetStatValue(StatTypes.MaxRepairConditionMultiplierElectrical) > 0f;
-                if (skill < 65.0f && !hasTalent)
+                if (skill < Balance.FineTuneSkill && !hasTalent)
                 {
                     return new RepairActionResult(ActionOutcome.SkillTooLow, "msg_tuning_needs_skill");
                 }
@@ -653,8 +653,8 @@ public static class SafetyAndRepair
 
                 // Nothing breaks on the spot: the box starts cutting out and runs hot, and looks worn rather
                 // than tampered with. Both faults are repaired the usual way.
-                state.LooseTerminal = Math.Max(state.LooseTerminal, SabotageLooseTerminal);
-                state.InsulationDamage = Math.Max(state.InsulationDamage, SabotageInsulationDamage);
+                state.LooseTerminal = Math.Max(state.LooseTerminal, Balance.SabotageLooseTerminal);
+                state.InsulationDamage = Math.Max(state.InsulationDamage, Balance.SabotageInsulationDamage);
                 state.FineTunedBonus = 0f;
                 state.MarkDirty();
                 return new RepairActionResult(ActionOutcome.Success, "msg_sabotaged");
@@ -665,11 +665,8 @@ public static class SafetyAndRepair
         }
     }
 
-    private const float SabotageLooseTerminal = 0.80f;
-    private const float SabotageInsulationDamage = 0.30f;
-
     private static bool IsSabotaged(ElectricalDeviceState state) =>
-        state.LooseTerminal >= SabotageLooseTerminal && state.InsulationDamage >= SabotageInsulationDamage;
+        state.LooseTerminal >= Balance.SabotageLooseTerminal && state.InsulationDamage >= Balance.SabotageInsulationDamage;
 
     // A repair with nothing to repair is refused before it uses up a part. Only for faults that are plain to
     // see in the open housing: swapping a capacitor or scrubbing contacts on a guess still costs the part.
@@ -691,10 +688,10 @@ public static class SafetyAndRepair
     private static bool MaybeShockOnLiveWork(Character character, Item item, bool usingVde, float skill01, DeviceArchetype archetype)
     {
         float protection = CalculateLiveShockProtection(character, item, usingVde, skill01);
-        float baseRisk = archetype == DeviceArchetype.PowerGeneration ? 0.75f : 0.45f;
+        float baseRisk = archetype == DeviceArchetype.PowerGeneration ? 0.75f : Balance.LiveShockChance;
         if (character.InWater || item.InWater)
         {
-            baseRisk = 0.95f;
+            baseRisk = Balance.LiveShockChanceWet;
         }
 
         float shockChance = Math.Clamp(baseRisk * (1.0f - protection), 0.02f, 0.95f);
@@ -710,8 +707,8 @@ public static class SafetyAndRepair
     private static float CalculateLiveShockProtection(Character character, Item item, bool usingVde, float skill01)
     {
         float protection = 0f;
-        if (usingVde) { protection += 0.50f; }
-        protection += skill01 * 0.25f;
+        if (usingVde) { protection += Balance.VdeProtection; }
+        protection += skill01 * Balance.SkillProtection;
 
         if (character.Inventory != null)
         {
@@ -734,11 +731,11 @@ public static class SafetyAndRepair
         string id = garment.Prefab.Identifier.Value;
         if (id.Contains("pucs", StringComparison.OrdinalIgnoreCase) || id.Contains("hazmat", StringComparison.OrdinalIgnoreCase))
         {
-            return 0.35f;
+            return Balance.SuitProtection;
         }
         if (id.Contains("engineer", StringComparison.OrdinalIgnoreCase) || id.Contains("safetyharness", StringComparison.OrdinalIgnoreCase))
         {
-            return 0.25f;
+            return Balance.WorkwearProtection;
         }
         return 0f;
     }
@@ -750,7 +747,7 @@ public static class SafetyAndRepair
         {
             state.FuseBlown = true;
         }
-        state.CapacitorDamage = Math.Min(1f, state.CapacitorDamage + 0.25f);
+        state.CapacitorDamage = Math.Min(1f, state.CapacitorDamage + Balance.ArcFlashCapacitorDamage);
         state.MarkDirty();
     }
 

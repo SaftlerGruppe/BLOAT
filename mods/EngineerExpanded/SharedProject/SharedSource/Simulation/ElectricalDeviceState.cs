@@ -9,7 +9,7 @@ namespace EngineerExpanded.Simulation;
 /// </summary>
 public sealed class ElectricalDeviceState
 {
-    public const float AmbientTemperatureCelsius = 40.0f;
+    public const float AmbientTemperatureCelsius = Balance.AmbientTemperature;
 
     /// <summary>The device itself. Entity ids are reused, so the id alone does not identify it.</summary>
     public Item Item { get; }
@@ -83,8 +83,9 @@ public sealed class ElectricalDeviceState
         HasControlBoard = hasControlBoard;
 
         uint seed = WearSeed(item);
-        CorrosionWearFactor = 0.5f + (seed & 0xFFFF) / 65535f;
-        LooseWearFactor = 0.5f + (seed >> 16) / 65535f;
+        float spread = Balance.FastestWearFactor - Balance.SlowestWearFactor;
+        CorrosionWearFactor = Balance.SlowestWearFactor + spread * ((seed & 0xFFFF) / 65535f);
+        LooseWearFactor = Balance.SlowestWearFactor + spread * ((seed >> 16) / 65535f);
     }
 
     /// <summary>
@@ -131,13 +132,13 @@ public sealed class ElectricalDeviceState
         get
         {
             if (BreakerOff || FuseBlown || (HasControlBoard && ControlBoardFried)
-                || InsulationDamage >= 0.60f || TemperatureCelsius >= 100.0f)
+                || InsulationDamage >= 0.60f || TemperatureCelsius >= Balance.CriticalTemperature)
             {
                 return FaultSeverity.Critical;
             }
 
             if (Moisture >= 0.25f || Corrosion >= 0.35f || LooseTerminal >= 0.35f
-                || CapacitorDamage >= 0.40f || InsulationDamage >= 0.20f || TemperatureCelsius >= 80.0f)
+                || CapacitorDamage >= 0.40f || InsulationDamage >= 0.20f || TemperatureCelsius >= Balance.DegradedTemperature)
             {
                 return FaultSeverity.Degraded;
             }
@@ -192,8 +193,9 @@ public sealed class ElectricalDeviceState
     public MultimeterReadings ComputeReadings(float electricalSkill01, float liveVoltageNormalized)
     {
         float clampedSkill = Math.Clamp(electricalSkill01, 0f, 1f);
-        // Zero reading noise once Electrical skill reaches 70+; up to +-22% error below that
-        float noiseScale = Math.Max(0f, (0.70f - clampedSkill) / 0.70f) * 0.22f;
+        // Zero reading noise once Electrical skill reaches Balance.ExactReadingSkill; up to +-22% error below that
+        float exactSkill = Balance.ExactReadingSkill / 100.0f;
+        float noiseScale = Math.Max(0f, (exactSkill - clampedSkill) / exactSkill) * 0.22f;
 
         float baseVoltage = IsOperational
             ? Math.Clamp(liveVoltageNormalized * 100.0f * (1.0f - Corrosion * 0.28f - LooseTerminal * 0.15f), 0f, 200f)

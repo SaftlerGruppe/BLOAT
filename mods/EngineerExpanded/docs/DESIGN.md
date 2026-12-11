@@ -5,7 +5,7 @@ Status: **Gameplay design, settled 2026-12-08.** This is the intent, not a descr
 - **Mod Name:** EngineerExpanded
 - **Folder:** `mods/EngineerExpanded`
 - **Identifier Prefix:** `bloat_engineerexpanded_`
-- **Troubleshooting Guide:** [`GUIDE.md`](GUIDE.md)
+- **Troubleshooting Guide:** the Engineer's Field Manual in the game (`manual_` keys in `English.xml`), which replaced `GUIDE.md`
 
 EngineerExpanded reworks Barotrauma's electrical maintenance from *"hold Screwdriver until the progress bar fills"* into a **Neurotrauma-inspired diagnostic and repair workflow**. Instead of repairing an abstract health bar, the Engineer isolates circuits, opens housings, measures school-physics-level symptoms with a Multimeter, and applies targeted repairs—balancing emergency field triage under fire against thorough preventive maintenance.
 
@@ -32,7 +32,7 @@ EngineerExpanded reworks Barotrauma's electrical maintenance from *"hold Screwdr
 | **D15** | **Skill Expression & Vanilla Talent Synergy** | **Player skill** (reading external cues, prioritizing critical branches, safety discipline, choosing triage vs. full repair, preventive outpost maintenance) pairs with **Character Electrical skill** (faster/more stable Multimeter readings, lower shock/cold-solder risk, cleaner repairs). Healthy devices can be **Fine-Tuned / Overclocked** by skilled Engineers or vanilla Overclocking talents for a temporary efficiency/output bonus that gradually wears back to baseline. |
 | **D16** | **Mod Settings** | Server-authoritative settings in Barotrauma's Mod Settings menu allow crews to tune wear rate, housing resilience / fault thresholds, electrical shock damage, and repair time/cost scaling. |
 | **D17** | **Bots** | AI crewmate repair integration is out of scope for `EngineerExpanded` v1; bot repair behavior is planned to be centralized in `CrewExpanded` later. |
-| **D18** | **Documentation** | Player reference starts as the repository troubleshooting guide ([`GUIDE.md`](GUIDE.md)). No in-game manual UI is planned for v1. |
+| **D18** | **Documentation** | Player reference started as a troubleshooting guide in the repository. Since 0.4.0 it is the Engineer's Field Manual, a book in the game (see `PLAN.md` section 5). |
 
 ---
 

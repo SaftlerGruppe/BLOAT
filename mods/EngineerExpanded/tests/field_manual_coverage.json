@@ -1,0 +1,45 @@
+{
+  "name": "the Field Manual has a page for every fault and repair action, and every page has its texts and numbers",
+  "description": "ee_manualcheck goes through the page table (ManualPages): every FaultKind and RepairActionKind has a page or is listed as having none on purpose, every page has its texts in English.xml, every [number] in a text is one the simulation provides, and every colour mark pairs up. It reports a failure for each gap, so a new fault or repair action cannot ship without its page. The server reads the same texts as the clients.",
+  "setup": {
+    "mods": [
+      "EngineerExpanded"
+    ],
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Humpback",
+      "level_seed": "baroremote",
+      "jobs": [
+        "engineer"
+      ],
+      "lock_sub": true,
+      "difficulty": 0
+    }
+  },
+  "steps": [
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "enablecheats"
+      }
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_manualcheck"
+      }
+    }
+  ],
+  "assert": [
+    {
+      "log": "Manual check failed",
+      "max": 0
+    },
+    {
+      "log": "Manual check: 30 pages"
+    },
+    {
+      "log": "0 problem(s)."
+    }
+  ]
+}

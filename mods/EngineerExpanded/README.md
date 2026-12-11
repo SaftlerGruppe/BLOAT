@@ -6,7 +6,7 @@
 
 ## What It Does
 
-> **Status:** version 0.3.0, in development. The simulation, the repair actions and the console commands are tested on a dedicated server with [BaroRemote](../BaroRemote/README.md) scenarios (`tests/`). The interface, multiplayer with real players and saving in a real campaign are **not tested in game yet**. See [Known gaps](#known-gaps).
+> **Status:** version 0.4.0, in development. The simulation, the repair actions and the console commands are tested on a dedicated server with [BaroRemote](../BaroRemote/README.md) scenarios (`tests/`). The interface, multiplayer with real players and saving in a real campaign are **not tested in game yet**. See [Known gaps](#known-gaps).
 
 Only **Junction Boxes** are covered (items tagged `junctionbox` with a `PowerTransfer` and a `Repairable`, vanilla or modded). Every other device stays vanilla.
 
@@ -36,11 +36,24 @@ Sealed housings have buffers: a short flood, a small hit or a brief voltage spik
 - A healthy box can be **fine-tuned** (Electrical 65+, Screwdriver and Multimeter): it wears half as fast and takes surges better until the tuning fades.
 - The Status Monitor's electrical view shows green / yellow / orange / red per box, not the fault itself.
 
-The full player guide is [docs/GUIDE.md](docs/GUIDE.md).
+All of this is explained in the game, in the [Engineer's Field Manual](#the-engineers-field-manual).
+
+### The Engineer's Field Manual
+
+A book in the submarine's starter kit. Hold it in your hands and press the aim key (right mouse button), the way a vanilla skill book is read; the use key works as well. It opens as somebody's well-used notebook: two stained, dog-eared pages of handwriting with frames and arrows in pencil, drawn without a ruler, which you can turn with the arrow buttons or the arrow keys, with a contents page whose entries jump to their chapter. Escape, the close tab, aiming again beside the book or putting it away closes it. You can read while you walk, anywhere, with no Junction Box nearby. Reading is local to each player.
+
+It has 30 pages in 10 chapters: how a managed box works, tools and parts and where to get them, reading the Multimeter, one page per cause (flooding, wear, overvoltage, impacts, heat, sabotage), one page per fault with its proper repair, the workarounds and what they cost, the two fault cascades, safety, what bots do, and fine-tuning.
+
+The book describes the mod as it is built, and is kept from going stale:
+
+- **Numbers come from the simulation.** A page text names a number as `[trip_temp]`; the value is worked out from the constants the simulation uses (`Core/Balance.cs`, through `Manual/ManualFacts.cs`). They are the values at the default mod settings.
+- **Every fault and repair action has a page.** `Manual/ManualPages.cs` maps each `FaultKind` and `RepairActionKind` to a page. The console command `ee_manualcheck` (scenario `tests/field_manual_coverage.json`) fails when one has none, when a page lacks a text in `English.xml`, or when a text uses a number or a colour mark that does not exist.
+- **Handwriting.** The pages are written in [Caveat](https://github.com/googlefonts/caveat) (SIL Open Font License 1.1, licence text in `Content/Fonts/Caveat-OFL.txt`), which ships with the mod. It covers Latin and Cyrillic; a translation into another script is shown in the game's own font.
+- **One text.** The manual replaces the former `docs/GUIDE.md`. To read it outside the game, see the `manual_` keys in [`English.xml`](ContentPackageBuilder/Content/Texts/English.xml), which is also all a translation needs.
 
 ### Items
 
-Insulated Screwdriver, Multimeter, Soldering Iron, Steel Wool, Compressed Air Spray, Electrical Fuse, Capacitor and Electrical Tape. All are craftable at the fabricator and sold at outposts. Vanilla Screwdriver, Wire and Copper are used as well.
+Insulated Screwdriver, Multimeter, Soldering Iron, Steel Wool, Compressed Air Spray, Electrical Fuse, Capacitor and Electrical Tape. All are craftable at the fabricator and sold at outposts. The Engineer's Field Manual is sold at outposts as well, cheapest at engineering stores. Vanilla Screwdriver, Wire and Copper are used as well.
 
 ### Settings
 
@@ -57,17 +70,17 @@ In the game's mod settings, set by the host: passive wear rate, housing resilien
 
 ## Spare parts
 
-The crew's submarine gets a starter kit in its cabinets, once per submarine and campaign: 4 fuses, 2 Steel Wool, a Compressed Air Spray, 2 Electrical Tape, 2 Capacitors and a Soldering Iron. This also happens the first time a running campaign is loaded with the mod. What is aboard already counts, so nothing is doubled. After that, parts come from outpost shops and the fabricator; wrecks, abandoned outposts and beacon stations sometimes hold some as well.
+The crew's submarine gets a starter kit in its cabinets, once per submarine and campaign: 4 fuses, 2 Steel Wool, a Compressed Air Spray, 2 Electrical Tape, 2 Capacitors, a Soldering Iron and the Engineer's Field Manual. This also happens the first time a running campaign is loaded with the mod. A campaign that had its kit from an earlier version of the mod does not get the manual afterwards: buy one at an outpost. What is aboard already counts, so nothing is doubled. After that, parts come from outpost shops and the fabricator; wrecks, abandoned outposts and beacon stations sometimes hold some as well.
 
 ## Known gaps
 
-- **Not tested with a game client:** the Maintenance window, the Multimeter readouts, the Status Monitor colours, particles and sounds, and what other players see in multiplayer.
+- **Not tested with a game client:** the Field Manual's reader (how it looks, turning pages, Escape), the Maintenance window, the Multimeter readouts, the Status Monitor colours, particles and sounds, and what other players see in multiplayer.
 - **Not tested in a real campaign:** device state is written to and read from the campaign save by tested code, but the game's own save and load around it have only been read in its source.
 - No `preview.jpg` and no Workshop page yet.
 
 ## Console commands
 
-Cheat commands for testing (`enablecheats` first): `ee_list`, `ee_inspect <id>`, `ee_fault <id> <fault> [0..1]`, `ee_clear <id>`, `ee_stress <id> <kind> <amount>`, `ee_action <id> <action> [characterId]`, `ee_rescan`, `ee_traitor <characterId> <0|1>`, `ee_persist <save|load>`, `ee_wear <seconds>`, `ee_bystander <id> <characterId> <dx> [waterDepth]`. `help <command>` shows the details.
+Cheat commands for testing (`enablecheats` first): `ee_list`, `ee_inspect <id>`, `ee_fault <id> <fault> [0..1]`, `ee_clear <id>`, `ee_stress <id> <kind> <amount>`, `ee_action <id> <action> [characterId]`, `ee_rescan`, `ee_traitor <characterId> <0|1>`, `ee_persist <save|load>`, `ee_wear <seconds>`, `ee_bystander <id> <characterId> <dx> [waterDepth]`, `ee_netcheck`, `ee_kit [new]`, `ee_manualcheck`, and in a game client `ee_manual [page]`, which opens the Field Manual without the book. `help <command>` shows the details.
 
 ## Building and testing
 
@@ -85,8 +98,14 @@ tools/barotest.sh --time-scale 16 --mod EngineerExpanded ../EngineerExpanded/tes
 
 A Workshop release needs all six targets, see [AGENTS.md](../../AGENTS.md) section 5.
 
+### Before a release
+
+- When the mod's behaviour changed: read the Field Manual's chapters on what changed again (`manual_` keys in `English.xml`). A changed number follows by itself if the text quotes it as `[name]`; a changed rule does not.
+- When the pinned game version changed (`BarotraumaReferenceVersion`, `gameversion`): read the chapters that describe the game's side again: stores and loot, the Status Monitor, bots, what counts as live.
+- Run `tests/field_manual_coverage.json` with the rest of the scenarios.
+
 ## Documentation
 
-- [docs/GUIDE.md](docs/GUIDE.md): player guide.
+- The player guide is the Engineer's Field Manual in the game (see above).
 - [docs/DESIGN.md](docs/DESIGN.md): the gameplay design, including parts that are not built.
 - [docs/PLAN.md](docs/PLAN.md): architecture and what is implemented.

@@ -1,10 +1,11 @@
 {
   "name": "m1: items spawn, engineer starts with multimeter, junction-box registry & console commands work",
-  "description": "Verifies all 8 EngineerExpanded XML items load and spawn, newly spawned Engineers automatically receive the Multimeter, ElectricalDeviceRegistry discovers Junction Boxes only, and ee_fault / ee_inspect / ee_clear work cleanly.",
+  "description": "Verifies all 9 EngineerExpanded XML items load and spawn, newly spawned Engineers automatically receive the Multimeter, ElectricalDeviceRegistry discovers Junction Boxes only, and ee_fault / ee_inspect / ee_clear work cleanly.",
   "setup": {
     "mods": ["EngineerExpanded"],
     "round": { "mode": "sandbox", "submarine": "Humpback", "level_seed": "baroremote", "jobs": ["engineer"], "lock_sub": true, "difficulty": 0 },
     "spawns": [
+      { "ref": "manual", "kind": "item", "prefab": "bloat_engineerexpanded_fieldmanual", "inventory": "$crew1" },
       { "ref": "vde", "kind": "item", "prefab": "bloat_engineerexpanded_vdescrewdriver", "inventory": "$crew1" },
       { "ref": "iron", "kind": "item", "prefab": "bloat_engineerexpanded_solderingiron", "inventory": "$crew1" },
       { "ref": "wool", "kind": "item", "prefab": "bloat_engineerexpanded_steelwool", "inventory": "$crew1" },
@@ -34,6 +35,7 @@
     { "exists": { "id": "$fuse" } },
     { "exists": { "id": "$cap" } },
     { "exists": { "id": "$tape" } },
+    { "exists": { "id": "$manual" } },
     { "log": "Managed electrical devices:" },
     { "log": "Managed electrical devices: 0", "count": 0 },
     { "log": "PowerDistribution: 0", "count": 0 },

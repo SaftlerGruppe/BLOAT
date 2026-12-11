@@ -1,0 +1,144 @@
+{
+  "name": "a submarine gets one Field Manual with its starter kit, and no second one",
+  "description": "The starter kit puts one Engineer's Field Manual into a cabinet. Handing the kit out again adds none while one is aboard (what is aboard counts, as for the spare parts), and none in a campaign whose submarine has had its kit, even after the manual is gone: a crew that lost or sold it is not given another every round. A new campaign gets one again. ee_kit hands the kit out as a round start does (BaroRemote starts no campaigns).",
+  "setup": {
+    "mods": [
+      "EngineerExpanded"
+    ],
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Humpback",
+      "level_seed": "baroremote",
+      "jobs": [
+        "engineer"
+      ],
+      "lock_sub": true,
+      "difficulty": 0
+    }
+  },
+  "steps": [
+    {
+      "tick": 1
+    },
+    {
+      "comment": "Round start: one manual, in a container.",
+      "wait_until": {
+        "exists": {
+          "kind": "item",
+          "prefab": "bloat_engineerexpanded_fieldmanual"
+        },
+        "count": 1
+      },
+      "timeout": 5
+    },
+    {
+      "wait_until": {
+        "property": "Container",
+        "of": {
+          "kind": "item",
+          "prefab": "bloat_engineerexpanded_fieldmanual"
+        },
+        "op": "gt",
+        "value": 0
+      },
+      "timeout": 5
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "enablecheats"
+      }
+    },
+    {
+      "comment": "As a new round outside a campaign: the manual aboard counts, none is added.",
+      "call": "console_exec",
+      "args": {
+        "command": "ee_kit new"
+      }
+    },
+    {
+      "tick": 1
+    },
+    {
+      "wait_until": {
+        "exists": {
+          "kind": "item",
+          "prefab": "bloat_engineerexpanded_fieldmanual"
+        },
+        "count": 1
+      },
+      "timeout": 5
+    },
+    {
+      "comment": "The manual is lost. The same campaign does not replace it.",
+      "call": "world_remove",
+      "args": {
+        "filter": {
+          "kind": "item",
+          "prefab": "bloat_engineerexpanded_fieldmanual"
+        },
+        "match": "all"
+      }
+    },
+    {
+      "wait_until": {
+        "not": {
+          "exists": {
+            "kind": "item",
+            "prefab": "bloat_engineerexpanded_fieldmanual"
+          }
+        }
+      },
+      "timeout": 5
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "ee_kit"
+      }
+    },
+    {
+      "tick": 1
+    },
+    {
+      "wait_until": {
+        "exists": {
+          "kind": "item",
+          "prefab": "bloat_engineerexpanded_fieldmanual"
+        },
+        "count": 0
+      },
+      "timeout": 5
+    },
+    {
+      "comment": "A new campaign gets its manual.",
+      "call": "console_exec",
+      "args": {
+        "command": "ee_kit new"
+      }
+    },
+    {
+      "tick": 1
+    }
+  ],
+  "assert": [
+    {
+      "exists": {
+        "kind": "item",
+        "prefab": "bloat_engineerexpanded_fieldmanual"
+      },
+      "count": 1
+    },
+    {
+      "exists": {
+        "kind": "item",
+        "prefab": "bloat_engineerexpanded_fuse"
+      },
+      "min": 4
+    },
+    {
+      "log": "Starter kit given to: Humpback.",
+      "min": 3
+    }
+  ]
+}

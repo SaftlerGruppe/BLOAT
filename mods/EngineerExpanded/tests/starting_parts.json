@@ -1,6 +1,6 @@
 {
   "name": "the crew's submarine gets a starter kit of spare parts",
-  "description": "The submarine's cabinets hold 4 fuses, 2 Steel Wool, a Compressed Air Spray, 2 Electrical Tape, 2 Capacitors and a Soldering Iron at the start. Without them the first blown fuse could not be replaced before the next shop.",
+  "description": "The submarine's cabinets hold 4 fuses, 2 Steel Wool, a Compressed Air Spray, 2 Electrical Tape, 2 Capacitors, a Soldering Iron and the Engineer's Field Manual at the start. Without the parts the first blown fuse could not be replaced before the next shop.",
   "setup": {
     "mods": [
       "EngineerExpanded"
@@ -62,6 +62,13 @@
       "exists": {
         "kind": "item",
         "prefab": "bloat_engineerexpanded_solderingiron"
+      },
+      "min": 1
+    },
+    {
+      "exists": {
+        "kind": "item",
+        "prefab": "bloat_engineerexpanded_fieldmanual"
       },
       "min": 1
     }

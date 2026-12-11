@@ -90,6 +90,35 @@ public static class DebugCommands
         Register("ee_netcheck",
             "ee_netcheck: Writes every packet the mod sends, with every value of its enums, through the game's packet serializer.",
             CheckPackets);
+
+        Register("ee_kit",
+            "ee_kit [new]: Hands out the starter kit as the start of a round would: in the running campaign, which has had its kit, or with 'new' as in a new campaign.",
+            static (args, reply) =>
+            {
+                StarterKit.DebugSupply(newCampaign: args.Length > 0 && args[0].Equals("new", StringComparison.OrdinalIgnoreCase));
+                reply($"[EngineerExpanded] Starter kit given to: {string.Join(", ", StarterKit.Supplied)}.");
+            });
+
+        Register("ee_manualcheck",
+            "ee_manualcheck: Checks that every fault and repair action has a page in the Field Manual, and every page its texts and numbers.",
+            CheckManual);
+
+#if CLIENT
+        Register("ee_manual",
+            "ee_manual [page]: Opens the Field Manual without the book in hand, at a page of ManualPages (for example fix_fuse).",
+            static (args, _) => UI.FieldManualReader.Open(needsBook: false, pageId: args.Length > 0 ? args[0] : null));
+#endif
+    }
+
+    private static void CheckManual(string[] args, Action<string> reply)
+    {
+        List<string> problems = Manual.ManualCheck.Run(out int textCount);
+        foreach (string problem in problems)
+        {
+            reply($"[EngineerExpanded] Manual check failed: {problem}");
+        }
+        reply($"[EngineerExpanded] Manual check: {Manual.ManualPages.Pages.Length} pages, {textCount} texts, "
+            + $"{Manual.ManualFacts.All.Count} numbers, {problems.Count} problem(s).");
     }
 
     /// <summary>

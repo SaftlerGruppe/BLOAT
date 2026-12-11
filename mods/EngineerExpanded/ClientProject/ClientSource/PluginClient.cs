@@ -24,11 +24,14 @@ public partial class Plugin
 
         Services.Hooks.RegisterHook<PluginOnPostUpdateDelegate>(OnClientPostUpdate);
         Services.Hooks.RegisterHook<PluginRoundEndedDelegate>(OnClientRoundEnded);
+        Services.Hooks.RegisterHook<PluginGameModeAddToGUIUpdateListDelegate>(FieldManualReader.AddToGuiUpdateList);
+        Services.Hooks.RegisterHook<PluginHandleEscapeKeyDelegate>(FieldManualReader.HandleEscapeKey);
     }
 
     public partial void DisposeProjectSpecific()
     {
         JunctionBoxUi.DetachAll();
+        FieldManualReader.Dispose();
         ElectricalVfx.Dispose();
         SymptomIcons.Dispose();
         DiegeticCues.Reset();
@@ -43,6 +46,7 @@ public partial class Plugin
     private static void OnClientRoundEnded(GameSession gameSession)
     {
         JunctionBoxUi.Clear();
+        FieldManualReader.Dispose();
         DiegeticCues.Reset();
     }
 
