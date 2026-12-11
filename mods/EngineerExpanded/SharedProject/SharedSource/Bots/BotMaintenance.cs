@@ -15,7 +15,7 @@ public static class BotMaintenance
     private const float AssignInterval = 2.0f;
 
     /// <summary>How long a box is left alone after a bot gave it up (no way there, parts missing).</summary>
-    public const float RetryDelay = 120.0f;
+    public const float RetryDelay = Balance.BotRetryDelay;
 
     private static readonly Identifier ElectricalSkill = "electrical".ToIdentifier();
     private static readonly Dictionary<ushort, Character> Claims = new();

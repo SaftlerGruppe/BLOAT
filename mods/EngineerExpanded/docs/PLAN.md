@@ -1,6 +1,6 @@
 # EngineerExpanded — Technical Architecture & Implementation Plan
 
-Status: **Version 0.3.1 (2026-12-09): milestones 1 to 4 are implemented for Junction Boxes**, see [section 5](#5-what-is-implemented). The server side is covered by BaroRemote scenarios; the client side is untested in game. 0.3.1 fixes a server crash with players connected: the electrical effect packet (shock, arc flash, wet short, breaker trip) could not be written, because `ElectricalEffectKind` was a `byte` enum and the game's packet serializer only handles `int` enums. Gameplay intent is in [`DESIGN.md`](DESIGN.md). Target game version **1.15.38.1** (NuGet reference assemblies `1.15.38.1`, matching other BLOAT plugins).
+Status: **Version 0.4.0 (2026-12-11): milestones 1 to 4 are implemented for Junction Boxes**, see [section 5](#5-what-is-implemented). The server side is covered by BaroRemote scenarios; the client side is untested in game. 0.4.0 adds the Engineer's Field Manual, a book with a multi-page reader that replaces `GUIDE.md`. 0.3.1 fixed a server crash with players connected: the electrical effect packet (shock, arc flash, wet short, breaker trip) could not be written, because `ElectricalEffectKind` was a `byte` enum and the game's packet serializer only handles `int` enums. Gameplay intent is in [`DESIGN.md`](DESIGN.md). Target game version **1.15.38.1** (NuGet reference assemblies `1.15.38.1`, matching other BLOAT plugins).
 
 - **Mod Name:** EngineerExpanded
 - **Folder:** `mods/EngineerExpanded`
@@ -13,9 +13,12 @@ Status: **Version 0.3.1 (2026-12-09): milestones 1 to 4 are implemented for Junc
 
 ```text
  XML Content (ContentPackageBuilder/Content/)
-   EngineerItems.xml    -> 8 new tools & consumables (bloat_engineerexpanded_*)
+   EngineerItems.xml    -> 8 new tools & consumables and the Field Manual (bloat_engineerexpanded_*)
    EngineerItems.png    -> 512x64 icon/sprite sheet (8 x 64x64 sprites)
-   English.xml          -> Item names/descriptions, mod settings, UI & status strings
+   FieldManual.png      -> The Field Manual's own sprite, a worn and taped-up book in the shape and style of the game's skill books (128x128)
+   FieldManualPaper.png -> Paper of the Field Manual: two worn pages (left, right) side by side, 1024x640
+   Fonts/Caveat-*.ttf   -> Handwriting of the Field Manual (SIL OFL 1.1, Caveat-OFL.txt)
+   English.xml          -> Item names/descriptions, mod settings, UI & status strings, the Field Manual's pages
    (Zero vanilla item XML overrides: compatible with vanilla & Workshop subs)
 
  SharedProject (SP + Dedicated Server + MP Client authoritative definitions)
@@ -26,7 +29,13 @@ Status: **Version 0.3.1 (2026-12-09): milestones 1 to 4 are implemented for Junc
      NetProtocol.cs              Device state sync, client repair action requests, effect bursts
      Texts.cs                    Lookup of the mod's English.xml keys
      ItemIds.cs                  Identifiers of the mod's and vanilla's tools, parts, skills, afflictions
-     DebugCommands.cs            ee_list, ee_inspect, ee_fault, ee_clear, ee_stress, ee_action, ee_rescan, ee_persist, ee_wear, ee_bystander, ee_traitor (cheat commands)
+     Balance.cs                  The numbers of the simulation that the Field Manual quotes
+     DebugCommands.cs            ee_list, ee_inspect, ee_fault, ee_clear, ee_stress, ee_action, ee_rescan, ee_persist, ee_wear, ee_bystander, ee_traitor, ee_netcheck, ee_kit, ee_manualcheck, ee_manual (cheat commands)
+   Manual/
+     ManualPages.cs              The Field Manual's chapters and pages, and the page of every fault and repair action
+     ManualFacts.cs              The numbers the pages quote, worked out from Balance.cs and StarterKit.cs
+     ManualText.cs               [number] and {colour mark} in a page text -> the game's rich text
+     ManualCheck.cs              ee_manualcheck: no fault or action without a page, no page without its texts
    Bots/
      BotMaintenance.cs           Assigns faulty boxes to bots that are on repair duty
      AIObjectiveServiceBox.cs    A bot services one box step by step, with real tools and parts
@@ -36,7 +45,7 @@ Status: **Version 0.3.1 (2026-12-09): milestones 1 to 4 are implemented for Junc
      ElectricalSimulator.cs      Wear, tolerance buffers, cascades, overheat & fire, power cut and extra load
      SafetyAndRepair.cs          Breaker lockout, VDE/suit insulation, repair actions & their consequences
      CampaignPersistence.cs      Device state across campaign rounds, saves and loads
-     StarterKit.cs               First supply of spare parts for the crew's submarine
+     StarterKit.cs               First supply of spare parts and the Field Manual for the crew's submarine
    Patches/
      RepairableAndConditionPatches.cs  Disables vanilla deterioration and repairing, turns condition damage into stress
      PowerGridPatches.cs         Replaces PowerTransfer overvoltage damage; PowerContainer/Reactor hooks for later archetypes
@@ -50,6 +59,8 @@ Status: **Version 0.3.1 (2026-12-09): milestones 1 to 4 are implemented for Junc
      DiegeticCues.cs             Sparks, smoke and bubbles on faulty boxes
      ElectricalVfx.cs            Sound and particle bursts for shocks, arc flashes, wet shorts, breaker trips
      SymptomIcons.cs             Fault card icons (Content/UI/SymptomIcons.png)
+     ManualHand.cs               The Field Manual's handwriting: own text layout with the Caveat font, lines drawn by hand
+     FieldManualReader.cs        The Field Manual's reader: an open book, two pages, contents, page turning; opens on the aim key
      StatusMonitorPatch.cs       MiniMap.UpdateElectricalView postfix (Green/Yellow/Orange/Red only)
 ```
 
@@ -143,7 +154,8 @@ Scope is **Junction Boxes only** (`junctionbox` tag + `PowerTransfer` + `Repaira
 - **Protected boxes:** an `Indestructible` box (outposts in multiplayer) is not managed; an `InvulnerableToDamage` box (an active beacon station, known to the server only) takes no flood, wear, surge, impact, heat damage or fire.
 - **Drift sync:** besides states marked dirty, the server once a simulated second sends every state whose packet differs from the last one sent (temperature rounded to a degree).
 - **`condition_out`:** a prefix on `Repairable.Update` puts the severity (100/80/40/0) into the signal the component sends.
-- **Starting parts:** `Simulation/StarterKit.cs` queues a kit into the crew submarine's cabinets at round start, once per submarine name and campaign (kept in the campaign save next to the device states). The game's own cabinet stocking was not used for this: it runs only for a submarine's first outfitting and drops an item when the cabinet is full. `PreferredContainer` only adds loot to wrecks, outposts and beacon stations.
+- **Starting parts:** `Simulation/StarterKit.cs` queues a kit (the parts and one Field Manual) into the crew submarine's cabinets at round start, once per submarine name and campaign (kept in the campaign save next to the device states). The game's own cabinet stocking was not used for this: it runs only for a submarine's first outfitting and drops an item when the cabinet is full. `PreferredContainer` only adds loot to wrecks, outposts and beacon stations.
+- **Field Manual:** the item `bloat_engineerexpanded_fieldmanual` is a plain holdable; `UI/FieldManualReader.cs` opens when the local player presses the aim key with the book in the hands (how a vanilla skill book is read; the use key works too), and closes on a press beside the open book. It watches the keys itself each frame (`Character.IsKeyDown`, rising edge, nothing under the mouse) and patches nothing. The reader is a frame of its own, added to the interface through the game's `PluginGameModeAddToGUIUpdateListDelegate` hook, and closed by Escape through `PluginHandleEscapeKeyDelegate`, by its close tab, when the book leaves the player's hands, and when the round ends. It shows two pages of `Manual/ManualPages.cs` at a time, after a first spread with the title and the contents. It looks like a heavily used notebook, not a printed book: worn paper with stains, a fold and a dog-ear (`FieldManualPaper.png`), handwriting, and frames, arrows and underlines in pencil: loose loops and lines that wander, each drawn as a few faint graphite strokes over each other (`UI/ManualHand.cs`; every wobble comes from a seed, so nothing flickers). The game's text blocks only take the game's fonts, so `ManualHand` loads Caveat as a `ScalableFont`, breaks the text into lines itself and draws them, each a little off level; a text in a script Caveat lacks falls back to the game's font. A page is a title, an optional fault icon, an optional diagram (a row of steps with arrows), an optional line of what a repair needs, the text, and an optional note or warning at the foot. A text that does not fit (a translation, a large interface scale) is set smaller, down to 70 %. Page texts carry `[name]` for a number (`Manual/ManualFacts.cs`, from `Core/Balance.cs` and the starter kit) and short colour marks (`{t}` tool, `{f}` fault, `{k}` key term, `{w}` warning, `{g} {y} {o} {r}` Status Monitor colours), which `Manual/ManualText.cs` turns into the game's rich text. Reading sends nothing over the network. `FriedControlBoard` and `ReplaceControlBoard` have no page on purpose: a Junction Box has no control board.
 - **Texts:** every interface text and action message is a key in `English.xml` (`Core/Texts.cs`). The server sends the key of an action's result, so each client shows it in its own language.
 - **Unloading:** `Dispose()` lets every box transfer power again and rebuilds the vanilla popups.
 
@@ -154,11 +166,18 @@ Scope is **Junction Boxes only** (`junctionbox` tag + `PowerTransfer` + `Repaira
 - Fine-tuning a box halves its wear and makes it take surges better; it gives no output bonus.
 - A breaker trips by itself at 105 °C or 70 % moisture unless the fuse is bridged.
 
-**Tests** (`tests/`, BaroRemote scenarios, run at `--time-scale 16`): items and registry, condition interception by a written property and by a real explosion, flood buffer, overvoltage with intact and bridged fuse, surge buffer, loose-terminal cutouts, capacitor ripple, repair workflow and mistakes, repair guards, wet fuse, pre-damaged boxes, the campaign state written and read back in a new round, passive wear, the open-housing shock, sabotage, protected boxes, starting parts, drift sync, the condition signal, parts in a carried toolbox, and bots servicing a box: on an order, of their own accord, without the part, interrupted, and rewiring. The game writes a plugin packet only for a connected client, which a test server never has, so `network_packets` writes every packet with every enum value through the game's serializer (`ee_netcheck`).
+**Tests** (`tests/`, BaroRemote scenarios, run at `--time-scale 16`): items and registry, condition interception by a written property and by a real explosion, flood buffer, overvoltage with intact and bridged fuse, surge buffer, loose-terminal cutouts, capacitor ripple, repair workflow and mistakes, repair guards, wet fuse, pre-damaged boxes, the campaign state written and read back in a new round, passive wear, the open-housing shock, sabotage, protected boxes, starting parts, the Field Manual in the kit (one, no second one while it is aboard, none again in the same campaign), the Field Manual's coverage (every fault and repair action has a page, every page its texts and numbers), drift sync, the condition signal, parts in a carried toolbox, and bots servicing a box: on an order, of their own accord, without the part, interrupted, and rewiring. The game writes a plugin packet only for a connected client, which a test server never has, so `network_packets` writes every packet with every enum value through the game's serializer (`ee_netcheck`).
+
+**Keeping the Field Manual true**
+
+- A number in a page text is always `[name]`, never typed in. A new number goes into `Core/Balance.cs`, is used by the simulation from there, and gets a line in `Manual/ManualFacts.cs`.
+- A new `FaultKind` or `RepairActionKind` gets a page in `Manual/ManualPages.cs` (or a place in the two sets of values without a page, with the reason). `ee_manualcheck` fails otherwise.
+- When the mod's behaviour changes, read the chapters on what changed again. When the pinned game version changes (`BarotraumaReferenceVersion`, `gameversion`), read the chapters on the game's side again: stores and loot, the Status Monitor, bots, what counts as live. The README lists this under *Before a release*.
 
 **Open**
 
-- Nothing on the client is tested in game: interface, Status Monitor, effects, and what a multiplayer client sees.
+- Nothing on the client is tested in game: interface, Status Monitor, effects, the Field Manual's reader, and what a multiplayer client sees. The reader's layout was only checked in a mock built from the same texts and fonts.
+- A campaign whose submarine had its starter kit before 0.4.0 gets no Field Manual from the kit.
 - Saving in a real campaign is untested (BaroRemote starts no campaigns); the hook order was read in the game's code.
 - Milestone 5 below.
 

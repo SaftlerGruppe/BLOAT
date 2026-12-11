@@ -194,4 +194,25 @@
     <Body width="38" height="38" density="15" />
     <Holdable slots="Any,RightHand,LeftHand" msg="ItemMsgPickUpSelect" aimpos="35,-10" handle1="0,0" dropimpulse="5" />
   </Item>
+
+  <!-- 9. Engineer's Field Manual. Held in both hands and read with the aim key, like a vanilla skill book. The
+       client plugin opens and draws the reader (ClientSource/UI/FieldManualReader.cs): the item has no effect. -->
+  <Item name="" identifier="bloat_engineerexpanded_fieldmanual" category="Misc" Tags="smallitem,book" cargocontaineridentifier="metalcrate" scale="0.25" impactsoundtag="impact_soft">
+    <PreferredContainer primary="engcab" secondary="crewcab,toolbox" />
+    <PreferredContainer secondary="wreckengcab,abandonedengcab,pirateengcab,outpostengcab,beaconengcab" amount="1" spawnprobability="0.05" />
+    <Price baseprice="40" minleveldifficulty="0">
+      <Price storeidentifier="merchantoutpost" minavailable="1" />
+      <Price storeidentifier="merchantcity" minavailable="2" />
+      <Price storeidentifier="merchantresearch" minavailable="1" />
+      <Price storeidentifier="merchantmilitary" minavailable="1" />
+      <Price storeidentifier="merchantmine" minavailable="1" />
+      <Price storeidentifier="merchantengineering" multiplier="0.9" minavailable="3" />
+    </Price>
+    <Deconstruct time="5" />
+    <!-- Its own painted sprite at twice the size of the sheet's cells, hence the smaller scale. -->
+    <InventoryIcon texture="%ModDir%/Content/Items/FieldManual.png" sourcerect="0,0,128,128" depth="0.55" origin="0.5,0.5" />
+    <Sprite texture="%ModDir%/Content/Items/FieldManual.png" sourcerect="0,0,128,128" depth="0.55" origin="0.5,0.5" />
+    <Body width="68" height="98" density="15" />
+    <Holdable slots="Any,RightHand+LeftHand" aimable="false" msg="ItemMsgPickUpSelect" aimpos="40,-20" handle1="5,0" aimangle="260" swingamount="0,3" swingspeed="0.5" swingwhenaiming="true" dropimpulse="5" />
+  </Item>
 </Items>

@@ -143,7 +143,7 @@ public sealed class AIObjectiveServiceBox : AIObjective
         if (state.HousingOpen && !skipped.Contains(RepairActionKind.CloseHousing)) { return RepairActionKind.CloseHousing; }
 
         // Power back on, unless that would blow the fuse on wet internals.
-        if (state.BreakerOff && state.Moisture < 0.25f && !skipped.Contains(RepairActionKind.ToggleBreaker))
+        if (state.BreakerOff && state.Moisture < Balance.WetFuseMoisture && !skipped.Contains(RepairActionKind.ToggleBreaker))
         {
             return RepairActionKind.ToggleBreaker;
         }
@@ -156,7 +156,7 @@ public sealed class AIObjectiveServiceBox : AIObjective
         if (state.Moisture >= 0.01f && Can(RepairActionKind.DryMoisture)) { return RepairActionKind.DryMoisture; }
         if ((state.FuseBlown || state.FuseBypassed) && Can(RepairActionKind.ReplaceFuse)) { return RepairActionKind.ReplaceFuse; }
         // Scrubbing wet contacts wastes the Steel Wool: only once the housing is dry.
-        if (state.Corrosion >= 0.05f && state.Moisture < 0.20f && Can(RepairActionKind.CleanCorrosion)) { return RepairActionKind.CleanCorrosion; }
+        if (state.Corrosion >= 0.05f && state.Moisture < Balance.WetCleaningMoisture && Can(RepairActionKind.CleanCorrosion)) { return RepairActionKind.CleanCorrosion; }
         // One turn of the screwdriver takes off 45 to 100 % depending on skill: it goes on until nothing is left.
         if (state.LooseTerminal > 0.001f && Can(RepairActionKind.TightenTerminal)) { return RepairActionKind.TightenTerminal; }
         if (state.CapacitorDamage >= 0.05f && Can(RepairActionKind.ReplaceCapacitor)) { return RepairActionKind.ReplaceCapacitor; }

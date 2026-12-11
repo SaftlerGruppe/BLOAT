@@ -134,7 +134,7 @@ public static class ElectricalSimulator
             }
             else
             {
-                state.MoistureStress = Math.Min(1.0f, state.MoistureStress + (0.025f / resilience) * dt);
+                state.MoistureStress = Math.Min(1.0f, state.MoistureStress + (Balance.SealedFloodStressPerSecond / resilience) * dt);
                 if (state.MoistureStress >= 1.0f)
                 {
                     state.Moisture = Math.Min(1.0f, state.Moisture + 0.035f * dt);
@@ -151,12 +151,6 @@ public static class ElectricalSimulator
         }
     }
 
-    // Passive wear per powered second at wear rate 1, for a device of average pace. Contacts reach the advisory
-    // threshold (5 %) after about 55 minutes under way, between 37 and 111 minutes depending on the device, and
-    // terminals take about twice as long: something for the next outpost stop, not for the middle of a mission.
-    private const float CorrosionWearPerSecond = 0.000015f;
-    private const float LooseWearPerSecond = 0.000007f;
-
     /// <summary>
     /// Slow wear of a powered device under way (none at friendly outposts, half when fine-tuned).
     /// </summary>
@@ -164,9 +158,9 @@ public static class ElectricalSimulator
     {
         if (wearRate <= 0f || dt <= 0f) { return; }
 
-        float pace = wearRate * (state.FineTunedBonus > 0.05f ? 0.50f : 1.0f) * dt;
-        state.Corrosion = Math.Min(1.0f, state.Corrosion + CorrosionWearPerSecond * state.CorrosionWearFactor * pace);
-        state.LooseTerminal = Math.Min(1.0f, state.LooseTerminal + LooseWearPerSecond * state.LooseWearFactor * pace);
+        float pace = wearRate * (state.FineTunedBonus > Balance.AdvisoryThreshold ? Balance.FineTunedWearFactor : 1.0f) * dt;
+        state.Corrosion = Math.Min(1.0f, state.Corrosion + Balance.CorrosionWearPerSecond * state.CorrosionWearFactor * pace);
+        state.LooseTerminal = Math.Min(1.0f, state.LooseTerminal + Balance.LooseWearPerSecond * state.LooseWearFactor * pace);
     }
 
     private static void UpdateWearAndCascades(Item item, ElectricalDeviceState state, bool energized, bool inOutpost, float wearRate, float dt)
@@ -198,12 +192,12 @@ public static class ElectricalSimulator
 
         if (state.FineTunedBonus > 0f && energized)
         {
-            state.FineTunedBonus = Math.Max(0f, state.FineTunedBonus - 0.00045f * dt);
+            state.FineTunedBonus = Math.Max(0f, state.FineTunedBonus - Balance.FineTuneFadePerSecond * dt);
         }
 
         // Auto-tripping circuit breaker protects un-bypassed devices from runaway heat or severe flooding
         if (energized && !state.BreakerOff && !state.FuseBypassed
-            && (state.TemperatureCelsius >= 105.0f || state.Moisture >= 0.70f))
+            && (state.TemperatureCelsius >= Balance.BreakerTripTemperature || state.Moisture >= Balance.BreakerTripMoisture))
         {
             state.BreakerOff = true;
             state.MarkDirty();
@@ -212,10 +206,10 @@ public static class ElectricalSimulator
         }
 
         // Wet circuit cascade: accelerated corrosion and wet short stress.
-        if (state.Moisture >= 0.10f && energized)
+        if (state.Moisture >= Balance.WetCorrosionMoisture && energized)
         {
             state.Corrosion = Math.Min(1.0f, state.Corrosion + state.Moisture * 0.012f * dt);
-            if (state.Moisture >= 0.45f)
+            if (state.Moisture >= Balance.WetShortMoisture)
             {
                 ApplyOvervoltageStress(item, state, state.Moisture * 1.15f, dt);
             }
@@ -240,10 +234,10 @@ public static class ElectricalSimulator
         }
 
         // Overheat -> scorched insulation cascade (melts temporary tape under sustained heat).
-        if (state.TemperatureCelsius >= 90.0f && energized)
+        if (state.TemperatureCelsius >= Balance.InsulationScorchTemperature && energized)
         {
             state.InsulationDamage = Math.Min(1.0f, state.InsulationDamage + 0.015f * dt);
-            if (state.InsulationTaped && state.InsulationDamage >= 0.45f)
+            if (state.InsulationTaped && state.InsulationDamage >= Balance.TapeMeltInsulationDamage)
             {
                 state.InsulationTaped = false;
                 state.MarkDirty();
@@ -252,11 +246,11 @@ public static class ElectricalSimulator
 
         // Critical overheat / exposed scorched wiring -> compartment electrical fire.
         bool fireRisk = energized && !item.InWater && item.CurrentHull != null
-            && (state.TemperatureCelsius >= 115.0f || (state.InsulationDamage >= 0.75f && !state.InsulationTaped));
+            && (state.TemperatureCelsius >= Balance.FireTemperature || (state.InsulationDamage >= Balance.FireInsulationDamage && !state.InsulationTaped));
         if (fireRisk)
         {
             state.FireHeatTimer += dt;
-            if (state.FireHeatTimer >= 12.0f)
+            if (state.FireHeatTimer >= Balance.FireDelay)
             {
                 state.FireHeatTimer = 0f;
                 new FireSource(item.WorldPosition);
@@ -270,7 +264,7 @@ public static class ElectricalSimulator
 
     private static void UpdateIntermittentCutouts(ElectricalDeviceState state, bool energized, float dt)
     {
-        if (state.LooseTerminal < 0.35f)
+        if (state.LooseTerminal < Balance.CutoutLooseTerminal)
         {
             state.IntermittentCooldownTimer = 0f;
             return;
@@ -364,10 +358,6 @@ public static class ElectricalSimulator
         item.Condition = maxCondition;
     }
 
-    // How far along the floor an open, live housing reaches someone standing in water, and how long it then
-    // leaves everyone alone. The pause is longer than the stun, so the victim can get away.
-    private const float OpenHousingShockReach = 150.0f;
-    private const float OpenHousingShockPause = 5.0f;
     private const float MinShockWaterDepth = 8.0f;
 
     private static void CheckOpenHousingHazard(Item item, ElectricalDeviceState state, bool energized)
@@ -380,12 +370,12 @@ public static class ElectricalSimulator
         foreach (Character c in Character.CharacterList)
         {
             if (c.IsDead || c.Removed || c.CurrentHull != hull) { continue; }
-            if (MathF.Abs(c.WorldPosition.X - item.WorldPosition.X) > OpenHousingShockReach) { continue; }
+            if (MathF.Abs(c.WorldPosition.X - item.WorldPosition.X) > Balance.OpenHousingShockReach) { continue; }
             if (!StandsInWater(c, hull)) { continue; }
 
             SafetyAndRepair.ApplyShock(c, baseBurn: 12.0f, baseStun: 1.5f, sourceItem: item, knockbackStrength: 0.90f);
             state.OpenHousingShockCount++;
-            openShockCooldown = OpenHousingShockPause;
+            openShockCooldown = Balance.OpenHousingShockPause;
             break;
         }
     }
@@ -415,7 +405,7 @@ public static class ElectricalSimulator
         if (IsImmune(item)) { return; }
 
         float resilience = Math.Max(0.25f, ModSettings.HousingResilience);
-        float tunedMult = state.FineTunedBonus > 0.05f ? 0.70f : 1.0f;
+        float tunedMult = state.FineTunedBonus > Balance.AdvisoryThreshold ? Balance.FineTunedSurgeFactor : 1.0f;
         state.SurgeApplied = true;
         state.OverloadStress += (Math.Max(0.1f, excessVoltageRatio) * 0.35f * tunedMult / resilience) * dt;
         if (state.OverloadStress < 1.0f) { return; }
@@ -430,8 +420,8 @@ public static class ElectricalSimulator
 
         if (state.FuseBypassed)
         {
-            state.CapacitorDamage = Math.Min(1.0f, state.CapacitorDamage + 0.45f);
-            state.InsulationDamage = Math.Min(1.0f, state.InsulationDamage + 0.35f);
+            state.CapacitorDamage = Math.Min(1.0f, state.CapacitorDamage + Balance.BypassSurgeCapacitorDamage);
+            state.InsulationDamage = Math.Min(1.0f, state.InsulationDamage + Balance.BypassSurgeInsulationDamage);
             if (state.HasControlBoard)
             {
                 state.ControlBoardFried = true;
@@ -461,7 +451,7 @@ public static class ElectricalSimulator
             state.ImpactStress += (damageDelta / 35.0f) / resilience;
             if (state.ImpactStress >= 1.0f)
             {
-                state.LooseTerminal = Math.Min(1.0f, state.LooseTerminal + 0.45f);
+                state.LooseTerminal = Math.Min(1.0f, state.LooseTerminal + Balance.ImpactLooseTerminal);
                 state.ImpactStress = 0.2f;
                 state.MarkDirty();
             }
@@ -471,7 +461,7 @@ public static class ElectricalSimulator
                 state.EmpStress += (damageDelta / 50.0f) / resilience;
                 if (state.EmpStress >= 1.0f)
                 {
-                    state.CapacitorDamage = Math.Min(1.0f, state.CapacitorDamage + 0.50f);
+                    state.CapacitorDamage = Math.Min(1.0f, state.CapacitorDamage + Balance.EmpCapacitorDamage);
                     if (state.HasControlBoard)
                     {
                         state.ControlBoardFried = true;
@@ -508,7 +498,7 @@ public static class ElectricalSimulator
                 state.EmpStress += amount;
                 if (state.EmpStress >= 1.0f)
                 {
-                    state.CapacitorDamage = Math.Min(1.0f, state.CapacitorDamage + 0.50f);
+                    state.CapacitorDamage = Math.Min(1.0f, state.CapacitorDamage + Balance.EmpCapacitorDamage);
                     if (state.HasControlBoard) { state.ControlBoardFried = true; }
                     state.EmpStress = 0f;
                 }

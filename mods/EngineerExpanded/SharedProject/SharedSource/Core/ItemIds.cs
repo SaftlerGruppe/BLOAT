@@ -15,6 +15,7 @@ public static class ItemIds
     public static readonly Identifier Fuse = "bloat_engineerexpanded_fuse".ToIdentifier();
     public static readonly Identifier Capacitor = "bloat_engineerexpanded_capacitor".ToIdentifier();
     public static readonly Identifier ElectricalTape = "bloat_engineerexpanded_electricaltape".ToIdentifier();
+    public static readonly Identifier FieldManual = "bloat_engineerexpanded_fieldmanual".ToIdentifier();
 
     public static readonly Identifier Screwdriver = "screwdriver".ToIdentifier();
     public static readonly Identifier ScrewdriverTag = "screwdriveritem".ToIdentifier();

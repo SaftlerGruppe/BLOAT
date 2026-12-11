@@ -25,6 +25,9 @@
   <entityname.bloat_engineerexpanded_electricaltape>Electrical Tape</entityname.bloat_engineerexpanded_electricaltape>
   <entitydescription.bloat_engineerexpanded_electricaltape>Vinyl insulating tape for emergency field patching of scorched wiring. Degrades under sustained heavy load.</entitydescription.bloat_engineerexpanded_electricaltape>
 
+  <entityname.bloat_engineerexpanded_fieldmanual>Engineer's Field Manual</entityname.bloat_engineerexpanded_fieldmanual>
+  <entitydescription.bloat_engineerexpanded_fieldmanual>What breaks a Junction Box, how to repair it properly, and what to do when there is no time. Hold it in your hands and aim to read, like any book.</entitydescription.bloat_engineerexpanded_fieldmanual>
+
   <!-- Mod Settings -->
   <bloat_engineerexpanded_setting_wearrate>Passive Wear Rate</bloat_engineerexpanded_setting_wearrate>
   <bloat_engineerexpanded_setting_wearrate_tooltip>Scales how fast electrical contacts and terminals accumulate gradual wear over missions. Set to 0 to disable passive wear.</bloat_engineerexpanded_setting_wearrate_tooltip>
@@ -181,4 +184,155 @@
 
   <!-- Bots -->
   <bloat_engineerexpanded_bot_missing_part>I can't finish the Junction Box: we have no [item].</bloat_engineerexpanded_bot_missing_part>
+
+  <!-- Engineer's Field Manual (the book item and its reader).
+       Pages are listed in SharedSource/Manual/ManualPages.cs; the console command ee_manualcheck reports a
+       page without its texts. In the page texts:
+         \n        a line break
+         [name]    a number of the simulation (SharedSource/Manual/ManualFacts.cs). Never type such a number.
+         {t}..{/t} a tool or part      {f}..{/f} a fault      {k}..{/k} a key term      {w}..{/w} a warning
+         {g}..{/g} {y}..{/y} {o}..{/o} {r}..{/r} the Status Monitor colours
+         a|b|c     (keys ending in _chain) the steps of a diagram
+       The marks cannot be nested. -->
+
+  <!-- Engineer's Field Manual: the reader -->
+  <bloat_engineerexpanded_manual_cover_title>ENGINEER'S FIELD MANUAL</bloat_engineerexpanded_manual_cover_title>
+  <bloat_engineerexpanded_manual_cover_subtitle>Junction Boxes: causes, repairs and workarounds</bloat_engineerexpanded_manual_cover_subtitle>
+  <bloat_engineerexpanded_manual_cover_blurb>A Junction Box that fails has a reason, and the reason is inside its housing.\n\nThis manual tells you what breaks a box, how to repair it properly, and what you can get away with when there is no time.\n\nKeep it where the crew can find it.</bloat_engineerexpanded_manual_cover_blurb>
+  <bloat_engineerexpanded_manual_cover_hint>The arrow buttons and the arrow keys turn the page. Escape closes the manual, and so does aiming beside it.</bloat_engineerexpanded_manual_cover_hint>
+  <bloat_engineerexpanded_manual_ui_contents>Contents</bloat_engineerexpanded_manual_ui_contents>
+  <bloat_engineerexpanded_manual_ui_previous>Previous page</bloat_engineerexpanded_manual_ui_previous>
+  <bloat_engineerexpanded_manual_ui_next>Next page</bloat_engineerexpanded_manual_ui_next>
+  <bloat_engineerexpanded_manual_ui_close>Close</bloat_engineerexpanded_manual_ui_close>
+  <bloat_engineerexpanded_manual_ui_needs>YOU NEED</bloat_engineerexpanded_manual_ui_needs>
+
+  <!-- Chapters -->
+  <bloat_engineerexpanded_manual_chapter_box>The Junction Box</bloat_engineerexpanded_manual_chapter_box>
+  <bloat_engineerexpanded_manual_chapter_tools>Tools and Parts</bloat_engineerexpanded_manual_chapter_tools>
+  <bloat_engineerexpanded_manual_chapter_meter>The Multimeter</bloat_engineerexpanded_manual_chapter_meter>
+  <bloat_engineerexpanded_manual_chapter_causes>What Breaks a Box</bloat_engineerexpanded_manual_chapter_causes>
+  <bloat_engineerexpanded_manual_chapter_fixes>Proper Repairs</bloat_engineerexpanded_manual_chapter_fixes>
+  <bloat_engineerexpanded_manual_chapter_workarounds>Workarounds</bloat_engineerexpanded_manual_chapter_workarounds>
+  <bloat_engineerexpanded_manual_chapter_cascades>Cascades to Avoid</bloat_engineerexpanded_manual_chapter_cascades>
+  <bloat_engineerexpanded_manual_chapter_safety>Safety</bloat_engineerexpanded_manual_chapter_safety>
+  <bloat_engineerexpanded_manual_chapter_bots>Bots</bloat_engineerexpanded_manual_chapter_bots>
+  <bloat_engineerexpanded_manual_chapter_tuning>Fine-Tuning</bloat_engineerexpanded_manual_chapter_tuning>
+
+  <!-- Chapter: The Junction Box -->
+  <bloat_engineerexpanded_manual_box_basics_title>No Health Bar</bloat_engineerexpanded_manual_box_basics_title>
+  <bloat_engineerexpanded_manual_box_basics_body>A Junction Box no longer wears down as one condition bar, and a Screwdriver alone no longer repairs it. Its condition stays full. Whatever harms it (water, surges, impacts, heat, age) becomes a {k}fault inside the housing{/k}, and every fault has its own repair.\n\nThree things stand between a fault and the grid:\n\n{k}Breaker{/k}: switches the box off by hand. It trips by itself at [trip_temp] °C or [trip_moisture] % moisture.\n{k}Housing{/k}: sealed, it keeps splashes out. Every repair needs it open.\n{k}Fuse{/k}: blows in a surge, so that nothing else does.</bloat_engineerexpanded_manual_box_basics_body>
+  <bloat_engineerexpanded_manual_box_basics_note>Click a Junction Box as you always did. The Maintenance window opens beside its power display, with the breaker switch in it.</bloat_engineerexpanded_manual_box_basics_note>
+  <bloat_engineerexpanded_manual_box_monitor_title>The Status Monitor</bloat_engineerexpanded_manual_box_monitor_title>
+  <bloat_engineerexpanded_manual_box_monitor_body>The electrical view of the Status Monitor shows every box in one of four colours.\n\n{g}Green{/g}: healthy.\n{y}Yellow{/y}: it works, but has light wear, an open housing or a provisional fix.\n{o}Orange{/o}: a fault is costing you: cutouts, wasted power, heat. Bots on repair duty take it from here.\n{r}Red{/r}: offline (breaker off or fuse blown), badly scorched, or hotter than [critical_temp] °C.\n\nThe monitor tells you {k}where{/k} the trouble is. It never says {k}what{/k} it is. For that you open the box.</bloat_engineerexpanded_manual_box_monitor_body>
+  <bloat_engineerexpanded_manual_box_monitor_note>The condition signal of a box (condition_out) follows the colours: 100, 80, 40 and 0.</bloat_engineerexpanded_manual_box_monitor_note>
+  <bloat_engineerexpanded_manual_box_workflow_title>Order of Work</bloat_engineerexpanded_manual_box_workflow_title>
+  <bloat_engineerexpanded_manual_box_workflow_chain>Breaker off|Open|Measure|Dry|Repair|Close|Breaker on</bloat_engineerexpanded_manual_box_workflow_chain>
+  <bloat_engineerexpanded_manual_box_workflow_body>{k}1. Breaker off{/k}, whenever the crew can spare the power. A dead box cannot shock you.\n{k}2. Open the housing{/k}: drag a {t}Screwdriver{/t} from your inventory onto the Maintenance window.\n{k}3. Read the fault cards{/k}, and the {t}Multimeter{/t} if you carry one.\n{k}4. Repair{/k}: drag the tool or part onto the window, or onto the card of the fault you mean. Dry the box before anything else.\n{k}5. Close the housing{/k}: drag the Screwdriver onto the cover indicator.\n{k}6. Breaker on{/k}, and check that the box turns green.</bloat_engineerexpanded_manual_box_workflow_body>
+  <bloat_engineerexpanded_manual_box_workflow_note>Never switch on a wet box. From [wet_fuse] % moisture the fuse blows the moment the breaker closes.</bloat_engineerexpanded_manual_box_workflow_note>
+
+  <!-- Chapter: Tools and Parts -->
+  <bloat_engineerexpanded_manual_tools_title>Tools</bloat_engineerexpanded_manual_tools_title>
+  <bloat_engineerexpanded_manual_tools_body>{t}Screwdriver{/t}: opens and closes the housing and tightens terminals. Rewiring and fine-tuning need it too. Any screwdriver will do.\n\n{t}Insulated Screwdriver{/t}: the same tool with [vde_protection] % protection against a shock in live work.\n\n{t}Multimeter{/t}: carry it, and the power display of a box shows voltage, resistance, leakage, temperature and the fuse. It also brings small faults onto the cards.\n\n{t}Soldering Iron{/t}: reflows loose joints and swaps capacitors. Only ever with the breaker off.\n\nTools are not used up.</bloat_engineerexpanded_manual_tools_body>
+  <bloat_engineerexpanded_manual_tools_note>Tools and parts also count from a toolbelt or a toolbox you carry.</bloat_engineerexpanded_manual_tools_note>
+  <bloat_engineerexpanded_manual_parts_title>Parts</bloat_engineerexpanded_manual_parts_title>
+  <bloat_engineerexpanded_manual_parts_body>{t}Compressed Air Spray{/t}: dries a housing. [spray_uses] uses.\n\n{t}Steel Wool{/t}: scrubs corroded contacts. [wool_uses] uses.\n\n{t}Electrical Fuse{/t}: replaces a blown fuse or a wire bridge. One per repair.\n\n{t}Capacitor{/t}: replaces a failed one. One per repair.\n\n{t}Electrical Tape{/t}: a provisional wrap for scorched wiring. [tape_uses] uses.\n\n{t}Wire{/t} or {t}Copper{/t}: one piece rewires scorched insulation for good, or bridges a blown fuse in an emergency.</bloat_engineerexpanded_manual_parts_body>
+  <bloat_engineerexpanded_manual_parts_note>A repair with nothing to repair is refused and costs nothing. A capacitor or a scrub spent on a guess is gone all the same: measure first.</bloat_engineerexpanded_manual_parts_note>
+  <bloat_engineerexpanded_manual_supply_title>Where to Get Them</bloat_engineerexpanded_manual_supply_title>
+  <bloat_engineerexpanded_manual_supply_body>{k}On board{/k}: every submarine starts with a kit in its cabinets: [kit_fuses] Fuses, [kit_capacitors] Capacitors, [kit_steelwool] Steel Wool, [kit_tape] Electrical Tape, [kit_spray] Compressed Air Spray, [kit_irons] Soldering Iron and this manual. What is aboard already is not added twice. Every new Engineer brings a Multimeter.\n\n{k}Stores{/k}: outposts, cities, research, military and mining stations sell all of it.\n\n{k}Fabricator{/k}: every tool and part can be built on board.\n\n{k}Salvage{/k}: the engineering cabinets of wrecks, abandoned outposts, pirate bases and beacon stations hold spares.</bloat_engineerexpanded_manual_supply_body>
+
+  <!-- Chapter: The Multimeter -->
+  <bloat_engineerexpanded_manual_meter_voltage_title>Voltage and Fuse</bloat_engineerexpanded_manual_meter_voltage_title>
+  <bloat_engineerexpanded_manual_meter_voltage_body>While you carry a {t}Multimeter{/t}, the power display of a box grows a meter section. The housing can stay closed for it.\n\n{k}VOLT{/k}: the voltage at the terminals, in percent of nominal. Steady and near 100 is healthy. A reading that {k}jumps{/k} points to a {f}loose terminal{/f} or a {f}failed capacitor{/f}. A steady but low reading points to {f}corroded contacts{/f}. A box that is switched off, cut out or blown reads 0.\n\n{k}Fuse lights{/k}: green is intact, blinking red is {f}blown{/f}, yellow is {f}bridged with wire{/f}.</bloat_engineerexpanded_manual_meter_voltage_body>
+  <bloat_engineerexpanded_manual_meter_voltage_note>Below Electrical skill [exact_skill] the values are a little off and take a moment to settle. The higher your skill, the smaller the faults the cards show.</bloat_engineerexpanded_manual_meter_voltage_note>
+  <bloat_engineerexpanded_manual_meter_values_title>Resistance, Leakage, Heat</bloat_engineerexpanded_manual_meter_values_title>
+  <bloat_engineerexpanded_manual_meter_values_body>{k}RES{/k}: contact resistance. A clean box reads well under 1 ohm. Several ohms mean {f}corroded contacts{/f}; a {f}loose terminal{/f} adds a little.\n\n{k}LEAK{/k}: current escaping to ground. It should be 0 mA. {f}Moisture{/f} and {f}scorched insulation{/f} both raise it. A tape patch hides most of the insulation's share.\n\n{k}TEMP{/k}: the temperature in the housing. About [ambient_temp] °C is normal. From [hot_temp] °C the box shows orange, at [scorch_temp] °C the insulation starts to scorch, at [trip_temp] °C the breaker trips, and at [fire_temp] °C the box burns.</bloat_engineerexpanded_manual_meter_values_body>
+
+  <!-- Chapter: What Breaks a Box -->
+  <bloat_engineerexpanded_manual_cause_flood_title>Flooding</bloat_engineerexpanded_manual_cause_flood_title>
+  <bloat_engineerexpanded_manual_cause_flood_chain>Water|Moisture|Corrosion and shorts|Breaker trips</bloat_engineerexpanded_manual_cause_flood_chain>
+  <bloat_engineerexpanded_manual_cause_flood_body>A {k}sealed{/k} housing stands about [flood_seconds] seconds under water before any gets in, and recovers once it is out of the water. An {k}open{/k} housing floods within seconds.\n\nWith {f}moisture{/f} inside, a live box suffers in steps:\n\nfrom [wet_corrosion] %: the contacts corrode quickly;\nfrom [wet_short] %: it shorts, and soon blows its fuse;\nat [trip_moisture] %: the breaker trips.\n\nThe moisture stays until someone dries it. From [wet_fuse] %, the fuse blows when the box is switched on again.</bloat_engineerexpanded_manual_cause_flood_body>
+  <bloat_engineerexpanded_manual_cause_wear_title>Wear Under Way</bloat_engineerexpanded_manual_cause_wear_title>
+  <bloat_engineerexpanded_manual_cause_wear_body>A powered box ages while the submarine is under way. Its contacts {f}corrode{/f} slowly and its terminals {f}work loose{/f}. Docked at a friendly outpost, nothing wears.\n\nA new box takes about [wear_minutes] minutes to turn yellow. Every box has its own pace, between [wear_minutes_fastest] and [wear_minutes_slowest] minutes, so they come due one by one. Terminals last about [terminal_wear_minutes] minutes.\n\nWear is kept from one mission to the next. It is work for the next stop, not for the middle of a fight. The server's Passive Wear Rate setting scales all of it.</bloat_engineerexpanded_manual_cause_wear_body>
+  <bloat_engineerexpanded_manual_cause_wear_note>A fine-tuned box wears at [tune_wear] % of this pace.</bloat_engineerexpanded_manual_cause_wear_note>
+  <bloat_engineerexpanded_manual_cause_surge_title>Overvoltage</bloat_engineerexpanded_manual_cause_surge_title>
+  <bloat_engineerexpanded_manual_cause_surge_chain>Overvoltage|Surge buffer fills|Fuse blows</bloat_engineerexpanded_manual_cause_surge_chain>
+  <bloat_engineerexpanded_manual_cause_surge_body>When the grid's voltage rises above what a box is built for, its {k}surge buffer{/k} fills: quickly in a strong surge, slowly in a mild one. Between surges it drains again, so a short spike does nothing.\n\nWhen the buffer is full, the {t}fuse{/t} blows and the box goes dark. That is the fuse doing its job: nothing else is harmed.\n\nWith a {f}bridged fuse{/f} there is nothing to blow. The surge then burns the capacitor ([bypass_capacitor] % damage) and the insulation ([bypass_insulation] %), heats the box and can set it on fire.</bloat_engineerexpanded_manual_cause_surge_body>
+  <bloat_engineerexpanded_manual_cause_impact_title>Impacts and Explosions</bloat_engineerexpanded_manual_cause_impact_title>
+  <bloat_engineerexpanded_manual_cause_impact_body>Collisions, explosions and weapon hits no longer chip away at a box's condition. They {k}shake{/k} it. Light knocks are absorbed. Enough of them in a short time, or one heavy blow, and a {f}terminal works loose{/f} by [impact_loose] %.\n\nA very heavy blow or an EMP also strains the electronics. When that adds up, the {f}capacitor{/f} takes [emp_capacitor] % damage.\n\nFrom [cutout_loose] %, a loose terminal makes the box {k}cut out{/k} for a moment every few seconds, more often the looser it is. Everything behind the box flickers.</bloat_engineerexpanded_manual_cause_impact_body>
+  <bloat_engineerexpanded_manual_cause_heat_title>Heat</bloat_engineerexpanded_manual_cause_heat_title>
+  <bloat_engineerexpanded_manual_cause_heat_chain>Resistance|Heat|Scorched insulation|Fire</bloat_engineerexpanded_manual_cause_heat_chain>
+  <bloat_engineerexpanded_manual_cause_heat_body>A box idles at about [ambient_temp] °C. Under power, its faults heat it: {f}corroded contacts{/f} most of all, then {f}scorched insulation{/f}, {f}loose terminals{/f} and surges.\n\nAt [scorch_temp] °C the insulation starts to scorch, which makes more heat. At [trip_temp] °C the breaker trips and the box cools down. Find the cause before you switch it on again.\n\nA box at [fire_temp] °C, or one whose insulation is scorched beyond [fire_insulation] % with no tape on it, starts a {w}fire{/w} after [fire_delay] seconds. A bridged fuse keeps the breaker from tripping.</bloat_engineerexpanded_manual_cause_heat_body>
+  <bloat_engineerexpanded_manual_cause_sabotage_title>Sabotage</bloat_engineerexpanded_manual_cause_sabotage_title>
+  <bloat_engineerexpanded_manual_cause_sabotage_body>A traitor with a {t}Screwdriver{/t} and an open housing can tamper with a box. Nothing breaks on the spot. The terminals are worked loose to [sabotage_loose] %, the insulation is nicked to [sabotage_insulation] %, and any fine-tuning is lost.\n\nThe box then cuts out and runs hot. It looks worn, not tampered with.\n\nBoth faults are repaired the usual way. If a box you serviced an hour ago is suddenly loose and scorched, ask who was near it.</bloat_engineerexpanded_manual_cause_sabotage_body>
+
+  <!-- Chapter: Proper Repairs -->
+  <bloat_engineerexpanded_manual_fix_moisture_title>Internal Moisture</bloat_engineerexpanded_manual_fix_moisture_title>
+  <bloat_engineerexpanded_manual_fix_moisture_needs>{t}Compressed Air Spray{/t}. Breaker off.</bloat_engineerexpanded_manual_fix_moisture_needs>
+  <bloat_engineerexpanded_manual_fix_moisture_body>Open the housing and drag the {t}Compressed Air Spray{/t} onto the Maintenance window. One use dries the box completely, however wet it was.\n\nDrying comes {k}first{/k}. Wet contacts cannot be scrubbed clean, and a fuse put into a wet box blows.\n\nThe water must be out of the room as well: a box that is still under water is wet again in moments.</bloat_engineerexpanded_manual_fix_moisture_body>
+  <bloat_engineerexpanded_manual_fix_moisture_note>Keep the breaker off until the box is dry. From [wet_fuse] % moisture, switching on blows the fuse. With a bridged fuse it scorches the wiring and starts a fire instead.</bloat_engineerexpanded_manual_fix_moisture_note>
+  <bloat_engineerexpanded_manual_fix_corrosion_title>Corroded Contacts</bloat_engineerexpanded_manual_fix_corrosion_title>
+  <bloat_engineerexpanded_manual_fix_corrosion_needs>{t}Steel Wool{/t}. Breaker off, box dry.</bloat_engineerexpanded_manual_fix_corrosion_needs>
+  <bloat_engineerexpanded_manual_fix_corrosion_body>Corrosion is resistance. The box wastes power, which the whole grid has to supply, and it runs hot.\n\nDrag {t}Steel Wool{/t} onto the Maintenance window. On dry, dead contacts one scrub removes all of the corrosion.\n\nFrom [wet_cleaning] % moisture a scrub only takes off [wet_cleaning_effect] points, and the rest grows back. Dry the box first.</bloat_engineerexpanded_manual_fix_corrosion_body>
+  <bloat_engineerexpanded_manual_fix_corrosion_note>Steel wool conducts. On live contacts it shorts: you are shocked, the fuse blows, and the scrub is wasted.</bloat_engineerexpanded_manual_fix_corrosion_note>
+  <bloat_engineerexpanded_manual_fix_fuse_title>Blown Fuse</bloat_engineerexpanded_manual_fix_fuse_title>
+  <bloat_engineerexpanded_manual_fix_fuse_needs>{t}Electrical Fuse{/t}. Box dry.</bloat_engineerexpanded_manual_fix_fuse_needs>
+  <bloat_engineerexpanded_manual_fix_fuse_body>A blown fuse cuts the box off completely: it reads 0 V and passes nothing on. The fuse is never the cause. Something filled the surge buffer: an overvoltage, water in the housing, or a tool on live parts.\n\nRemove the cause, then drag a new {t}Electrical Fuse{/t} onto the window. A new fuse also replaces a wire bridge.\n\nIf fuses keep blowing, look at the reactor and the batteries: the voltage on the grid is too high.</bloat_engineerexpanded_manual_fix_fuse_body>
+  <bloat_engineerexpanded_manual_fix_fuse_note>A fuse put into a box with the breaker on and [wet_fuse] % moisture or more blows at once.</bloat_engineerexpanded_manual_fix_fuse_note>
+  <bloat_engineerexpanded_manual_fix_loose_title>Loose Terminal</bloat_engineerexpanded_manual_fix_loose_title>
+  <bloat_engineerexpanded_manual_fix_loose_needs>{t}Soldering Iron{/t}. Breaker off.</bloat_engineerexpanded_manual_fix_loose_needs>
+  <bloat_engineerexpanded_manual_fix_loose_body>A loose terminal makes the box cut out and adds heat. Every heavy blow loosens it further.\n\n{k}Reflowing{/k} the joints is the proper repair: drag the {t}Soldering Iron{/t} onto the window. It removes the fault entirely.\n\nBelow Electrical skill [cold_solder_skill] a joint can come out {f}cold{/f}: your hand is burnt, the terminal stays partly loose, and you solder again.\n\nTightening with a Screwdriver is the quick way. See Workarounds.</bloat_engineerexpanded_manual_fix_loose_body>
+  <bloat_engineerexpanded_manual_fix_loose_note>Never solder a live box. See Arc Flash in the Safety chapter.</bloat_engineerexpanded_manual_fix_loose_note>
+  <bloat_engineerexpanded_manual_fix_capacitor_title>Failed Capacitor</bloat_engineerexpanded_manual_fix_capacitor_title>
+  <bloat_engineerexpanded_manual_fix_capacitor_needs>{t}Capacitor{/t}, {t}Soldering Iron{/t}. Breaker off.</bloat_engineerexpanded_manual_fix_capacitor_needs>
+  <bloat_engineerexpanded_manual_fix_capacitor_body>The capacitor smooths the supply. A damaged one makes the box draw an unsteady load, and everything on that grid sees a wavering voltage: lights flicker, the voltage reading jumps.\n\nSurges through a bridged fuse damage it, and so do very heavy blows and arc flashes. Without a {t}Multimeter{/t} this fault shows no card at all.\n\nCarry a {t}Soldering Iron{/t} and drag a new {t}Capacitor{/t} onto the window. There is no workaround: a box with a bad capacitor keeps running, badly.</bloat_engineerexpanded_manual_fix_capacitor_body>
+  <bloat_engineerexpanded_manual_fix_capacitor_note>Breaker off first. Soldering a live box ends in an arc flash, which leaves the capacitor worse than before.</bloat_engineerexpanded_manual_fix_capacitor_note>
+  <bloat_engineerexpanded_manual_fix_insulation_title>Scorched Insulation</bloat_engineerexpanded_manual_fix_insulation_title>
+  <bloat_engineerexpanded_manual_fix_insulation_needs>{t}Wire{/t} or {t}Copper{/t}, {t}Screwdriver{/t}. Breaker off.</bloat_engineerexpanded_manual_fix_insulation_needs>
+  <bloat_engineerexpanded_manual_fix_insulation_body>Scorched wiring leaks current. That is a heavy extra load on the grid and still more heat, which scorches more. Beyond [fire_insulation] % untaped damage, a live box catches fire.\n\nDrag {t}Wire{/t} or {t}Copper{/t} onto the fault's card to {k}rewire{/k} it. One piece replaces all damaged leads and removes any tape.\n\nRewiring can be done live, at the usual risk of a shock.</bloat_engineerexpanded_manual_fix_insulation_body>
+  <bloat_engineerexpanded_manual_fix_insulation_note>Wire dropped on the window goes where it is needed most. To be sure, drop it on a card: the fuse card bridges, the insulation card rewires.</bloat_engineerexpanded_manual_fix_insulation_note>
+
+  <!-- Chapter: Workarounds -->
+  <bloat_engineerexpanded_manual_workaround_bypass_title>Bridging a Fuse</bloat_engineerexpanded_manual_workaround_bypass_title>
+  <bloat_engineerexpanded_manual_workaround_bypass_needs>{t}Wire{/t} or {t}Copper{/t}, and a blown fuse.</bloat_engineerexpanded_manual_workaround_bypass_needs>
+  <bloat_engineerexpanded_manual_workaround_bypass_body>No fuse on board? Drag {t}Wire{/t} or {t}Copper{/t} onto the card of the blown fuse. The box works again at once and shows yellow.\n\n{k}The price:{/k} no surge protection. The next overvoltage goes straight into the capacitor and the insulation, and the breaker no longer trips on heat or moisture.\n\n{k}Fine{/k} to get a room back in a fight.\n{k}Not fine{/k} to leave for the next mission. A real fuse replaces the bridge.</bloat_engineerexpanded_manual_workaround_bypass_body>
+  <bloat_engineerexpanded_manual_workaround_bypass_note>A bridged box that is switched on wet does not blow anything. It burns.</bloat_engineerexpanded_manual_workaround_bypass_note>
+  <bloat_engineerexpanded_manual_workaround_tape_title>Taping Insulation</bloat_engineerexpanded_manual_workaround_tape_title>
+  <bloat_engineerexpanded_manual_workaround_tape_needs>{t}Electrical Tape{/t}.</bloat_engineerexpanded_manual_workaround_tape_needs>
+  <bloat_engineerexpanded_manual_workaround_tape_body>Drag {t}Electrical Tape{/t} onto the window to wrap scorched wiring. The damage stays, but taped wiring leaks far less, heats far less, and does not catch fire by itself.\n\n{k}The price:{/k} tape does not heal. If the box still reaches [scorch_temp] °C, the damage grows under the tape, and at [tape_melt] % the tape melts off.\n\n{k}Fine{/k} when the heat came from something you have repaired.\n{k}Not fine{/k} on a box that is still corroded or loose.</bloat_engineerexpanded_manual_workaround_tape_body>
+  <bloat_engineerexpanded_manual_workaround_tape_note>Rewire at the next quiet moment. Tape hides most of the leakage from the Multimeter, not from the wiring.</bloat_engineerexpanded_manual_workaround_tape_note>
+  <bloat_engineerexpanded_manual_workaround_tighten_title>Tightening a Terminal</bloat_engineerexpanded_manual_workaround_tighten_title>
+  <bloat_engineerexpanded_manual_workaround_tighten_needs>{t}Screwdriver{/t}.</bloat_engineerexpanded_manual_workaround_tighten_needs>
+  <bloat_engineerexpanded_manual_workaround_tighten_body>Drag a {t}Screwdriver{/t} onto the card of the loose terminal. One go takes off between [tighten_min] % and all of the looseness, depending on your Electrical skill. Repeat it until the card is gone.\n\nIt needs no part and no dead box, which makes it the repair for a fight. Live, it carries the usual risk of a shock.\n\n{k}The price{/k} is small: a terminal tightened all the way is as good as a soldered one. Soldering gets there in one step.</bloat_engineerexpanded_manual_workaround_tighten_body>
+
+  <!-- Chapter: Cascades to Avoid -->
+  <bloat_engineerexpanded_manual_cascade_flood_title>The Flood Cascade</bloat_engineerexpanded_manual_cascade_flood_title>
+  <bloat_engineerexpanded_manual_cascade_flood_chain>Flooding|Moisture|Corrosion|Heat|Scorched insulation|Fire</bloat_engineerexpanded_manual_cascade_flood_chain>
+  <bloat_engineerexpanded_manual_cascade_flood_body>One leak, left alone, walks a box through most of this book.\n\nWater gets into the housing. The wet, live contacts corrode. Corrosion makes heat, heat scorches the insulation, scorched insulation makes more heat, and the box burns.\n\nThe breaker and the fuse are there to stop this: the breaker trips at [trip_moisture] % moisture or [trip_temp] °C. The cascade only runs its course in a box whose {f}fuse is bridged{/f}, or one that somebody keeps switching back on.</bloat_engineerexpanded_manual_cascade_flood_body>
+  <bloat_engineerexpanded_manual_cascade_flood_note>Break it at the first link: pump the room dry, dry the box, then scrub the contacts.</bloat_engineerexpanded_manual_cascade_flood_note>
+  <bloat_engineerexpanded_manual_cascade_shortcut_title>The Shortcut Trap</bloat_engineerexpanded_manual_cascade_shortcut_title>
+  <bloat_engineerexpanded_manual_cascade_shortcut_chain>Blown fuse|Wire bridge|Next surge|Capacitor and wiring burn|Fire</bloat_engineerexpanded_manual_cascade_shortcut_chain>
+  <bloat_engineerexpanded_manual_cascade_shortcut_body>The fuse blew because the voltage was too high. A wire bridge brings the box back, and nobody looks for the reason.\n\nThe next surge finds no fuse. It burns the capacitor and the insulation and heats the box until it ignites. The breaker does not trip for a bridged box.\n\nNow the repair takes a capacitor, wire, a fuse and a fire extinguisher, where a single fuse would have done.</bloat_engineerexpanded_manual_cascade_shortcut_body>
+  <bloat_engineerexpanded_manual_cascade_shortcut_note>Bridge if you must. Then deal with the overvoltage, and fit a real fuse before you leave the room.</bloat_engineerexpanded_manual_cascade_shortcut_note>
+
+  <!-- Chapter: Safety -->
+  <bloat_engineerexpanded_manual_safety_live_title>Live Work</bloat_engineerexpanded_manual_safety_live_title>
+  <bloat_engineerexpanded_manual_safety_live_body>With the breaker off, a box is dead and no repair can shock you. Opening the housing, tightening and rewiring can also be done {k}live{/k}, at a risk.\n\nThe chance of a shock is [shock_chance] % each time. Protection adds up and takes its share off that chance:\n\n{t}Insulated Screwdriver{/t}: [vde_protection] %\nElectrical skill: up to [skill_protection] %\nEngineer's clothing or a safety harness: [workwear_protection] %\nA PUCS or a hazmat suit: [suit_protection] %\n\nA shock burns, stuns and throws you back.</bloat_engineerexpanded_manual_safety_live_body>
+  <bloat_engineerexpanded_manual_safety_live_note>In water the chance is [shock_chance_wet] % and all protection counts for a quarter. Never work live in a flooded room.</bloat_engineerexpanded_manual_safety_live_note>
+  <bloat_engineerexpanded_manual_safety_open_title>The Open Housing</bloat_engineerexpanded_manual_safety_open_title>
+  <bloat_engineerexpanded_manual_safety_open_body>An open housing has no seal. Water floods it in seconds, where a sealed box would have lasted most of a minute.\n\nOpen and live, it is a danger to the whole room. Anyone standing in water within [open_reach] metres of it is shocked: burnt, stunned and thrown back. Ankle-deep water is enough, and it strikes again every [open_pause] seconds.\n\nAn open box shows yellow on the Status Monitor, and a badge marks it in the room.</bloat_engineerexpanded_manual_safety_open_body>
+  <bloat_engineerexpanded_manual_safety_open_note>Close every housing when you are done, and switch the breaker off before you walk away from an open one.</bloat_engineerexpanded_manual_safety_open_note>
+  <bloat_engineerexpanded_manual_safety_arc_title>Arc Flash</bloat_engineerexpanded_manual_safety_arc_title>
+  <bloat_engineerexpanded_manual_safety_arc_body>Two tools must never touch live parts.\n\nThe {t}Soldering Iron{/t} on a live box causes an {w}arc flash{/w}: heavy burns, a long stun, a blown fuse and [arc_capacitor] % damage to the capacitor.\n\n{t}Steel Wool{/t} on live contacts shorts them: a shock, a blown fuse and a wasted scrub.\n\nBoth are over in an instant, so there is no time to change your mind. Check the breaker before you drag either one.</bloat_engineerexpanded_manual_safety_arc_body>
+  <bloat_engineerexpanded_manual_safety_arc_note>Live means: breaker on, fuse intact or bridged, and voltage on the grid. If in doubt, switch it off.</bloat_engineerexpanded_manual_safety_arc_note>
+
+  <!-- Chapter: Bots -->
+  <bloat_engineerexpanded_manual_bots_title>What Bots Do</bloat_engineerexpanded_manual_bots_title>
+  <bloat_engineerexpanded_manual_bots_body>A bot on repair duty services Junction Boxes as you would. It takes every box that shows {o}orange{/o} or {r}red{/r}: a bot you ordered to repair, and an engineer of its own accord.\n\nIt works in the proper order: breaker off, open, dry, new fuse, scrub, tighten, capacitor, rewire, close, breaker on. It uses real tools and parts, and fetches what it does not carry from the submarine.\n\nA bot never bridges a fuse, tapes wiring or fine-tunes. It replaces a bridge with a real fuse and tape with new wire.</bloat_engineerexpanded_manual_bots_body>
+  <bloat_engineerexpanded_manual_bots_note>A bot that cannot find a part says so, does the rest and leaves the box alone for [bot_retry_minutes] minutes. Keep fuses, wire and steel wool in the cabinets.</bloat_engineerexpanded_manual_bots_note>
+
+  <!-- Chapter: Fine-Tuning -->
+  <bloat_engineerexpanded_manual_tuning_title>Fine-Tuning</bloat_engineerexpanded_manual_tuning_title>
+  <bloat_engineerexpanded_manual_tuning_needs>{t}Screwdriver{/t}, {t}Multimeter{/t}. Electrical skill [tune_skill] or an overclocking talent.</bloat_engineerexpanded_manual_tuning_needs>
+  <bloat_engineerexpanded_manual_tuning_body>A box in perfect order can be calibrated. Open it and drag a {t}Screwdriver{/t} onto the Internals Nominal card.\n\nA fine-tuned box wears at [tune_wear] % of the usual pace, and a surge fills its buffer [tune_surge] % more slowly. It gives no extra power.\n\nThe tuning fades under power and is gone after about [tune_minutes] minutes. A new fault does not remove it; sabotage does.\n\nThe box must have no fault and no provisional fix: no bridge, no tape, not even light wear.</bloat_engineerexpanded_manual_tuning_body>
+  <bloat_engineerexpanded_manual_tuning_note>Tune a box right after a full service at an outpost: it starts the mission clean and stays clean longer.</bloat_engineerexpanded_manual_tuning_note>
 </infotexts>

@@ -5,14 +5,15 @@ using EngineerExpanded.Core;
 namespace EngineerExpanded.Simulation;
 
 /// <summary>
-/// Puts a first supply of spare parts into the crew's submarine, once per submarine and campaign (every
+/// Puts a first supply of spare parts and the Field Manual into the crew's submarine, once per submarine and campaign (every
 /// round outside a campaign, where the submarine is new each time). The game's own stocking of cabinets is
 /// no help here: it runs only when a submarine is outfitted for the first time, so a running campaign would
 /// get nothing, and it silently drops an item when the cabinet happens to be full.
 /// </summary>
 public static class StarterKit
 {
-    private static readonly (Identifier Item, int Amount)[] Contents =
+    /// <summary>What a submarine gets. The Field Manual lists these amounts (<see cref="Manual.ManualFacts"/>).</summary>
+    public static readonly (Identifier Item, int Amount)[] Contents =
     {
         (ItemIds.Fuse, 4),
         (ItemIds.SteelWool, 2),
@@ -20,6 +21,7 @@ public static class StarterKit
         (ItemIds.ElectricalTape, 2),
         (ItemIds.Capacitor, 2),
         (ItemIds.SolderingIron, 1),
+        (ItemIds.FieldManual, 1),
     };
 
     // Where the parts go, best first: the tags submarine builders give their cabinets, then any locker.
@@ -36,7 +38,22 @@ public static class StarterKit
     {
         if (GameMain.NetworkMember is { IsClient: true }) { return; }
         if (gameSession?.GameMode is not CampaignMode) { Supplied.Clear(); }
+        SupplyMainSubs();
+    }
 
+    /// <summary>
+    /// Hands the kit out again as the start of a round would, for the console command ee_kit: of a new
+    /// campaign (or a round outside one), or of the campaign that is already running.
+    /// </summary>
+    public static void DebugSupply(bool newCampaign)
+    {
+        if (GameMain.NetworkMember is { IsClient: true }) { return; }
+        if (newCampaign) { Supplied.Clear(); }
+        SupplyMainSubs();
+    }
+
+    private static void SupplyMainSubs()
+    {
         foreach (Submarine sub in Submarine.MainSubs)
         {
             if (sub?.Info == null || !sub.Info.IsPlayer || Supplied.Contains(sub.Info.Name)) { continue; }
