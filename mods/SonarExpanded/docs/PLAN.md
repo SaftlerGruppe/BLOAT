@@ -622,6 +622,11 @@ Code: `Hearing/WaterfallLook.cs` (colour scale, thresholds, beam), `Hearing/Hear
   at 853 m in open water, about -20 dB behind its 30 dB of rock) was marked every 30 to 40 s this way. Now a new contact
   casts its ray in `GetOrCreate`, `UpdateContacts` leaves a contact with unknown rock unjudged (and counts it), and the
   waterfall draws nothing for it.
+- **Who decided what (D39):** the owner's rule is the sentence in D39. The four choices below (marks all round, the
+  corner text on "shows now" with the 4 s hold, thresholds and colours unchanged, sound unchanged) were made by the
+  coordinator for the absent owner and are **to confirm**. Marks all round is the one to look at: off-beam smears and
+  rim ticks stay for a contact that the waterfall would show only once the ring points at it, wider than the owner's
+  literal words.
 - **Rock known before a contact is judged** (also the rule for the `drive` step: a driven update judges contacts like a
   panel does, so the old free pass is gone there too).
 - **Two states, one computation:** "would show" (gain 1: `LastHeard`, `IsHeard`) and "shows now" (the beam's gain at the
@@ -633,10 +638,19 @@ Code: `Hearing/WaterfallLook.cs` (colour scale, thresholds, beam), `Hearing/Hear
   (idle callers stay findable).
 - **Debug view** prints rock in dB and in cells, and whether the contact would show and shows.
 - **Counters** (`bloat_sonarexpanded_hearingcalls`, `TRUTH` lines): `LABEL WITHOUT TRACE` is counted in
-  `Waterfall.ComputeRow`: the named contact's own contribution to the drawn row, blurred and divided by the known
+  `Waterfall.ComputeRow`: the own contribution to the drawn row of every contact that shows under the beam (not only the
+  one holding the label: one that takes the label over already has its trace; per measured contact and row one copy of
+  160 bands, one blur of 80 columns and one pass over them, a few contacts at most, at 6.7 rows per second), blurred and divided by the known
   background, at least `Waterfall.TraceFloorDb` (1 dB, below both thresholds on purpose, so a 0.15 s row that misses the
   one frame of a call cannot fail the check; a contact behind rock draws hundredths of a dB). A label gets 0.6 s of grace
-  at its start and at its end. `aim <species>` points the ring at the nearest contact of that species.
+  at its start and at its end. `aim <species>` points the ring at the nearest living or hidden creature of that species,
+  whether or not it has a contact (a creature that is never heard has one only for the length of a call). The report
+  prints one `TRUTH SOURCE` line per source from `Hearing/TruthRecords.cs` (a small per-round record, at most 64 sources,
+  cleared by the round hooks, no allocation per frame), so it does not depend on the instant it is printed.
+- **A hidden creature the game switches on** jumps from its spot to its real place: the rock ray is cast again in the
+  frame its hidden state flips (`Contact.WasHidden`).
+- **Ray cost:** a contact that is never heard is removed after each call and made again at the next, so its ray is cast
+  per call, not once: about one ray per call, a few per second on a busy level (cost per ray not measured).
 - **Sound:** the mod plays no sound for a contact (`SoundEvents` only records; made-up calls are only recorded). What the
   player hears is the game's own creature audio, which plays within the call's vanilla range also through rock. Left as it
   is (decision 4 of the unit, to confirm by the owner).
@@ -647,7 +661,9 @@ Code: `Hearing/WaterfallLook.cs` (colour scale, thresholds, beam), `Hearing/Hear
   lines then heard at about 0.55 x today's distance, calls at about 0.85 x); B, keep them and move the ramp so the floor
   is transparent and 1.5 dB already a clear colour (D33 scale changes, the floor's speckle shows more); C, leave it. The
   two numbers are `WaterfallLook.VisibleLineDb` / `VisibleCallDb`, the scale `FloorOffsetDb` / `ScaleDb` / `Ramp`.
-- **Scenario:** `tests/client/waterfall_truth.json`. `hidden_groups_heard.json` no longer asserts that a hidden contact
+- **Scenarios:** `tests/client/waterfall_truth.json` and `tests/client/hidden_group_shows.json` (the second needs a
+  position found in a client round; nothing pins D38's positive case until it has run).
+- **Scenario (first):** `tests/client/waterfall_truth.json`. `hidden_groups_heard.json` no longer asserts that a hidden contact
   is heard: at the locked start of cx3/45 none has clear water to the submarine.
 
 ## 6. Questions

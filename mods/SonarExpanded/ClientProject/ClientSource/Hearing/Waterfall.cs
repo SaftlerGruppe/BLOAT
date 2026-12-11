@@ -89,8 +89,6 @@ internal sealed class Waterfall : IDisposable
 
     public int LabelWithoutTrace { get; private set; }
 
-    /// <summary>True once, in this round, a contact was drawn on the rows, marked on the display and named in the corner at the same time.</summary>
-    public bool ShownMarkedAndLabelled { get; private set; }
 
     private Contact? labelled;
     private double labelledSince;
@@ -98,7 +96,6 @@ internal sealed class Waterfall : IDisposable
     private readonly float[] traceDelta = new float[Bands.Count];
     private readonly float[] traceColumns = new float[Columns];
     private readonly float[] traceBlurred = new float[Columns];
-    private bool traceActive;
 
     public Waterfall()
     {
@@ -167,7 +164,7 @@ internal sealed class Waterfall : IDisposable
         if (now - labelledSince < TraceGraceSeconds) { return; }
         LabelFrames++;
         if (!traced) { LabelWithoutTrace++; }
-        if (traced && contact.Visibility(now) > 0.0f) { ShownMarkedAndLabelled = true; }
+        TruthRecords.NoteLabelled(contact, traced, now);
     }
 
     private void ComputeRow(HearingModel hearing, double now)
@@ -183,15 +180,21 @@ internal sealed class Waterfall : IDisposable
         WaterfallLook.AddOwnEngine(power, hearing.SelfNoise.EngineThrottle);
         WaterfallLook.AddOwnEngine(background, hearing.SelfNoise.EngineThrottle);
 
-        // Only the contact named in the corner is measured on its own, for the test check (TraceFloorDb).
-        traceActive = false;
+        // The blur and the known background are final here, so a contact's own drawn trace can be measured as it is added.
+        // Low skill makes lines wider and softer (sigma in columns); the evening-out below keeps them visible.
+        blur.Update(WaterfallLook.BlurSigma(hearing.HelmSkill));
+        WaterfallLook.ToColumns(background, columns);
+        blur.Apply(columns, backgroundColumns);
+
         foreach (Contact contact in contacts)
         {
             // A contact whose rock was never measured draws nothing: damping 0 would draw it unblocked (issue 52).
             if (!contact.RockKnown) { continue; }
             float gain = BeamGain(contact.Bearing) * Bands.FromDb(-contact.RockDb);
             if (gain < 1e-4f) { continue; }
-            bool measure = ReferenceEquals(contact, BeamContact);
+            // For the test check (TraceFloorDb): every contact that shows under the beam is measured on its own, not only
+            // the one holding the label, so one that takes the label over already has its trace. A few contacts at most.
+            bool measure = contact.IsShown(now) && BeamGain(contact.Bearing) >= WaterfallLook.UnderBeamGain;
             if (measure) { Array.Copy(power, traceBefore, power.Length); }
 
             if (!float.IsNegativeInfinity(contact.ContinuousDb))
@@ -235,8 +238,13 @@ internal sealed class Waterfall : IDisposable
 
             if (measure)
             {
+                // How far this contact's own noise stands above the known background on this row, as drawn.
                 for (int b = 0; b < Bands.Count; b++) { traceDelta[b] = Math.Max(power[b] - traceBefore[b], 0.0f); }
-                traceActive = true;
+                WaterfallLook.ToColumns(traceDelta, traceColumns);
+                blur.Apply(traceColumns, traceBlurred);
+                float ratio = 0.0f;
+                for (int c = 0; c < Columns; c++) { ratio = Math.Max(ratio, traceBlurred[c] / backgroundColumns[c]); }
+                if (Bands.ToDb(1.0f + ratio) >= TraceFloorDb) { contact.LastDrawnTrace = now; }
             }
         }
 
@@ -251,10 +259,6 @@ internal sealed class Waterfall : IDisposable
             }
         }
 
-        // Low skill makes lines wider and softer (sigma in columns); the evening-out below keeps them visible.
-        blur.Update(WaterfallLook.BlurSigma(hearing.HelmSkill));
-        WaterfallLook.ToColumns(background, columns);
-        blur.Apply(columns, backgroundColumns);
         WaterfallLook.ToColumns(power, columns);
         blur.Apply(columns, blurred);
 
@@ -262,15 +266,6 @@ internal sealed class Waterfall : IDisposable
         for (int c = 0; c < Columns; c++)
         {
             row[c] = Bands.ToDb(blurred[c]) - Bands.ToDb(backgroundColumns[c]);
-        }
-        if (traceActive && BeamContact is { } named)
-        {
-            // How far the named contact's own noise stands above the known background on this row, as drawn.
-            WaterfallLook.ToColumns(traceDelta, traceColumns);
-            blur.Apply(traceColumns, traceBlurred);
-            float ratio = 0.0f;
-            for (int c = 0; c < Columns; c++) { ratio = Math.Max(ratio, traceBlurred[c] / backgroundColumns[c]); }
-            if (Bands.ToDb(1.0f + ratio) >= TraceFloorDb) { named.LastDrawnTrace = now; }
         }
         head = (head + 1) % Rows;
         filled = Math.Min(filled + 1, Rows);

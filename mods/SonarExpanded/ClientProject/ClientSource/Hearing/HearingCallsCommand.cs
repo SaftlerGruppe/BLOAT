@@ -59,6 +59,7 @@ internal static class HearingCallsCommand
     {
         driven = null;
         everHeard.Clear();
+        TruthRecords.Clear();
     }
 
     /// <summary>The first nav terminal of the main submarine that has the hydrophones.</summary>
@@ -96,7 +97,11 @@ internal static class HearingCallsCommand
         }
     }
 
-    /// <summary>Turns the ring onto the nearest contact of the species, by its true position (hidden ones included).</summary>
+    /// <summary>
+    /// Turns the ring onto the nearest creature of the species, by its true position: the living creatures of the
+    /// character list and the creatures an event holds hidden at a spot, whether or not the hydrophones have a contact for
+    /// it now (a creature that is never heard has a contact only for the length of one call).
+    /// </summary>
     private static void Aim(string species)
     {
         if (!FindTerminal(out SonarExpandedConsole console, out Sonar sonar))
@@ -107,27 +112,39 @@ internal static class HearingCallsCommand
         Vector2 origin = sonar.GetTransducerPos();
         Character? nearest = null;
         float nearestDistance = float.MaxValue;
-        foreach (Contact contact in console.Hearing.Contacts)
+        foreach (Character character in Character.CharacterList)
         {
-            if (contact.Source is not Character character
-                || !character.SpeciesName.Value.Equals(species, StringComparison.OrdinalIgnoreCase)) { continue; }
-            float distance = Vector2.Distance(HiddenGroups.PositionOf(character), origin);
-            if (distance < nearestDistance)
-            {
-                nearest = character;
-                nearestDistance = distance;
-            }
+            if (character.Removed || character.IsDead || character.IsHuman) { continue; }
+            Consider(character, species, origin, ref nearest, ref nearestDistance);
+        }
+        foreach ((Character character, HiddenGroups.Spot _) in HiddenGroups.Spots)
+        {
+            if (character.Removed || character.IsDead) { continue; }
+            Consider(character, species, origin, ref nearest, ref nearestDistance);
         }
         if (nearest == null)
         {
-            Say($"AIM: no contact of species '{species}' on the terminal.");
+            Say($"AIM: no living or hidden creature of species '{species}' in the round.");
             return;
         }
         Vector2 diff = HiddenGroups.PositionOf(nearest) - origin;
         float bearing = MathF.Atan2(diff.Y, diff.X);
         // The ring is in screen orientation (Y down); the bearing is a world angle (Y up).
         sonar.SetPingDirection(new Vector2(MathF.Cos(bearing), -MathF.Sin(bearing)));
-        Say($"AIM: {nearest.SpeciesName.Value} {nearestDistance / 100:0} m, ring turned to its bearing.");
+        bool hasContact = console.Hearing.Contacts.Any(contact => contact.Source == nearest);
+        Say($"AIM: ring turned to {nearest.SpeciesName.Value} at {MathHelper.ToDegrees(bearing):0} degrees, {nearestDistance / 100:0} m, " +
+            $"contact {(hasContact ? "yes" : "no")}, hidden {(HiddenGroups.IsHidden(nearest) ? "yes" : "no")}.");
+    }
+
+    private static void Consider(Character character, string species, Vector2 origin, ref Character? nearest, ref float nearestDistance)
+    {
+        if (!character.SpeciesName.Value.Equals(species, StringComparison.OrdinalIgnoreCase)) { return; }
+        float distance = Vector2.Distance(HiddenGroups.PositionOf(character), origin);
+        if (distance < nearestDistance)
+        {
+            nearest = character;
+            nearestDistance = distance;
+        }
     }
 
     private static void Report()
@@ -163,8 +180,10 @@ internal static class HearingCallsCommand
     /// <summary>
     /// Issue 52: does what the hydrophones mark and name follow what the waterfall draws? The label counter is counted
     /// from what the waterfall really drew on the beam's rows (it only runs while the panel is open), not from the
-    /// model's own flags, so it can fail. Every counted line ends with a full stop so that a test's value 0 only
-    /// matches zero.
+    /// model's own flags, so it can fail. One <c>TRUTH SOURCE</c> line per source that had a contact this round, read from
+    /// <see cref="TruthRecords"/> (a contact that is never heard exists only for the length of a call, so the live list
+    /// cannot be relied on at the instant of the report). Every counted line ends with a full stop so that a test's
+    /// value 0 only matches zero.
     /// </summary>
     private static void ReportTruth(double now)
     {
@@ -180,19 +199,16 @@ internal static class HearingCallsCommand
         Say($"TRUTH JUDGED WITH UNKNOWN ROCK: {model.UnknownRockJudged}.");
         Say($"TRUTH LABEL FRAMES: {waterfall?.LabelFrames ?? 0}.");
         Say($"TRUTH LABEL WITHOUT TRACE: {waterfall?.LabelWithoutTrace ?? 0}.");
-        foreach (Contact contact in model.Contacts.Take(40))
+        int lines = 0;
+        foreach (TruthRecord record in TruthRecords.All)
         {
-            string name = contact.Source switch
-            {
-                Character character => character.SpeciesName.Value,
-                Submarine sub => sub.Info?.Name ?? "sub",
-                _ => "?"
-            };
-            Say($"TRUTH CONTACT: {name} {contact.Distance / 100:0} m, rock {contact.RockDb:0} dB ({contact.RockCells} cells), " +
-                $"would show {(contact.WouldShowNow ? "yes" : "no")}, shows {(contact.ShowsNow ? "yes" : "no")}, " +
-                $"marked {(contact.Visibility(now) > 0.0f ? "yes" : "no")}, labelled {(waterfall?.BeamContact == contact ? "yes" : "no")}.");
+            if (++lines > 40) { break; }
+            Say($"TRUTH SOURCE: {record.Species}, last {record.Distance / 100:0} m, " +
+                $"rock {record.RockDb:0} dB ({record.RockCells} cells), hidden {(record.Hidden ? "yes" : "no")}, would show {(record.EverWouldShow ? "yes" : "no")}, " +
+                $"showed {(record.EverShown ? "yes" : "no")}, marked {(record.EverMarked ? "yes" : "no")}, " +
+                $"labelled {(record.EverLabelled ? "yes" : "no")}.");
         }
-        Say(waterfall is { ShownMarkedAndLabelled: true } ? "TRUTH SHOWN, MARKED AND LABELLED: YES" : "TRUTH SHOWN, MARKED AND LABELLED: NO");
+        Say(TruthRecords.AnyShownMarkedAndLabelled() ? "TRUTH SHOWN, MARKED AND LABELLED: YES" : "TRUTH SHOWN, MARKED AND LABELLED: NO");
     }
 
     /// <summary>One line per event that had hidden calls in the window.</summary>

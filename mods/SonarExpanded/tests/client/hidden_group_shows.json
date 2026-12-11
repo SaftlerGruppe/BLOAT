@@ -1,0 +1,303 @@
+{
+  "name": "SonarExpanded, game client: a hidden group in clear water shows, is marked and is named only while its call shows (issue 52)",
+  "description": "docs/work/units/2026-12-12-waterfall-truth. Singleplayer game client only. Pins the corner-text half of the fix and the positive case of D38 with one creature: a hidden wreck group with clear water to the submarine. It has no swim noise, only a call about every 10 s. The old corner text (IsHeard and DisplayBearing) would hold its label through the 12 s call hold over rows that draw nothing; the new one names it only while the call's trace is on the beam's rows and at most 4 s after. 'aim' is repeated every 2 s for 45 s (several call cycles), with the nav terminal's panel open. PLACEHOLDER VALUES THE COORDINATOR FINDS IN A CLIENT ROUND: setup.round.sub_position (where the locked submarine goes: clear water to a hidden wreck or cave group but outside its spawn distance) and the species in the 'aim' lines and the assertion (here Mudraptor, the wreck group of the previous unit's run). In that run the wreck groups' spots on cx3/45 were at about (602 to 627, 68 to 73) metres, a cave group at about (93 to 139, 402 to 405); sub_position is in world units (metres x 100), so the first candidate puts the submarine about 50 m west of a wreck spot: 5000 units west of (61000, 7000), which is the PLACEHOLDER below. A few round starts settle it: the TRUTH SOURCE lines print each source's distance and rock in dB from the submarine; take a position where the group's line reads rock 0 dB or a few dB and 'hidden yes'. The panel is opened by teleporting the character to the helm of the locked submarine; the helm moves with sub_position, so the coordinator reads the real helm position from world_list after the first start and corrects the teleport step (also a placeholder). The assertion on the TRUTH SOURCE line cannot name the species (one text per line), so any hidden source that shows, is marked and is named satisfies it: check in the report that it is the aimed group.",
+  "setup": {
+    "mods": [
+      "SonarExpanded"
+    ],
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Dugong",
+      "level_seed": "cx3",
+      "difficulty": 45,
+      "jobs": [
+        "captain"
+      ],
+      "lock_sub": true,
+      "control": "first",
+      "sub_position": {
+        "x": 56000,
+        "y": 7000
+      }
+    },
+    "refs": {
+      "terminal": {
+        "kind": "item",
+        "tag": "navterminal",
+        "submarine": "main"
+      }
+    }
+  },
+  "steps": [
+    {
+      "tick": 3,
+      "comment": "The game creates every monster event's creatures hidden in the first frames of the round."
+    },
+    {
+      "call": "character_order",
+      "args": {
+        "character": "$crew1",
+        "action": "teleport",
+        "at": {
+          "x": 56000,
+          "y": 7000
+        }
+      },
+      "comment": "PLACEHOLDER, TO FIND BY THE COORDINATOR: the helm of the submarine at sub_position (the character must stand at the helm for the panel to open)."
+    },
+    {
+      "tick": 1
+    },
+    {
+      "call": "character_order",
+      "args": {
+        "character": "$crew1",
+        "action": "interact",
+        "target": "$terminal"
+      }
+    },
+    {
+      "tick": 5
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls"
+      }
+    }
+  ],
+  "assert": [
+    {
+      "log": "hidden yes, would show yes, showed yes, marked yes, labelled yes.",
+      "min": 1,
+      "comment": "The hidden group's own TRUTH SOURCE line: heard, drawn under the beam, marked and named."
+    },
+    {
+      "log": "TRUTH LABEL WITHOUT TRACE: 0.",
+      "min": 1
+    },
+    {
+      "log": "TRUTH LABEL FRAMES: 0.",
+      "max": 0
+    },
+    {
+      "log": "HIDDEN CALLS FAR FROM THEIR SPOT: 0.",
+      "min": 1
+    },
+    {
+      "log": "AIM: no",
+      "max": 0
+    },
+    {
+      "log": "no nav terminal",
+      "max": 0
+    }
+  ]
+}

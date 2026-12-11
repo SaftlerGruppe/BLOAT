@@ -50,6 +50,9 @@ internal sealed class Contact
     public int RockCells;
     public double RockCheckedAt = double.NegativeInfinity;
 
+    /// <summary>Whether the source was held hidden by an event when the ray was last cast; the ray is cast again when this flips.</summary>
+    public bool WasHidden;
+
     /// <summary>
     /// Whether the rock between the hydrophones and the contact has been measured. A contact is never judged before
     /// that: rock damping 0 would let a creature behind a rock wall count as heard (issue 52).

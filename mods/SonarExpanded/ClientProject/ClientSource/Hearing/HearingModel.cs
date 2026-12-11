@@ -285,6 +285,7 @@ internal sealed class HearingModel
             };
             contact.RockDb = Acoustics.RockDampingDb(Origin, HiddenGroups.PositionOf(source), out contact.RockCells);
             contact.RockCheckedAt = now;
+            contact.WasHidden = HiddenGroups.IsHidden(source);
             bySource.Add(source, contact);
             contacts.Add(contact);
         }
@@ -415,6 +416,16 @@ internal sealed class HearingModel
                 continue;
             }
 
+            // A hidden creature the game switches on jumps from its spot to its real place (scattered up to 100 m): the
+            // ray from before the flip is for the wrong place, so cast it again in the frame the state flips.
+            bool hidden = HiddenGroups.IsHidden(contact.Source);
+            if (hidden != contact.WasHidden)
+            {
+                contact.WasHidden = hidden;
+                contact.RockDb = Acoustics.RockDampingDb(Origin, HiddenGroups.PositionOf(contact.Source), out contact.RockCells);
+                contact.RockCheckedAt = now;
+            }
+
             contact.Position = HiddenGroups.PositionOf(contact.Source);
             Vector2 diff = contact.Position - Origin;
             contact.Distance = diff.Length();
@@ -486,6 +497,7 @@ internal sealed class HearingModel
                 UnknownRockJudged++;
             }
             contact.SnrDb = best;
+            if (contact.RockKnown) { TruthRecords.Note(contact, now); }
             if (!contact.IsHeard(now)) { continue; }
             if (IsSwept(contact))
             {

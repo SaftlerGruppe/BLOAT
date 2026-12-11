@@ -137,3 +137,73 @@ call at that range passes the 3 dB threshold at gain 1). With rock in the way (t
 - `LABEL WITHOUT TRACE` timing constants (0.6 s grace, 4.6 s window, 1 dB) are by reasoning from the row spacing and the
   hold; they may need one adjustment after the first client round.
 - Multiplayer: not touched, and still singleplayer only for hidden groups.
+
+## Repairs after the review
+
+The review found the code fix right. These repairs follow its list (T1 to T8). Compiled again: six targets, Debug and
+Release, 0 warnings, 0 errors. Nothing was run in the game.
+
+**What the repairs change in the text above:** the report no longer prints `TRUTH CONTACT` lines; it prints `TRUTH SOURCE`
+lines instead (T2). `Waterfall.ShownMarkedAndLabelled` is gone; the last line is read from the records. `aim` prints a new
+text (T1). The scenario's terminal, teleport and aiming changed (T3). The older section "The command's new texts" and the
+scenario paragraph are superseded by what follows.
+
+| # | Done |
+|---|---|
+| T1 | `aim <species>` looks among the living creatures of the character list and the hidden creatures with a spot (`HiddenGroups.Spots`, position from `PositionOf`), nearest first, with or without a contact. Prints `AIM: ring turned to <species> at <n> degrees, <m> m, contact yes\|no, hidden yes\|no.`; refuses only with `AIM: no living or hidden creature of species '<x>' in the round.` |
+| T2 | `Hearing/TruthRecords.cs`: one `TruthRecord` per source that had a contact (species, last distance, last rock dB and cells, hidden, ever would show / showed / marked / labelled, ever labelled with a trace). Made once per source, at most 64, cleared by `HearingCallsCommand.Reset` (called from `HearingModel.ClearRound`, the round hooks); per frame only field writes and one dictionary lookup. The report prints `TRUTH SOURCE: <species>, last <m> m, rock <dB> dB (<cells> cells), hidden yes\|no, would show yes\|no, showed yes\|no, marked yes\|no, labelled yes\|no.` (replacing `TRUTH CONTACT`). `TRUTH SHOWN, MARKED AND LABELLED` is YES if one record has would show, showed, marked and labelled with a drawn trace. "Marked" is read from the previous frame's smoothed strength. |
+| T3 | `waterfall_truth.json`: the terminal ref has `"submarine": "main"`; the character is teleported with `character_order teleport` to (23606, 46556) before `interact`; `aim Hammerhead` is repeated every 2 s for 16 s; the positive assertion is the line tail `hidden no, would show yes, showed yes, marked yes, labelled yes.` The Hammerhead stays 18 m above the helm: the level data I have shows no water 40 to 60 m out, so I cannot argue for another place. |
+| T4 | New `tests/client/hidden_group_shows.json` (see below). |
+| T5 | The drawn trace is now measured for every contact that is `IsShown` with the beam within gain 0.5, as it is added to the row (the blur and the known background are final before the contact loop now). Cost per measured contact and row: one copy of 160 bands, one blur of 80 columns (about 11 taps) and one pass over them; a few contacts at most, 6.7 rows per second. Not measured. |
+| T6 | `Contact.WasHidden`; `UpdateContacts` casts the ray again in the frame `IsHidden` flips (also sets `RockCheckedAt`). |
+| T7 | D39 keeps the owner's words and date; the four choices are marked as made by the coordinator for the absent owner, to confirm, with marks-all-round flagged open. The same in PLAN "Waterfall truth notes". |
+| T8 | Below. |
+
+### `hidden_group_shows.json`
+
+Same level (cx3, 45), Dugong locked, `control: first`, `sub_position` and the helm teleport as placeholders, the panel
+opened with `interact` on the main submarine's terminal, 5 s wait, then `aim Mudraptor` every 2 s for 46 s, then the
+report. Asserts: a `TRUTH SOURCE` line ending `hidden yes, would show yes, showed yes, marked yes, labelled yes.`;
+`TRUTH LABEL WITHOUT TRACE: 0.`; `TRUTH LABEL FRAMES: 0.` max 0 (the label appeared); `HIDDEN CALLS FAR FROM THEIR SPOT: 0.`;
+no `AIM: no`; no `no nav terminal`. A log assertion cannot name the species, so any hidden source that satisfies the line
+passes: check in the report that it is the aimed group.
+
+**Why the old code fails it and the new passes (by reading).** Old `FindBeamContact`:
+`if (!contact.IsHeard(now) || BeamGain(contact.DisplayBearing) < 0.5f) { continue; }`. A hidden wreck group has only a call
+about every 10 s; its call is drawn for the length of the call (1 to 2 s), but `IsHeard` holds for `Hold` = 1.2 x
+SoundInterval, up to 15 s (12 s here). With the ring aimed at it the old code names it through the whole hold, so for
+about 7 to 10 s per cycle the label stands with no trace drawn in the last 4.6 s: `LabelWithoutTrace` rises (the
+counter, which reads the drawn rows, is in this change too). New: `if (!contact.IsShown(now) || BeamGain(contact.Bearing) <
+WaterfallLook.UnderBeamGain) { continue; }`: `LastShown` is set only while the on-beam contrast passes the thresholds, so
+the label goes at most 4 s (`HoldSeconds`) after the call's last visible frame, inside the 4.6 s window the counter
+allows: 0. The same scenario also fails if the group is never heard (no `would show yes`), so it pins D38's positive case.
+
+**Values to find or confirm** (placeholders are marked in the files): `setup.round.sub_position` (first guess 5000 units
+west of a wreck spot at about (61000, 7000) world units; spots of the previous unit's run: wreck (602 to 627, 68 to 73) m,
+cave (93 to 139, 402 to 405) m); the helm teleport in that file (read the helm from `world_list` after the first start); the
+species (Mudraptor was the wreck group of the previous run). In `waterfall_truth.json`: the teleport (23606, 46556) and the
+Hammerhead's spawn (23606, 48400).
+
+### What the coordinator runs, in this order
+
+1. `waterfall_truth.json` in the singleplayer client (BaroRemote 0.8.0, Sonar Expanded 0.2.1, code-mod warning approved,
+   time scale 16; 4 if the label counter is flaky). Confirm the two positions first (the panel must open: `TRUTH LABEL
+   FRAMES` above 0 and the Hammerhead's line `labelled yes`; the Hammerhead must be in clear water: its line shows rock
+   0 dB). Expect: `TRUTH JUDGED WITH UNKNOWN ROCK: 0.`, `TRUTH LABEL WITHOUT TRACE: 0.`, `TRUTH LABEL FRAMES:` not 0, a line
+   `TRUTH SOURCE: Hammerhead, last <n> m, rock 0 dB (0 cells), hidden no, would show yes, showed yes, marked yes, labelled
+   yes.`, `TRUTH SOURCE: Endworm, ..., rock 30 dB (24 cells), hidden yes, would show no, showed no, marked no, labelled no.`
+   (if the Endworm was ever made as a contact), `TRUTH SHOWN, MARKED AND LABELLED: YES`, and `AIM: ring turned to endworm
+   ... contact no|yes, hidden yes.`
+2. Find the position for `hidden_group_shows.json` (a few round starts with `TRUTH SOURCE` lines, rock in dB, as in its
+   description), put it in the file, then run it. Expect the assertions above; the group's line reads rock 0 to a few dB.
+3. `hidden_groups_heard.json` as before (its two `HIDDEN CONTACTS HEARD` assertions are gone).
+
+### T8 additions
+
+- **Ray cost, corrected:** a contact that is never heard (a hidden creature behind rock) is removed after each call and
+  made again at the next, so its rock ray is cast per call, not once. Estimate (reviewer): about one ray per call, a few
+  per second on a busy level. Cost per ray not measured.
+- **For a player (one line the owner should know):** a contact that shows by its swim noise can be named from a call the
+  crew heard from it off the beam up to 120 s earlier (call files are learned from "would show", not from "shows now").
+- **Not verified, added:** nothing pins D38's positive case until the coordinator has run `hidden_group_shows.json` with a
+  real position. The `TRUTH SOURCE` and `aim` output texts are new and unseen in the game.

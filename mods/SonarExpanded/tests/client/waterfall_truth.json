@@ -1,6 +1,6 @@
 {
   "name": "SonarExpanded, game client: what the sonar marks and names is what the waterfall shows (issue 52)",
-  "description": "docs/work/units/2026-12-12-waterfall-truth. Singleplayer game client only. Level seed cx3 at difficulty 45, Dugong locked, the player's character opens the nav terminal for real (character_order interact), so the real panel drives the hearing and the waterfall every frame. Two kinds of contact in one round. NEGATIVE: the hidden abyss Endworm (about 850 m away behind 24 cells of rock, 30 dB at most) must never be judged heard, and the corner text must never name a contact the waterfall drew nothing of: TRUTH JUDGED WITH UNKNOWN ROCK and TRUTH LABEL WITHOUT TRACE stay 0 (the second is counted in the waterfall from what it really drew on the beam's rows). POSITIVE: one Hammerhead spawned in open water above the submarine must show on the waterfall, be marked on the display and be named in the corner while the ring points at it (TRUTH SHOWN, MARKED AND LABELLED). The spawn position is the one value to move if the creature is not in clear water: it is 18 m straight above the helm of the locked Dugong on this level (helm at about 23606, 46557 in world units); the coordinator checks it in the first client run. Without the fix the first judgement of every call-made contact uses rock damping 0, so the Endworm is marked for 12 s and the label over it fails the counter.",
+  "description": "docs/work/units/2026-12-12-waterfall-truth. Singleplayer game client only. Level seed cx3 at difficulty 45, Dugong locked, the player's character is put at the helm and opens the main submarine's nav terminal for real (character_order teleport, interact), so the real panel drives the hearing and the waterfall every frame. Two kinds of source in one round. NEGATIVE: the hidden abyss Endworm (about 850 m away behind 24 cells of rock, 30 dB at most) is never heard, so its contact exists only for the length of one of its calls; the ring is turned onto it by 'aim' (which finds it whether or not a contact exists) and nothing may be named over the empty rows: TRUTH JUDGED WITH UNKNOWN ROCK and TRUTH LABEL WITHOUT TRACE stay 0 (the second is counted in the waterfall from what it really drew on the beam's rows, for every contact that shows under the beam). POSITIVE: one Hammerhead spawned in open water above the submarine must show on the waterfall, be marked on the display and be named in the corner while the ring points at it; 'aim' is repeated every 2 s because a creature near the hull changes bearing fast. The report is read from per-round records (TRUTH SOURCE), not from the contacts alive at the instant of the report. VALUES THE COORDINATOR CONFIRMS IN THE FIRST CLIENT RUN: the teleport position (the helm, about 23606, 46556 world units) and the Hammerhead's spawn position (18 m straight above the helm: 23606, 48400). The level data available here does not show whether water lies 40 to 60 m out, so the position stays above the hull; if the Hammerhead is in rock, near the ceiling or inside the hull, move it 15 to 20 m from the helm where no rock lies between. Without the fix the first judgement of every call-made contact uses rock damping 0, so the Endworm is marked for 12 s and the label over it fails the counter.",
   "setup": {
     "mods": [
       "SonarExpanded"
@@ -30,7 +30,8 @@
     "refs": {
       "terminal": {
         "kind": "item",
-        "tag": "navterminal"
+        "tag": "navterminal",
+        "submarine": "main"
       }
     }
   },
@@ -43,10 +44,25 @@
       "call": "character_order",
       "args": {
         "character": "$crew1",
+        "action": "teleport",
+        "at": {
+          "x": 23606,
+          "y": 46556
+        }
+      },
+      "comment": "TO CONFIRM BY THE COORDINATOR: the helm of the locked Dugong on this level, where the panel opened in a client round. A teleport to the hull put the character elsewhere in the room and the panel did not open."
+    },
+    {
+      "tick": 1
+    },
+    {
+      "call": "character_order",
+      "args": {
+        "character": "$crew1",
         "action": "interact",
         "target": "$terminal"
       },
-      "comment": "Opens the nav terminal's panel for the player's character. The character must stay at the terminal for the rest of the run."
+      "comment": "Opens the nav terminal's panel for the player's character. The character must stay there for the rest of the run."
     },
     {
       "tick": 40,
@@ -69,8 +85,70 @@
       }
     },
     {
-      "tick": 15,
-      "comment": "The ring points at the creature in open water: its swim noise and calls show, and it is named."
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Hammerhead"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Hammerhead"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Hammerhead"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Hammerhead"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Hammerhead"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Hammerhead"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Hammerhead"
+      }
+    },
+    {
+      "tick": 2
     },
     {
       "call": "console_exec",
@@ -92,6 +170,15 @@
       "log": "TRUTH LABEL FRAMES: 0.",
       "max": 0,
       "comment": "The label really appeared at some time, or the check above counted nothing."
+    },
+    {
+      "log": "TRUTH SOURCE: Hammerhead",
+      "min": 1
+    },
+    {
+      "log": "hidden no, would show yes, showed yes, marked yes, labelled yes.",
+      "min": 1,
+      "comment": "The Hammerhead in open water: drawn, marked and named."
     },
     {
       "log": "TRUTH SHOWN, MARKED AND LABELLED: YES",
