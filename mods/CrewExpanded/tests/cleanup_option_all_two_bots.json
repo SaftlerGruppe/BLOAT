@@ -1,0 +1,75 @@
+{
+  "name": "CrewExpanded Cleanup Items: two bots with the All option share the work and both finish",
+  "description": "Two assistants on the Humpback with the option all: six loose items, a misplaced welding fuel tank, six blood stains. Everything must get done, each stain once, and both bots must say that they are done: a bot that waits for loose items the other one carries must go on afterwards. Fails without AIObjectiveCleanupAll (there is no option all).",
+  "setup": {
+    "mods": [
+      "CrewExpanded"
+    ],
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Humpback",
+      "level_seed": "baroremote",
+      "bots": 2,
+      "jobs": [
+        "assistant"
+      ],
+      "lock_sub": true,
+      "difficulty": 0
+    },
+    "refs": {
+      "medcab": {
+        "kind": "item",
+        "prefab": "medcabinet"
+      },
+      "engcab": {
+        "kind": "item",
+        "prefab": "mediumsteelcabinet",
+        "tag": "engcab"
+      },
+      "storagecab": {
+        "kind": "item",
+        "prefab": "mediumsteelcabinet",
+        "tag": "storagecab"
+      }
+    }
+  },
+  "steps": [
+    {"call": "console_exec", "args": {"command": "enablecheats"}},
+    {"call": "console_exec", "args": {"command": "power"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_loottrace on"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_sorttrace on"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_cleantrace on"}},
+    {"comment": "Round-start loot is random and can fill the cabinets: empty the ones used here.", "call": "world_remove", "args": {"filter": {"kind": "item", "container": "$storagecab"}, "match": "all", "max": 60}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "sprayer", "inventory": "$storagecab"}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "ethanol", "inventory": "$storagecab"}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "sprayer", "inventory": "$storagecab"}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "ethanol", "inventory": "$storagecab"}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "weldingfueltank", "inventory": "$medcab"}, "ref": "tank"},
+    {"call": "world_list", "args": {"kind": "hull", "near": "$medcab", "radius": 300}, "ref": "medroom"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "titanite", "hull": "$medroom"}, "ref": "loose0"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "antibleeding1", "hull": "$medroom"}, "ref": "loose1"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "screwdriver", "hull": "$medroom"}, "ref": "loose2"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "datapad", "hull": "$medroom"}, "ref": "loose3"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "steel", "hull": "$medroom"}, "ref": "loose4"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "wrench", "hull": "$medroom"}, "ref": "loose5"},
+    {"tick": 1},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_spawnstains blood 6 antibleeding1"}},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "cleanupitems", "option": "all"}},
+    {"call": "character_order", "args": {"character": "$crew2", "action": "order", "order": "cleanupitems", "option": "all"}},
+    {"wait_until": {"all": [{"property": "Container", "of": {"id": "$loose0"}, "op": "ne", "value": 0}, {"property": "Container", "of": {"id": "$loose0"}, "op": "ne", "value": "$crew1"}, {"property": "Container", "of": {"id": "$loose0"}, "op": "ne", "value": "$crew2"}]}, "timeout": 300},
+    {"wait_until": {"all": [{"property": "Container", "of": {"id": "$loose1"}, "op": "ne", "value": 0}, {"property": "Container", "of": {"id": "$loose1"}, "op": "ne", "value": "$crew1"}, {"property": "Container", "of": {"id": "$loose1"}, "op": "ne", "value": "$crew2"}]}, "timeout": 300},
+    {"wait_until": {"all": [{"property": "Container", "of": {"id": "$loose2"}, "op": "ne", "value": 0}, {"property": "Container", "of": {"id": "$loose2"}, "op": "ne", "value": "$crew1"}, {"property": "Container", "of": {"id": "$loose2"}, "op": "ne", "value": "$crew2"}]}, "timeout": 300},
+    {"wait_until": {"all": [{"property": "Container", "of": {"id": "$loose3"}, "op": "ne", "value": 0}, {"property": "Container", "of": {"id": "$loose3"}, "op": "ne", "value": "$crew1"}, {"property": "Container", "of": {"id": "$loose3"}, "op": "ne", "value": "$crew2"}]}, "timeout": 300},
+    {"wait_until": {"all": [{"property": "Container", "of": {"id": "$loose4"}, "op": "ne", "value": 0}, {"property": "Container", "of": {"id": "$loose4"}, "op": "ne", "value": "$crew1"}, {"property": "Container", "of": {"id": "$loose4"}, "op": "ne", "value": "$crew2"}]}, "timeout": 300},
+    {"wait_until": {"all": [{"property": "Container", "of": {"id": "$loose5"}, "op": "ne", "value": 0}, {"property": "Container", "of": {"id": "$loose5"}, "op": "ne", "value": "$crew1"}, {"property": "Container", "of": {"id": "$loose5"}, "op": "ne", "value": "$crew2"}]}, "timeout": 300},
+    {"wait_until": {"property": "Container", "of": {"id": "$tank"}, "value": "$engcab"}, "timeout": 600},
+    {"wait_until": {"log": "cleaned blood in", "min": 6}, "timeout": 600},
+    {"comment": "Neither bot keeps waiting for the other's work.", "wait_until": {"log": "(${crew1}): everything is cleaned up", "min": 1}, "timeout": 300},
+    {"comment": "Neither bot keeps waiting for the other's work.", "wait_until": {"log": "(${crew2}): everything is cleaned up", "min": 1}, "timeout": 300}
+  ],
+  "assert": [
+    {"log": "cleaned blood in", "min": 6, "max": 6},
+    {"log": "(${crew1}): everything is cleaned up", "min": 1, "max": 1},
+    {"log": "(${crew2}): everything is cleaned up", "min": 1, "max": 1}
+  ]
+}

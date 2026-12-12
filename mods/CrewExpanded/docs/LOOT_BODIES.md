@@ -273,7 +273,8 @@ items anywhere* is on:
 loose-items loop with Sort Storage and Clean Stains as two more sub-objectives (priorities: `HostedWork`). It has to be
 an `AIObjectiveCleanupItems` itself, because vanilla only unloads loose crates under an order of that type.
 
-Tests: `cleanup_store_anywhere`, `cleanup_retry`, `cleanup_option_all`.
+Tests: `cleanup_store_anywhere`, `cleanup_store_anywhere_off`, `cleanup_retry`, `cleanup_option_all`,
+`cleanup_option_all_two_bots`.
 
 ---
 

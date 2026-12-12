@@ -86,7 +86,8 @@ public class AIObjectiveCleanupAndLoot : AIObjectiveCleanupItems, IWatchedOrder
     {
         if (loot == null) { return base.GetList(); }
         IReadOnlyList<Item> lootItems = loot.GetList(Objectives);
-        IReadOnlyList<Item> unplaced = StoresAnywhere ? LooseItems.WithoutPreferences() : Array.Empty<Item>();
+        List<Item> unplaced = Objectives.Keys.Where(IsCarriedWithoutPreferences).ToList();
+        if (StoresAnywhere) { unplaced.AddRange(LooseItems.WithoutPreferences()); }
         if (lootItems.Count == 0 && unplaced.Count == 0) { return base.GetList(); }
         // Loot first: a body's few items must not be cut off by MaxTargets in a messy sub.
         list.Clear();
@@ -101,6 +102,13 @@ public class AIObjectiveCleanupAndLoot : AIObjectiveCleanupItems, IWatchedOrder
         }
         return list;
     }
+
+    /// <summary>
+    /// <see cref="LooseItems"/> only knows items on the floor. Vanilla's loop forgets a target that is no longer listed, so
+    /// without this the bot would keep such an item in its pockets. (Vanilla's own list keeps items that are carried.)
+    /// </summary>
+    private bool IsCarriedWithoutPreferences(Item item) =>
+        !item.Removed && item.ParentInventory != null && !item.Prefab.PreferredContainers.Any() && character.HasItem(item);
 
     protected override bool IsValidTarget(Item target)
     {
