@@ -24,6 +24,9 @@ public static class LootOrder
     /// <summary>Storage: the Sort Storage order.</summary>
     public static readonly Identifier StorageOption = "storage".ToIdentifier();
 
+    /// <summary>All three, one after another (<see cref="AIObjectiveCleanupAll"/>).</summary>
+    public static readonly Identifier AllOption = "all".ToIdentifier();
+
     /// <summary>The hidden order used only as every job's idle (autonomous) looting entry.</summary>
     public static readonly Identifier IdleIdentifier = "bloat_crewexpanded_lootbodies".ToIdentifier();
 }

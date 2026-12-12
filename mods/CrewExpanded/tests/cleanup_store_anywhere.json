@@ -1,0 +1,39 @@
+{
+  "name": "CrewExpanded Cleanup Items: with no steel cabinet free, loose items go into any other storage with room",
+  "description": "On the Dugong. Vanilla puts an item without proper storage into a steel cabinet (tag locker), never into a medical or supply cabinet; with those taken it leaves the item on the floor. All steel cabinets are restricted by a player to wrenches, so titanite (mineral or storage cabinet, both steel cabinets) has no place left: the bot must put it into another cabinet, and not into a restricted one. A bandage shows that an item with proper storage still goes there, without the fallback. Fails without AIObjectiveStoreLooseItem: the titanite stays on the floor. 2) While the bot carries more titanite to a medical cabinet, those become unusable (not interactable) and the supply cabinets usable: it must go into a supply cabinet right away (well within the 60 s retry delay), instead of being dropped.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": {"mode": "sandbox", "submarine": "Dugong", "level_seed": "baroremote", "bots": 1, "jobs": ["assistant"], "lock_sub": true, "difficulty": 0},
+    "refs": {
+      "room": {"kind": "hull", "name": "crew"},
+      "medcab": {"kind": "item", "prefab": "medcabinet"}
+    }
+  },
+  "steps": [
+    {"call": "console_exec", "args": {"command": "enablecheats"}},
+    {"call": "console_exec", "args": {"command": "power"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_loottrace on"}},
+    {"call": "world_set", "args": {"filter": {"kind": "item", "tag": "locker", "submarine": "main"}, "match": "all", "component": "ItemContainer", "property": "ContainableRestrictions", "value": "wrench"}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "titanite", "hull": "$room"}, "ref": "ore"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "antibleeding1", "hull": "$room"}, "ref": "bandage"},
+    {"tick": 1},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "cleanupitems", "option": "items"}},
+    {"wait_until": {"all": [{"property": "Container", "of": {"id": "$ore"}, "op": "ne", "value": 0}, {"property": "Container", "of": {"id": "$ore"}, "op": "ne", "value": "$crew1"}]}, "timeout": 240},
+    {"wait_until": {"all": [{"property": "Container", "of": {"id": "$bandage"}, "op": "ne", "value": 0}, {"property": "Container", "of": {"id": "$bandage"}, "op": "ne", "value": "$crew1"}]}, "timeout": 240},
+    {"comment": "2) The destination can't be used on arrival. With the supply cabinets restricted too, a medical cabinet is picked first.", "call": "world_set", "args": {"filter": {"kind": "item", "tag": "suppliescontainer", "submarine": "main"}, "match": "all", "component": "ItemContainer", "property": "ContainableRestrictions", "value": "wrench"}},
+    {"call": "world_list", "args": {"kind": "hull", "near": "$medcab", "radius": 300}, "ref": "medroom"},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "teleport", "target": "$medroom"}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "titanite", "hull": "$medroom"}, "ref": "ore2"},
+    {"wait_until": {"all": [{"property": "Container", "of": {"id": "$ore2"}, "value": "$crew1"}, {"log": "no proper storage for loose titanite (${ore2}), using medcabinet", "min": 1}]}, "timeout": 60},
+    {"call": "world_set", "args": {"filter": {"kind": "item", "tag": "medcontainer", "submarine": "main"}, "match": "all", "property": "NonInteractable", "value": true}},
+    {"call": "world_set", "args": {"filter": {"kind": "item", "tag": "suppliescontainer", "submarine": "main"}, "match": "all", "component": "ItemContainer", "property": "ContainableRestrictions", "value": ""}},
+    {"wait_until": {"all": [{"property": "Container", "of": {"id": "$ore2"}, "op": "ne", "value": 0}, {"property": "Container", "of": {"id": "$ore2"}, "op": "ne", "value": "$crew1"}]}, "timeout": 45}
+  ],
+  "assert": [
+    {"log": "no proper storage for loose titanite (${ore2}), using suppliescabinet", "min": 1},
+    {"log": "no proper storage for loose titanite (${ore}), using", "min": 1},
+    {"log": "no proper storage for loose titanite (${ore}), using mediumsteelcabinet", "max": 0},
+    {"log": "no proper storage for loose titanite (${ore}), using steelcabinet", "max": 0},
+    {"log": "no proper storage for loose antibleeding1 (${bandage})", "max": 0}
+  ]
+}

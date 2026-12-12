@@ -1,0 +1,58 @@
+{
+  "name": "CrewExpanded Cleanup Items: planted items and pet food stay where they are, and with the fallback switched off so does what vanilla can't store",
+  "description": "On the Dugong. 1) A traitor's husk figurine and pet food name no preferred container, like the datapad, but must be left alone while the datapad is stored. Fails without LooseItems' list of tags. The long way to the cabinet also shows that the bot doesn't forget an item without preferred containers once it carries it (AIObjectiveCleanupAndLoot.IsCarriedWithoutPreferences). 2) With lootstoreanywhere off the order is vanilla's: with all steel cabinets restricted the titanite stays on the floor and a second datapad is never picked up, while a bandage is stored. Fails if the setting is ignored.",
+  "setup": {
+    "mods": [
+      "CrewExpanded"
+    ],
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Dugong",
+      "level_seed": "baroremote",
+      "bots": 1,
+      "jobs": [
+        "assistant"
+      ],
+      "lock_sub": true,
+      "difficulty": 0
+    },
+    "refs": {
+      "room": {
+        "kind": "hull",
+        "name": "crew"
+      }
+    }
+  },
+  "steps": [
+    {"call": "console_exec", "args": {"command": "enablecheats"}},
+    {"call": "console_exec", "args": {"command": "power"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_loottrace on"}},
+    {"comment": "1) The setting is on (default).", "call": "world_spawn", "args": {"kind": "item", "prefab": "huskfigurine", "hull": "$room"}, "ref": "figurine"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "food", "hull": "$room"}, "ref": "food"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "datapad", "hull": "$room"}, "ref": "datapad"},
+    {"tick": 1},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "cleanupitems", "option": "items"}},
+    {"wait_until": {"all": [{"property": "Container", "of": {"id": "$datapad"}, "op": "ne", "value": 0}, {"property": "Container", "of": {"id": "$datapad"}, "op": "ne", "value": "$crew1"}]}, "timeout": 240},
+    {"tick": 60},
+    {"wait_until": {"all": [{"property": "Container", "of": {"id": "$figurine"}, "value": 0}, {"property": "Container", "of": {"id": "$food"}, "value": 0}]}, "timeout": 1},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "dismiss"}},
+    {"tick": 2},
+    {"comment": "2) Switched off.", "call": "mods_settings_set", "args": {"package": "CrewExpanded", "setting": "lootstoreanywhere", "value": false}},
+    {"call": "world_set", "args": {"filter": {"kind": "item", "tag": "locker", "submarine": "main"}, "match": "all", "component": "ItemContainer", "property": "ContainableRestrictions", "value": "wrench"}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "titanite", "hull": "$room"}, "ref": "ore"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "datapad", "hull": "$room"}, "ref": "datapad2"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "antibleeding1", "hull": "$room"}, "ref": "bandage"},
+    {"tick": 1},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "cleanupitems", "option": "items"}},
+    {"comment": "The order works: an item with proper storage is put there.", "wait_until": {"all": [{"property": "Container", "of": {"id": "$bandage"}, "op": "ne", "value": 0}, {"property": "Container", "of": {"id": "$bandage"}, "op": "ne", "value": "$crew1"}]}, "timeout": 240},
+    {"comment": "Longer than the retry delay (60 s).", "tick": 100}
+  ],
+  "assert": [
+    {"property": "Container", "of": {"id": "$figurine"}, "value": 0},
+    {"property": "Container", "of": {"id": "$food"}, "value": 0},
+    {"property": "Container", "of": {"id": "$ore"}, "value": 0},
+    {"property": "Container", "of": {"id": "$datapad2"}, "value": 0},
+    {"log": "loose titanite (${ore})", "max": 0},
+    {"log": "loose datapad (${datapad2})", "max": 0}
+  ]
+}

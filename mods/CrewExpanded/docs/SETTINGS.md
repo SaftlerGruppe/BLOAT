@@ -3,7 +3,9 @@
 The mod's settings, as the game's mod settings menu shows them: one heading per order, named exactly as the order menu
 names it and in the menu's sequence (Maintenance, Operate, Movement), each laid out the same way. Since 1.9.0 Loot
 Bodies, Clean Stains and Sort Storage are the options of Cleanup Items, so their headings are *Cleanup Items: Loose
-items*, *Cleanup Items: Stains* and *Cleanup Items: Storage*.
+items*, *Cleanup Items: Stains* and *Cleanup Items: Storage*. Its option *All* (1.12.0) has no settings of its own: it
+does the three by their settings and leaves out what is switched off (with *Loose items* off, loose items are handled as
+in the unmodded game, without looting).
 
 1. **Enabled**: the order's on/off switch.
 2. **Idle mode**: whether idle bots do the work by themselves, which jobs prefer it, and whether any idle bot steps in
@@ -108,6 +110,7 @@ Bots on Cleanup Items, or idle bots, take the items off dead enemies inside the 
 | Loot human enemies | `loothumans` | on |  | Take the items off dead pirates, bandits and other hostile humans. |
 | Loot monsters | `lootmonsters` | on |  | Take what dead monsters carry, e.g. a crawler's or mantis's parts. |
 | Wear suits and bags to carry them | `lootweartocarry` | on |  | Suits and bags don't fit into pockets, so a bot puts them on to carry them to storage. Off: they stay on the body. |
+| Store loose items anywhere | `lootstoreanywhere` | on |  | When the storage a loose item belongs in and all steel cabinets are full, a bot on Cleanup Items puts it into any other storage with room. It also picks up items that belong nowhere, and tries again later if it fails. Containers you restricted to other items stay off limits. Off: as in the unmodded game, such items stay on the floor. |
 | Retry delay *(advanced)* | `lootretrydelay` | 60 s | 10 s to 300 s | How long an item the bot gave up on is left alone before it tries again. |
 
 ### Cleanup Items: Stains

@@ -220,6 +220,8 @@ public static class ModSettings
         public static BoolOption Monsters { get; private set; } = null!;
         /// <summary>Suits and bags that don't fit in pockets are worn to carry them to storage.</summary>
         public static BoolOption WearToCarry { get; private set; } = null!;
+        /// <summary>Loose items whose own storage is missing or full go into any storage with room.</summary>
+        public static BoolOption StoreAnywhere { get; private set; } = null!;
         /// <summary>Advanced: seconds an item the bot couldn't loot or store is left alone.</summary>
         public static FloatOption RetryDelay { get; private set; } = null!;
 
@@ -232,6 +234,7 @@ public static class ModSettings
             Humans = SettingsRegistry.Bool(group, "loothumans", true);
             Monsters = SettingsRegistry.Bool(group, "lootmonsters", true);
             WearToCarry = SettingsRegistry.Bool(group, "lootweartocarry", true);
+            StoreAnywhere = SettingsRegistry.Bool(group, "lootstoreanywhere", true);
             RetryDelay = SettingsRegistry.Float(group, "lootretrydelay", 60f, 10f, 300f, 10f, SettingUnit.Seconds, advanced: true);
         }
     }

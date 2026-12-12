@@ -31,7 +31,6 @@ public static class MisplacedItems
     private const int TopRank = 4;
 
     private static readonly Identifier RespawnContainerTag = "respawncontainer".ToIdentifier();
-    private static readonly Identifier SecureCrateTag = "securecrate".ToIdentifier();
 
     /// <summary>
     /// The next move: something the bot carries but doesn't need first (T8), else the stored item with the biggest
@@ -190,7 +189,7 @@ public static class MisplacedItems
         if (container.Removed || container.GetComponent<ItemContainer>()?.Inventory == null) { return false; }
         if (!Destinations.IsStorageFor(container, character)) { return false; }
         if (container.IgnoreByAI(character)) { return false; }
-        if (container.HasTag(RespawnContainerTag) || container.HasTag(SecureCrateTag) || container.HasTag(Tags.CargoMissionItem)) { return false; }
+        if (container.HasTag(RespawnContainerTag) || container.HasTag(ItemQueries.SecureCrateTag) || container.HasTag(Tags.CargoMissionItem)) { return false; }
         // Never out of a personal locker, even where the players let orders store things in them.
         if (ItemQueries.IsPersonalLocker(container)) { return false; }
         if (Destinations.IsCrate(container))

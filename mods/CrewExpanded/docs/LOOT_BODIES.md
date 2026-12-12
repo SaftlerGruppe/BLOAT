@@ -163,6 +163,10 @@ SharedSource/
     ├── LootOrder.cs                   # identifiers: vanilla's cleanupitems, the hidden bloat_crewexpanded_lootbodies
     ├── LootTargets.cs                 # which bodies and which items on them (L2–L5)
     ├── AIObjectiveCleanupAndLoot.cs   # subclass of vanilla's AIObjectiveCleanupItems: the order
+    ├── AIObjectiveStoreLooseItem.cs   # one loose item: vanilla's way, then any storage with room (4.6)
+    ├── LooseItems.cs                  # loose items without a preferred container (4.6)
+    ├── AIObjectiveCleanupAll.cs       # the option All: loose items, storage, stains (4.6)
+    ├── HostedWork.cs                  # priorities of the parts of All (4.6)
     ├── AIObjectiveLootItem.cs         # one item: claim storage, walk to the body, take, deliver
     ├── AIObjectiveLootBodies.cs       # the idle entry: loot only (4.4)
     ├── AutonomousLooting.cs           # who may loot when idle (like AutonomousCleaning)
@@ -248,6 +252,29 @@ trip.
   for the next order. Autonomous entries aren't saved with a
   campaign (only given orders are), so the hidden order leaves nothing behind; saved `cleanupitems` orders keep working
   with vanilla.
+
+### 4.6 Loose items and the option *All* (1.12.0)
+
+Vanilla's cleanup leaves loose items on the floor in three cases, all handled for the players' crew while *Store loose
+items anywhere* is on:
+
+- **No room.** `HumanAIController.FindSuitableContainer` takes the item's preferred containers, else a container tagged
+  `locker` (`Tags.FallbackLocker`: the steel cabinets), else nothing. `AIObjectiveStoreLooseItem` runs vanilla's search
+  first and only then picks from `Destinations.FindStorageAnywhere`: best rank, then nearest, crates in racks last.
+  Containers lying around are left out, because bots unload those again. If the container can't take the item on arrival
+  (filled up, gone), the next one is tried.
+- **No preferred container.** `Item.CheckCleanable` leaves such items out of `Item.CleanableItems`. `LooseItems` adds
+  them; crates and bags, shots, creature eggs, pet food and traitor or cargo mission items are left alone.
+- **Given up once.** `AIObjectiveLoop` never clears its ignore list on its own. Loose items are taken off it after the
+  retry delay, doubled with each failure up to eight times.
+
+**All.** Vanilla's `Character.SetOrder` removes any current order with the same identifier, whatever its option
+(`RemoveDuplicateOrders`), so *Loose items*, *Stains* and *Storage* replace each other. `AIObjectiveCleanupAll` is the
+loose-items loop with Sort Storage and Clean Stains as two more sub-objectives (priorities: `HostedWork`). It has to be
+an `AIObjectiveCleanupItems` itself, because vanilla only unloads loose crates under an order of that type.
+
+Tests: `cleanup_store_anywhere`, `cleanup_store_anywhere_off`, `cleanup_retry`, `cleanup_option_all`,
+`cleanup_option_all_two_bots`.
 
 ---
 

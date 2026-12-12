@@ -184,6 +184,11 @@ public partial class Plugin : IBarotraumaPlugin
         // (LootOrder). Each answers to its own switch; vanilla renames the objective to cleanupitems, which is only a name.
         if (order.Option == LootOrder.StainsOption) { return CreateCleanObjective(objectiveManager, order, character, priorityModifier); }
         if (order.Option == LootOrder.StorageOption) { return CreateSortObjective(objectiveManager, order, character, priorityModifier); }
+        if (order.Option == LootOrder.AllOption)
+        {
+            return new AIObjectiveCleanupAll(character, objectiveManager, priorityModifier,
+                extended: ModSettings.Loot.Enabled.Value, sort: ModSettings.Sort.Enabled.Value, clean: ModSettings.Clean.Enabled.Value);
+        }
         // Loose items. Switched off: vanilla's Cleanup Items, without looting.
         if (!ModSettings.Loot.Enabled.Value) { return null; }
         return AIObjectiveCleanupAndLoot.Create(objectiveManager, order, character, priorityModifier);
@@ -245,6 +250,7 @@ public partial class Plugin : IBarotraumaPlugin
     private static void ClearShared()
     {
         OrderWatcher.Clear();
+        LooseItems.Clear();
         MiningSafety.Clear();
         FullPhysics.ReleaseAll();
         AIObjectiveMineNearby.ClearShared();

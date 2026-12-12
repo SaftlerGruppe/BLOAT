@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Cleanup Items, All: a loose item, a stain and a cabinet, over a swept floor. -->
+  <rect x="26" y="68" width="22" height="18" rx="2" transform="rotate(-12 37 77)" fill="url(#glyph)"/>
+  <path transform="translate(-23 -33)" d="M74 84 Q70 72 80 70 Q84 62 92 68 Q102 66 100 78 Q106 88 96 92 Q90 100 82 94 Q70 96 74 84 Z" fill="url(#detail)"/>
+  <path d="M57 56 Q56 66 59 69 Q62 66 61 56 Z" fill="url(#detail)"/>
+  <rect x="72" y="50" width="28" height="42" rx="2" fill="url(#glyph)"/>
+  <path d="M72 64 L100 64 M72 78 L100 78" stroke="#000" stroke-width="2.4" opacity="0.7"/>
+  <rect x="82" y="56" width="8" height="3" fill="#000" opacity="0.7"/>
+  <rect x="82" y="70" width="8" height="3" fill="#000" opacity="0.7"/>
+  <rect x="82" y="84" width="8" height="3" fill="#000" opacity="0.7"/>
+  <rect x="28" y="95" width="72" height="5" rx="1" fill="url(#detail)"/>
+</svg>

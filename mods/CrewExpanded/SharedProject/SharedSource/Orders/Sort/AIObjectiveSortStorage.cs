@@ -1,6 +1,7 @@
 using Barotrauma;
 using Barotrauma.Items.Components;
 using CrewExpanded.Core;
+using CrewExpanded.Orders.Loot;
 
 namespace CrewExpanded.Orders.Sort;
 
@@ -52,14 +53,21 @@ public sealed class AIObjectiveSortStorage : AIObjective, IWatchedOrder
     private SortMove? move;
     private AIObjectiveDeliver? deliver;
     private double nextScanTime;
-    /// <summary>"Storage is sorted" was said and nothing moved since.</summary>
+    /// <summary>"Storage is sorted" was said (or would have been, see <see cref="Scan"/>) and nothing moved since.</summary>
     private bool saidSorted;
+    private readonly AIObjectiveCleanupAll? host;
 
+    /// <summary>The last look found everything in place, and nothing is under way.</summary>
+    public bool IsDone => saidSorted && deliver == null && planned == null;
+
+    /// <param name="host">The <i>All</i> order this is a part of, if it isn't an order or idle entry of its own.</param>
     /// <param name="neverRuns">An idle entry on a bot that may never sort, created only to be discarded (see the factory in Plugin).</param>
-    public AIObjectiveSortStorage(Character character, AIObjectiveManager objectiveManager, float priorityModifier, bool idle = false, bool neverRuns = false)
+    public AIObjectiveSortStorage(Character character, AIObjectiveManager objectiveManager, float priorityModifier, bool idle = false, bool neverRuns = false,
+        AIObjectiveCleanupAll? host = null)
         : base(character, objectiveManager, priorityModifier)
     {
         this.idle = idle;
+        this.host = host;
         // Before any early return: even a discarded order objective may sit in the bot's orders until cleanup.
         ObjectiveTracker.Track(objectiveManager, character);
         if (neverRuns)
@@ -67,7 +75,8 @@ public sealed class AIObjectiveSortStorage : AIObjective, IWatchedOrder
             Abandon = true;
             return;
         }
-        OrderWatcher.Register(character, this);
+        // A host passes its own dismissal on; nobody else would find this objective among the bot's orders.
+        if (host == null) { OrderWatcher.Register(character, this); }
         // Failed steps are handled in their callbacks; the order itself never gives up.
         AbandonWhenCannotCompleteSubObjectives = false;
     }
@@ -76,6 +85,11 @@ public sealed class AIObjectiveSortStorage : AIObjective, IWatchedOrder
 
     protected override float GetPriority()
     {
+        if (host != null)
+        {
+            Priority = GetHostedPriority(host);
+            return Priority;
+        }
         LatchOrder();
         if (!IsAllowed)
         {
@@ -98,6 +112,14 @@ public sealed class AIObjectiveSortStorage : AIObjective, IWatchedOrder
         if (deliver == null && planned == null && Timing.TotalTime >= nextScanTime) { Scan(); }
         Priority = deliver != null || planned != null ? objectiveManager.GetOrderPriority(this) : 0.0f;
         return Priority;
+    }
+
+    private float GetHostedPriority(AIObjectiveCleanupAll host)
+    {
+        // Never abandoned while not allowed: the host would drop it for good.
+        if (dismissed || !IsAllowed) { return HostedWork.NoWork(order: 0); }
+        if (deliver == null && planned == null && Timing.TotalTime >= nextScanTime) { Scan(); }
+        return HostedWork.Priority(host, underWay: deliver != null, hasWork: planned != null, order: 0);
     }
 
     /// <summary>Running as the job's idle entry, not as an order.</summary>
@@ -139,12 +161,13 @@ public sealed class AIObjectiveSortStorage : AIObjective, IWatchedOrder
         {
             saidSorted = true;
             SortTrace.Log(character, "storage is sorted");
-            character.Speak(TextManager.Get(SortedText).Value, identifier: SortedText.ToIdentifier(), minDurationBetweenSimilar: SpeechIntervalSeconds);
+            // The host says it once all its parts are done.
+            if (host == null) { character.Speak(TextManager.Get(SortedText).Value, identifier: SortedText.ToIdentifier(), minDurationBetweenSimilar: SpeechIntervalSeconds); }
         }
         nextScanTime = Timing.TotalTime + SortedScanIntervalSeconds;
     }
 
-    private bool IsIgnored(Item item) => ignoredUntil.TryGetValue(item, out double until) && Timing.TotalTime < until;
+    private bool IsIgnored(Item item) => host?.IsCleaningTool(item) == true || ignoredUntil.TryGetValue(item, out double until) && Timing.TotalTime < until;
 
     public override void Update(float deltaTime)
     {
@@ -170,6 +193,8 @@ public sealed class AIObjectiveSortStorage : AIObjective, IWatchedOrder
         // A delivery that left the list without its callback (e.g. removed by vanilla) counts as over.
         if (deliver != null && !SubObjectives.Contains(deliver)) { Finish(delivered: false); }
         if (deliver != null || planned is not SortMove next) { return; }
+        // Vanilla picks the next sub-objective only once a second; a loose item found meanwhile goes first.
+        if (host?.HasLooseItems == true) { return; }
         planned = null;
         Start(next);
     }

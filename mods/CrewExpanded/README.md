@@ -6,7 +6,7 @@
 
 ## What It Does
 
-> **Status:** version 1.11.1 (built for Barotrauma 1.15.38.1: the 1.11.0 build crashed a 1.15.38.1 server, because that update changed `HumanAIController.IsFriendly`; 1.11.0: gunners change turrets by themselves and the bot at the helm docks at the destination: docking is tested on a dedicated server and in singleplayer, turret switching in singleplayer, because a server without players has no active creatures; 1.10.1: a dismissed or changed order no longer leaves an item in the bot's pockets, tested on a dedicated server; 1.10.0: Mine Nearby reaches minerals in caves and cuts through ice that seals a cave off, checked in the real game; 1.9.1 added the full Brazilian Portuguese translation; since 1.9.0 the order menu is grouped: Clean Stains and Sort Storage are options of Cleanup Items, and Deconstruct, Recycle and Mine Nearby moved to fitting categories, see [Where the orders are](#where-the-orders-are); every order and option the mod adds has its own icon). The menu and icons were checked in the real game for 1.9.0, the settings page for 1.7.0; the idle modes (1.8.0) are tested on a dedicated server only. The Load Items takeover and autonomous restocking are tested in singleplayer and on a dedicated server. Mine Nearby is tested in singleplayer and on a dedicated server ([docs/MINE_NEARBY.md](docs/MINE_NEARBY.md)). Clean Stains, Deconstruct, Recycle, Loot Bodies and Sort Storage are tested on a dedicated server; checks in the real game are still open ([docs/CLEAN_STAINS.md](docs/CLEAN_STAINS.md), [docs/DECONSTRUCT.md](docs/DECONSTRUCT.md), [docs/RECYCLE.md](docs/RECYCLE.md), [docs/LOOT_BODIES.md](docs/LOOT_BODIES.md), [docs/SORT_STORAGE.md](docs/SORT_STORAGE.md)).
+> **Status:** version 1.12.0 (Cleanup Items gained the option *All*, and loose items no longer stay on the floor when the steel cabinets are full, tested on a dedicated server; 1.11.1: built for Barotrauma 1.15.38.1: the 1.11.0 build crashed a 1.15.38.1 server, because that update changed `HumanAIController.IsFriendly`; 1.11.0: gunners change turrets by themselves and the bot at the helm docks at the destination: docking is tested on a dedicated server and in singleplayer, turret switching in singleplayer, because a server without players has no active creatures; 1.10.1: a dismissed or changed order no longer leaves an item in the bot's pockets, tested on a dedicated server; 1.10.0: Mine Nearby reaches minerals in caves and cuts through ice that seals a cave off, checked in the real game; 1.9.1 added the full Brazilian Portuguese translation; since 1.9.0 the order menu is grouped: Clean Stains and Sort Storage are options of Cleanup Items, and Deconstruct, Recycle and Mine Nearby moved to fitting categories, see [Where the orders are](#where-the-orders-are); every order and option the mod adds has its own icon). The menu and icons were checked in the real game for 1.9.0, the settings page for 1.7.0; the idle modes (1.8.0) are tested on a dedicated server only. The Load Items takeover and autonomous restocking are tested in singleplayer and on a dedicated server. Mine Nearby is tested in singleplayer and on a dedicated server ([docs/MINE_NEARBY.md](docs/MINE_NEARBY.md)). Clean Stains, Deconstruct, Recycle, Loot Bodies and Sort Storage are tested on a dedicated server; checks in the real game are still open ([docs/CLEAN_STAINS.md](docs/CLEAN_STAINS.md), [docs/DECONSTRUCT.md](docs/DECONSTRUCT.md), [docs/RECYCLE.md](docs/RECYCLE.md), [docs/LOOT_BODIES.md](docs/LOOT_BODIES.md), [docs/SORT_STORAGE.md](docs/SORT_STORAGE.md)).
 
 ### Where the orders are
 
@@ -14,12 +14,22 @@ Since 1.9.0 the mod's orders sit under the menu category they belong to, and the
 order menu stays short:
 
 - **Maintenance:** *Load Items*, and *Cleanup Items* with the options *Loose items* (vanilla's cleanup, plus Loot
-  Bodies), *Stains* (Clean Stains) and *Storage* (Sort Storage).
+  Bodies), *Stains* (Clean Stains), *Storage* (Sort Storage) and *All* (the three, one after another).
 - **Operate:** *Deconstruct items* and *Recycle*.
 - **Movement:** *Mine Nearby*.
 
 Clean Stains and Sort Storage keep their own (now hidden) orders, so campaigns saved with one still load and run them.
 Cleanup Items given without an option, as from an item's context menu, cleans up loose items as before.
+
+A bot can hold only one option of Cleanup Items at a time: the game replaces an order with the same order in another
+option. To have one bot do all three, give it *All*. It picks up loose items first, then sorts the storage, then cleans
+stains, and says so once when everything is done. Several bots on *All* share the work.
+
+**Loose items always find a place.** The unmodded game puts an item into the storage meant for it, else into a steel
+cabinet. With those full it leaves the item on the floor and never tries again. With the mod, ordered bots then use any
+other storage with room (medical and supply cabinets, shelves, crates in a crate rack), also pick up items that belong
+nowhere in particular, and come back later to what they couldn't store. Storage you restricted to other items, crew
+cabinets and mission crates stay off limits. Sort Storage moves such an item to its proper place once that has room.
 
 ### Load Items, rewritten
 
@@ -134,7 +144,7 @@ values apply; clients need the *Manage round* permission to change them.
 | --- | --- |
 | All orders | Keep bots out of crew cabinets |
 | Load Items | Enabled (off: vanilla's Load Items); idle mode; refill threshold; stored diving gear; devices and tools |
-| Cleanup Items: Loose items | Enabled (off: vanilla's Cleanup Items); idle mode; loot human enemies; loot monsters; wear suits and bags to carry them |
+| Cleanup Items: Loose items | Enabled (off: vanilla's Cleanup Items); idle mode; loot human enemies; loot monsters; wear suits and bags to carry them; store loose items anywhere |
 | Cleanup Items: Stains | Enabled; idle mode; ethanol reserve for idle cleaning; skip rooms flooded above |
 | Cleanup Items: Storage | Enabled; idle mode (off by default); empty own pockets first; unpack crates in racks; keep a carried weapon |
 | Deconstruct items | Enabled (off: vanilla's one item at a time); idle mode (off by default); most items per trip |
@@ -152,7 +162,7 @@ English and Brazilian Portuguese (community translation). In every other languag
 ### Compatibility
 
 - Overrides vanilla's `loaditems` order. Other mods that change Load Items will conflict; whichever loads last wins the order definition, and this mod's behaviour always runs.
-- Overrides the definitions of vanilla's `cleanupitems` order (adds the *Loose items*, *Stains* and *Storage* options) and `deconstructitems` order (category Operate instead of Maintenance). Another mod overriding the same orders conflicts: whichever loads last wins the definition. If it wins Cleanup Items, its options are lost and Clean Stains and Sort Storage can't be ordered from the menu; their settings and idle modes still work.
+- Overrides the definitions of vanilla's `cleanupitems` order (adds the *Loose items*, *Stains*, *Storage* and *All* options) and `deconstructitems` order (category Operate instead of Maintenance). Another mod overriding the same orders conflicts: whichever loads last wins the definition. If it wins Cleanup Items, its options are lost and Clean Stains and Sort Storage can't be ordered from the menu; their settings and idle modes still work.
 - Adds the Sort Storage order (`bloat_crewexpanded_sortstorage`). Container mods work if their containers carry the usual tags (`container`, `crate`, `cargocontainer`, `mobilecontainer`); containers meant to hold equipment on purpose should be restricted by the player or tagged `crewcab` to keep bots out.
 - Runs its own objective for vanilla's `deconstructitems` order (through the game's official objective factory). Other mods that replace that objective will conflict.
 - Adds an autonomous objective to every job, including jobs from other mods.
