@@ -38,11 +38,13 @@ public class AIObjectiveCleanupAndLoot : AIObjectiveCleanupItems, IWatchedOrder
     private readonly Dictionary<Item, double> retryAt = new();
     private readonly Dictionary<Item, int> failures = new();
     private double nextRetryCheck;
+    private readonly StuckWalk stuckWalk;
 
     /// <summary>Vanilla's paths for no target and for one targeted item.</summary>
     public AIObjectiveCleanupAndLoot(Character character, AIObjectiveManager objectiveManager, Item? prioritizedItem, float priorityModifier, bool extended = true)
         : base(character, objectiveManager, prioritizedItem, priorityModifier)
     {
+        stuckWalk = new StuckWalk(character);
         loot = Init(character, objectiveManager, priorityModifier, extended);
     }
 
@@ -50,6 +52,7 @@ public class AIObjectiveCleanupAndLoot : AIObjectiveCleanupItems, IWatchedOrder
     public AIObjectiveCleanupAndLoot(Character character, AIObjectiveManager objectiveManager, IEnumerable<Item> prioritizedItems, float priorityModifier)
         : base(character, objectiveManager, prioritizedItems, priorityModifier)
     {
+        stuckWalk = new StuckWalk(character);
         loot = Init(character, objectiveManager, priorityModifier, extended: true);
     }
 
@@ -134,6 +137,8 @@ public class AIObjectiveCleanupAndLoot : AIObjectiveCleanupItems, IWatchedOrder
         base.Update(deltaTime);
         loot?.Update(ignoreList);
         if (StoresAnywhere) { RetryLooseItems(); }
+        // Only while this order is what the bot is doing.
+        if (character.IsOnPlayerTeam && objectiveManager.CurrentObjective == this) { stuckWalk.Update(GetActiveObjective(), deltaTime); }
     }
 
     /// <summary>

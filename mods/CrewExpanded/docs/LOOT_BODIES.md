@@ -166,6 +166,7 @@ SharedSource/
     ├── AIObjectiveStoreLooseItem.cs   # one loose item: vanilla's way, then any storage with room (4.6)
     ├── LooseItems.cs                  # loose items without a preferred container (4.6)
     ├── AIObjectiveCleanupAll.cs       # the option All: loose items, storage, stains (4.6)
+    ├── StuckWalk.cs                  # frees a bot that walks on the spot (4.6)
     ├── HostedWork.cs                  # priorities of the parts of All (4.6)
     ├── AIObjectiveLootItem.cs         # one item: claim storage, walk to the body, take, deliver
     ├── AIObjectiveLootBodies.cs       # the idle entry: loot only (4.4)
@@ -273,7 +274,11 @@ items anywhere* is on:
 loose-items loop with Sort Storage and Clean Stains as two more sub-objectives (priorities: `HostedWork`). It has to be
 an `AIObjectiveCleanupItems` itself, because vanilla only unloads loose crates under an order of that type.
 
-Tests: `cleanup_store_anywhere`, `cleanup_store_anywhere_off`, `cleanup_retry`, `cleanup_option_all`,
+**Walking on the spot.** A vanilla bug: a bot that falls through a platform while it plans its route keeps a route that
+starts on the deck above, and pushes upwards forever (seen in the Humpback's bilge, also without the mod). `StuckWalk`
+makes a bot on this order plan a new route when it wants to walk but hasn't moved for 3 s.
+
+Tests: `cleanup_fall_below_route`, `cleanup_store_anywhere`, `cleanup_store_anywhere_off`, `cleanup_retry`, `cleanup_option_all`,
 `cleanup_option_all_two_bots`.
 
 ---
