@@ -63,16 +63,6 @@
         <Sprite name="bloat_crewexpanded_icon_cleanup_all" texture="%ModDir%/Content/UI/OrderIcons.png" sourcerect="128,384,128,128" />
       </OptionSprites>
     </Order>
-
-    <!--
-      Vanilla's Deconstruct (Content/Orders.xml, game version 1.15.34.1), moved from Maintenance to Operate: it runs a
-      machine, like Recycle next to it. Otherwise unchanged; the mod's objective answers it (docs/DECONSTRUCT.md X3).
-    -->
-    <Order name="Deconstruct" identifier="deconstructitems"
-           category="operate"
-           appropriatejobs="assistant">
-      <Sprite name="Command_DeconstructItems" texture="Content/UI/CommandUIAtlas.png" sourcerect="640,258,128,128"/>
-    </Order>
   </Override>
 
   <!--
@@ -141,9 +131,9 @@
     - Names come from Texts (OrderName / OrderOptions); other languages fall back to English.
     - Icons reuse vanilla's command icons; option sprites are matched to options by position.
     - ignoreatoutpost: it only ever uses the players' own sub and its fabricators.
-    - Under Operate, next to Deconstruct: it runs the fabricator.
+    - Under Operate: it runs the fabricator.
   -->
-  <!-- Own colour (teal instead of the Operate category's green, to stand apart from Deconstruct). The game tints the icon with it, as it does for vanilla's report orders. -->
+  <!-- Own colour (teal instead of the Operate category's green, to stand apart from vanilla's orders there). The game tints the icon with it, as it does for vanilla's report orders. -->
   <Order identifier="bloat_crewexpanded_recycle"
          color="96,214,226,250"
          category="operate"
