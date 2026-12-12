@@ -16,7 +16,7 @@ LAYOUT = [
     "mine_nearby", "mine_minerals", "mine_plants", "clean_stains",
     "sort_storage", "recycle", "recycle_ammo", "recycle_toolfuel",
     "loot_bodies", "mine_all", "recycle_all", "restock_all",
-    "cleanup_loose",
+    "cleanup_loose", "cleanup_all",
 ]
 
 ART = Path(__file__).resolve().parent

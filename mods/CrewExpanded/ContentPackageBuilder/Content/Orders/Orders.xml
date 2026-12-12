@@ -37,18 +37,21 @@
 
     <!--
       Vanilla's Cleanup Items (Content/Orders.xml, game version 1.15.34.1) as the group of the mod's tidying orders
-      (docs/SETTINGS.md, order menu): same attributes, plus three options, so the menu shows one button with a ring
-      of three instead of three buttons.
+      (docs/SETTINGS.md, order menu): same attributes, plus four options, so the menu shows one button with a ring
+      of four instead of three buttons.
       - items: vanilla's Cleanup Items with the mod's looting (docs/LOOT_BODIES.md L1). First, so an order without an
         option (vanilla's idle entry, older saves) is still this one.
       - stains: Clean Stains (docs/CLEAN_STAINS.md). storage: Sort Storage (docs/SORT_STORAGE.md). Their own orders
         stay as hidden orders below, for idle work and for orders in older saves.
+      - all: the three one after another (AIObjectiveCleanupAll). Needed because a bot can't hold two options of one
+        order: vanilla replaces an order with the same identifier (Character.SetOrder). Last, because options are
+        networked by index.
       - The plugin's factory picks the objective by option (Plugin.CreateCleanupObjective).
       - Option names come from the text OrderOptions.cleanupitems (Content/Texts).
     -->
     <Order name="Cleanup" identifier="cleanupitems"
            assignmentpriority="90"
-           options="items,stains,storage"
+           options="items,stains,storage,all"
            category="maintenance"
            appropriatejobs="assistant"
            ignoreatoutpost="true">
@@ -57,6 +60,7 @@
         <Sprite name="bloat_crewexpanded_icon_cleanup_loose" texture="%ModDir%/Content/UI/OrderIcons.png" sourcerect="0,384,128,128" />
         <Sprite name="bloat_crewexpanded_icon_clean_stains" texture="%ModDir%/Content/UI/OrderIcons.png" sourcerect="384,0,128,128" />
         <Sprite name="bloat_crewexpanded_icon_sort_storage" texture="%ModDir%/Content/UI/OrderIcons.png" sourcerect="0,128,128,128" />
+        <Sprite name="bloat_crewexpanded_icon_cleanup_all" texture="%ModDir%/Content/UI/OrderIcons.png" sourcerect="128,384,128,128" />
       </OptionSprites>
     </Order>
 

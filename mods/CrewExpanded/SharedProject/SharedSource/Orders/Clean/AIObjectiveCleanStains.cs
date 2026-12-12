@@ -1,5 +1,6 @@
 using Barotrauma;
 using CrewExpanded.Core;
+using CrewExpanded.Orders.Loot;
 using Microsoft.Xna.Framework;
 
 namespace CrewExpanded.Orders.Clean;
@@ -57,12 +58,15 @@ public sealed class AIObjectiveCleanStains : AIObjective, IWatchedOrder
     /// <summary>Whether this objective was the bot's order when it last ran; dismissal is only noticed afterwards.</summary>
     private bool wasOrder;
 
+    /// <param name="host">The <i>All</i> order this is a part of, if it isn't an order or idle entry of its own.</param>
     /// <param name="neverRuns">
     /// Created only to be discarded (an autonomous entry on a bot that may never clean, see the factory in Plugin).
     /// </param>
-    public AIObjectiveCleanStains(Character character, AIObjectiveManager objectiveManager, float priorityModifier, bool neverRuns = false)
+    public AIObjectiveCleanStains(Character character, AIObjectiveManager objectiveManager, float priorityModifier, bool neverRuns = false,
+        AIObjectiveCleanupAll? host = null)
         : base(character, objectiveManager, priorityModifier)
     {
+        this.host = host;
         // Before any early return: even a discarded order objective may sit in the bot's orders until cleanup.
         ObjectiveTracker.Track(objectiveManager, character);
         if (neverRuns)
@@ -70,7 +74,8 @@ public sealed class AIObjectiveCleanStains : AIObjective, IWatchedOrder
             Abandon = true;
             return;
         }
-        OrderWatcher.Register(character, this);
+        // A host passes its own dismissal on; nobody else would find this objective among the bot's orders.
+        if (host == null) { OrderWatcher.Register(character, this); }
         // Failed steps are handled in their callbacks; the objective itself never gives up.
         AbandonWhenCannotCompleteSubObjectives = false;
     }
@@ -81,7 +86,15 @@ public sealed class AIObjectiveCleanStains : AIObjective, IWatchedOrder
     protected override bool CheckObjectiveState() => false;
 
     /// <summary>Running as the job's idle entry, not as an order.</summary>
-    private bool IsAutonomous => !objectiveManager.IsOrder(this);
+    private bool IsAutonomous => !objectiveManager.IsOrder(host ?? (AIObjective)this);
+
+    private readonly AIObjectiveCleanupAll? host;
+    private bool hasSearched;
+
+    public bool IsTool(Item item) => item == FetchedSprayer || item == fetchedEthanol;
+
+    /// <summary>The last look found nothing to clean, and the tools are back in storage.</summary>
+    public bool IsDone => hasSearched && !hasWork && !IsBusy && FetchedSprayer == null;
 
     private bool MayWork => !IsAutonomous || AutonomousCleaning.MayClean(character);
 
@@ -93,6 +106,11 @@ public sealed class AIObjectiveCleanStains : AIObjective, IWatchedOrder
 
     protected override float GetPriority()
     {
+        if (host != null)
+        {
+            Priority = GetHostedPriority(host);
+            return Priority;
+        }
         if (!IsAllowed)
         {
             HandleDisallowed();
@@ -122,6 +140,20 @@ public sealed class AIObjectiveCleanStains : AIObjective, IWatchedOrder
         return Priority;
     }
 
+    private float GetHostedPriority(AIObjectiveCleanupAll host)
+    {
+        // Never abandoned while not allowed: the host would drop it for good.
+        if (dismissed || !IsAllowed) { return HostedWork.NoWork(order: 1); }
+        wasOrder = true;
+        if (!IsBusy)
+        {
+            hasWork = FindNextStain() != null;
+            hasSearched = true;
+        }
+        return HostedWork.Priority(host, underWay: IsBusy,
+            hasWork: FetchedSprayer != null || (hasWork && Timing.TotalTime >= nextToolTime), order: 1);
+    }
+
     /// <summary>Set by <see cref="OnDismissed"/>; the objective is inert from then on.</summary>
     private bool dismissed;
 
@@ -145,6 +177,9 @@ public sealed class AIObjectiveCleanStains : AIObjective, IWatchedOrder
             Load(ai, carried, fetchedEthanol);
             return;
         }
+
+        // Vanilla picks the next sub-objective only once a second; a loose item found meanwhile goes before the next stain.
+        if (host?.HasLooseItems == true) { return; }
 
         Stain? next = MayWork ? FindNextStain() : null;
         hasWork = next != null;
@@ -354,13 +389,15 @@ public sealed class AIObjectiveCleanStains : AIObjective, IWatchedOrder
     /// <summary>Nothing to clean (or no tools): put the fetched sprayer back, and the order says so.</summary>
     private void Done(HumanAIController ai)
     {
-        bool keep = !IsAutonomous && MayWork && Timing.TotalTime - lastWorkTime < OrderKeepSprayerSeconds;
+        // As a part of another order the bot has no time to wait for more stains.
+        bool keep = host == null && !IsAutonomous && MayWork && Timing.TotalTime - lastWorkTime < OrderKeepSprayerSeconds;
         if (FetchedSprayer is Item sprayer && !keep)
         {
             PutAway(ai, sprayer);
             return;
         }
-        if (!IsAutonomous && hasWork == false && Timing.TotalTime >= nextToolTime) { Say("bloat_crewexpanded_clean_nothing"); }
+        // The host says it once all its parts are done.
+        if (host == null && !IsAutonomous && hasWork == false && Timing.TotalTime >= nextToolTime) { Say("bloat_crewexpanded_clean_nothing"); }
     }
 
     /// <summary>One item into storage, like Mine Nearby's unloading (rule 5).</summary>

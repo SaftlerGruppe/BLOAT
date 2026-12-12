@@ -53,6 +53,31 @@ public static class Destinations
     }
 
     /// <summary>
+    /// Any storage with a free slot that takes the item, for loose items whose own storage is missing or full: the best
+    /// ranked, then the nearest cabinet or shelf meant for other things, and a crate in a crate rack last. Never storage
+    /// a player restricted to other items, a personal locker, a mission's secure crate, or a crate or toolbox lying
+    /// around: bots clean those out again.
+    /// </summary>
+    public static ContainerSlot? FindStorageAnywhere(Item item, Character character, IReadOnlyCollection<Item>? exclude = null)
+    {
+        return FindNearest(item, character, exclude, candidate =>
+        {
+            if (!IsStorageFor(candidate, character) || IsLyingAround(candidate)) { return 0; }
+            if (candidate.HasTag(ItemQueries.SecureCrateTag) || candidate.HasTag(Tags.CargoMissionItem)) { return 0; }
+
+            int rank = StorageRank(item, candidate.GetComponent<ItemContainer>()!);
+            if (rank < 0) { return 0; }
+            return rank > 0 ? rank + 2 : IsCrate(candidate) ? 1 : 2;
+        });
+    }
+
+    /// <summary>Not fixed to the sub and not stored anywhere itself.</summary>
+    private static bool IsLyingAround(Item container)
+    {
+        return container.ParentInventory == null && container.GetComponent<Pickable>() is { IsAttached: false };
+    }
+
+    /// <summary>
     /// Whether <paramref name="candidate"/> is storage the bot may put things into: plain storage in a usable sub that
     /// it has access to, not held by anyone, not part of a machine, not a personal locker and not marked as off limits.
     /// </summary>

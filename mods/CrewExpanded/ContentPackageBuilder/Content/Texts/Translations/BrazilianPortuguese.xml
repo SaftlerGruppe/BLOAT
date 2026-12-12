@@ -8,7 +8,7 @@
   <Override>
     <orderoptions.loaditems>Recarregar pilhas, Recarregar tanques de oxigênio, Recarregar munição, Reabastecer tudo</orderoptions.loaditems>
     <!-- Cleanup Items as the group of the tidying orders (Content/Orders/Orders.xml): loose items, stains, storage. -->
-    <orderoptions.cleanupitems>Itens soltos, Manchas, Armazenamento</orderoptions.cleanupitems>
+    <orderoptions.cleanupitems>Itens soltos, Manchas, Armazenamento, Tudo</orderoptions.cleanupitems>
   </Override>
 
   <!-- Mine Nearby (option names in the order of Content/Orders/Orders.xml) -->
@@ -28,6 +28,8 @@
   <!-- Sort Storage (docs/SORT_STORAGE.md); said once when nothing is left to move -->
   <ordername.bloat_crewexpanded_sortstorage>Organizar Armazenamento</ordername.bloat_crewexpanded_sortstorage>
   <bloat_crewexpanded_sort_done>O armazenamento está organizado.</bloat_crewexpanded_sort_done>
+  <bloat_crewexpanded_cleanupall_done>Está tudo limpo e arrumado.</bloat_crewexpanded_cleanupall_done>
+  <bloat_crewexpanded_cleanupall_leftovers>Limpei o que pude, mas algumas coisas continuam por aí: não consigo chegar até elas ou não há onde guardá-las.</bloat_crewexpanded_cleanupall_leftovers>
 
   <!-- Mine Nearby: what bots say (at most once a minute) -->
   <bloat_crewexpanded_mine_nothingnearby>Nada para coletar dentro de [range] m do submarino.</bloat_crewexpanded_mine_nothingnearby>
@@ -193,6 +195,8 @@
   <bloat_crewexpanded_setting_lootmonsters_tooltip>Pegar o que monstros mortos carregam, ex.: partes de um crawler ou mantis.</bloat_crewexpanded_setting_lootmonsters_tooltip>
   <bloat_crewexpanded_setting_lootweartocarry>Vestir trajes e bolsas para carregá-los</bloat_crewexpanded_setting_lootweartocarry>
   <bloat_crewexpanded_setting_lootweartocarry_tooltip>Trajes e bolsas não cabem nos bolsos, então um bot os veste para carregá-los até o armazenamento. Desligado: eles ficam no corpo.</bloat_crewexpanded_setting_lootweartocarry_tooltip>
+  <bloat_crewexpanded_setting_lootstoreanywhere>Guardar itens soltos em qualquer lugar</bloat_crewexpanded_setting_lootstoreanywhere>
+  <bloat_crewexpanded_setting_lootstoreanywhere_tooltip>Quando o armazenamento próprio de um item solto e todos os armários de aço estão cheios, um bot com a ordem de limpeza o guarda em qualquer outro armazenamento com espaço. Ele também recolhe itens que não têm lugar próprio e tenta de novo mais tarde se não conseguir. Recipientes que você restringiu a outros itens continuam fora do alcance. Desligado: como no jogo sem mods, esses itens ficam no chão.</bloat_crewexpanded_setting_lootstoreanywhere_tooltip>
   <bloat_crewexpanded_setting_lootretrydelay>Atraso de nova tentativa</bloat_crewexpanded_setting_lootretrydelay>
   <bloat_crewexpanded_setting_lootretrydelay_tooltip>Quanto tempo um item que o bot desistiu é deixado em paz antes de ele tentar de novo.</bloat_crewexpanded_setting_lootretrydelay_tooltip>
 

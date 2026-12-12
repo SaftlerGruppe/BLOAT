@@ -1,0 +1,74 @@
+{
+  "name": "CrewExpanded Cleanup Items: the All option does loose items, storage and stains, and says so once when all three are done",
+  "description": "One assistant on the Humpback. 1) A bandage on the floor, a welding fuel tank in the medical cabinet, two blood stains, a sprayer and ethanol in cabinets. With the option all the bot must put the bandage into storage meant for it, move the tank to the engineering cabinet, clean both stains, put the sprayer back and then say once that everything is cleaned up, not that the storage is sorted or that there's nothing to clean. 2) More stains: once the bot has fetched the sprayer again, the order is dismissed, and the sprayer must go back into storage (the host passes the dismissal on to its parts). Fails without AIObjectiveCleanupAll: the unknown option is the loose-items cleanup, which moves neither the tank nor touches the stains.",
+  "setup": {
+    "mods": [
+      "CrewExpanded"
+    ],
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Humpback",
+      "level_seed": "baroremote",
+      "bots": 1,
+      "jobs": [
+        "assistant"
+      ],
+      "lock_sub": true,
+      "difficulty": 0
+    },
+    "refs": {
+      "medcab": {
+        "kind": "item",
+        "prefab": "medcabinet"
+      },
+      "engcab": {
+        "kind": "item",
+        "prefab": "mediumsteelcabinet",
+        "tag": "engcab"
+      },
+      "storagecab": {
+        "kind": "item",
+        "prefab": "mediumsteelcabinet",
+        "tag": "storagecab"
+      }
+    }
+  },
+  "steps": [
+    {"call": "console_exec", "args": {"command": "enablecheats"}},
+    {"call": "console_exec", "args": {"command": "power"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_loottrace on"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_sorttrace on"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_cleantrace on"}},
+    {"comment": "Round-start loot is random and can fill the cabinets: empty the ones used here.", "call": "world_remove", "args": {"filter": {"kind": "item", "container": "$storagecab"}, "match": "all", "max": 60}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "sprayer", "inventory": "$storagecab"}, "ref": "sprayer"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "ethanol", "inventory": "$storagecab"}, "ref": "ethanol"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "weldingfueltank", "inventory": "$medcab"}, "ref": "tank"},
+    {"call": "world_list", "args": {"kind": "hull", "near": "$medcab", "radius": 300}, "ref": "medroom"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "antibleeding1", "hull": "$medroom"}, "ref": "bandage"},
+    {"tick": 1},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_spawnstains blood 2 antibleeding1"}},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "cleanupitems", "option": "all"}},
+    {"wait_until": {"property": "OrderObjectiveTypes", "of": {"id": "$crew1"}, "op": "matches", "value": "(^|,)AIObjectiveCleanupAll(,|$)"}, "timeout": 10},
+    {"comment": "Loose items.", "wait_until": {"all": [{"property": "Container", "of": {"id": "$bandage"}, "op": "ne", "value": 0}, {"property": "Container", "of": {"id": "$bandage"}, "op": "ne", "value": "$crew1"}]}, "timeout": 240},
+    {"comment": "Storage.", "wait_until": {"property": "Container", "of": {"id": "$tank"}, "value": "$engcab"}, "timeout": 600},
+    {"comment": "Stains.", "wait_until": {"log": "cleaned blood in", "min": 2}, "timeout": 600},
+    {"wait_until": {"log": "(${crew1}): everything is cleaned up", "min": 1}, "timeout": 600},
+    {"wait_until": {"all": [{"property": "Container", "of": {"id": "$sprayer"}, "op": "ne", "value": 0}, {"property": "Container", "of": {"id": "$sprayer"}, "op": "ne", "value": "$crew1"}]}, "timeout": 1},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_stains"}},
+    {"wait_until": {"log": "count=0, cleanable=0.", "min": 1}, "timeout": 5},
+    {"tick": 20},
+    {"comment": "2) Dismissed with the sprayer in its pockets.", "call": "world_spawn", "args": {"kind": "item", "prefab": "steel", "hull": "$medroom"}, "ref": "marker"},
+    {"tick": 1},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_spawnstains blood 6 steel"}},
+    {"wait_until": {"all": [{"log": "got a sprayer", "min": 2}, {"property": "Container", "of": {"id": "$sprayer"}, "value": "$crew1"}]}, "timeout": 300},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "dismiss"}},
+    {"wait_until": {"all": [{"property": "Container", "of": {"id": "$sprayer"}, "op": "ne", "value": 0}, {"property": "Container", "of": {"id": "$sprayer"}, "op": "ne", "value": "$crew1"}]}, "timeout": 120}
+  ],
+  "assert": [
+    {"property": "Container", "of": {"id": "$tank"}, "value": "$engcab"},
+    {"log": "no proper storage for loose antibleeding1", "max": 0},
+    {"log": "(${crew1}): everything is cleaned up", "min": 1, "max": 1},
+    {"log": "says bloat_crewexpanded_clean_nothing", "max": 0},
+    {"exists": {"kind": "item", "prefab": "sprayer", "container": "$crew1"}, "max": 0}
+  ]
+}

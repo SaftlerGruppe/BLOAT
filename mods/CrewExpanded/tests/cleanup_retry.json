@@ -1,0 +1,38 @@
+{
+  "name": "CrewExpanded Cleanup Items: items that belong nowhere are stored too, and the bot retries what it gave up on",
+  "description": "On the Selkie, with one steel cabinet. 1) A datapad names no preferred container, so vanilla never even looks at it; titanite has no storage of its own aboard, which vanilla solves by itself with the steel cabinet. Both must end up in the cabinet. 2) Retry: the cabinet is restricted by a player to wrenches, so a second pair has nowhere to go and must not be put there; the bot gives up on both. Then the restriction allows them, and they must be stored without the order being given again. Fails without LooseItems (phase 1) and the retries in AIObjectiveCleanupAndLoot (phase 2): vanilla never picks up the datapads and leaves the second titanite on the floor for good.",
+  "setup": {
+    "mods": ["CrewExpanded"],
+    "round": {"mode": "sandbox", "submarine": "Selkie", "level_seed": "baroremote", "bots": 1, "jobs": ["assistant"], "lock_sub": true, "difficulty": 0},
+    "refs": {
+      "cabinet": {"kind": "item", "prefab": "mediumsteelcabinet"}
+    }
+  },
+  "steps": [
+    {"call": "console_exec", "args": {"command": "enablecheats"}},
+    {"call": "console_exec", "args": {"command": "power"}},
+    {"call": "console_exec", "args": {"command": "bloat_crewexpanded_loottrace on"}},
+    {"call": "world_list", "args": {"kind": "hull", "near": "$cabinet", "radius": 300}, "ref": "room"},
+    {"comment": "The starting supplies in crates would fill the only cabinet: the bot unloads those too. They are there a few seconds into the round.", "tick": 10},
+    {"call": "world_remove", "args": {"filter": {"kind": "item", "tag": "crate", "submarine": "main"}, "match": "all", "max": 300}},
+    {"comment": "1) Two items no storage aboard is meant for.", "call": "character_order", "args": {"character": "$crew1", "action": "teleport", "target": "$room"}},
+    {"call": "world_remove", "args": {"filter": {"kind": "item", "container": "$cabinet"}, "match": "all", "max": 300}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "titanite", "hull": "$room"}, "ref": "ore1"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "datapad", "hull": "$room"}, "ref": "pad1"},
+    {"tick": 1},
+    {"call": "character_order", "args": {"character": "$crew1", "action": "order", "order": "cleanupitems", "option": "items"}},
+    {"wait_until": {"all": [{"property": "Container", "of": {"id": "$ore1"}, "value": "$cabinet"}, {"property": "Container", "of": {"id": "$pad1"}, "value": "$cabinet"}]}, "timeout": 120},
+    {"comment": "2) Nowhere to go: the only cabinet is restricted to wrenches.", "call": "world_set", "args": {"id": "$cabinet", "component": "ItemContainer", "property": "ContainableRestrictions", "value": "wrench"}},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "titanite", "hull": "$room"}, "ref": "ore2"},
+    {"call": "world_spawn", "args": {"kind": "item", "prefab": "datapad", "hull": "$room"}, "ref": "pad2"},
+    {"wait_until": {"all": [{"log": "no room anywhere for loose titanite (${ore2})", "min": 1}, {"log": "no room anywhere for loose datapad (${pad2})", "min": 1}]}, "timeout": 120},
+    {"wait_until": {"all": [{"property": "Container", "of": {"id": "$ore2"}, "value": 0}, {"property": "Container", "of": {"id": "$pad2"}, "value": 0}]}, "timeout": 1},
+    {"comment": "Allowed and empty again: the bot must come back to both by itself.", "call": "world_remove", "args": {"filter": {"kind": "item", "container": "$cabinet"}, "match": "all", "max": 300}},
+    {"call": "world_set", "args": {"id": "$cabinet", "component": "ItemContainer", "property": "ContainableRestrictions", "value": "titanite,datapad"}},
+    {"wait_until": {"all": [{"property": "Container", "of": {"id": "$ore2"}, "value": "$cabinet"}, {"property": "Container", "of": {"id": "$pad2"}, "value": "$cabinet"}]}, "timeout": 300}
+  ],
+  "assert": [
+    {"property": "Order", "of": {"id": "$crew1"}, "value": "cleanupitems"},
+    {"log": "no proper storage for loose datapad (${pad1}), using mediumsteelcabinet (${cabinet})", "min": 1, "max": 1}
+  ]
+}

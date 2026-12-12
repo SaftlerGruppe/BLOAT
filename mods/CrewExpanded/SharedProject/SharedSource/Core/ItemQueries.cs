@@ -15,6 +15,9 @@ public static class ItemQueries
     public static readonly IReadOnlyList<Identifier> StorageTags =
         new[] { "container", "crate", "cargocontainer", "mobilecontainer" }.Select(static tag => tag.ToIdentifier()).ToArray();
 
+    /// <summary>A crate that belongs to a mission.</summary>
+    public static readonly Identifier SecureCrateTag = "securecrate".ToIdentifier();
+
     /// <summary>Carried or worn by a character, directly or inside something they carry.</summary>
     public static bool IsHeldByCharacter(Item item) => item.GetRootInventoryOwner() is Character;
 

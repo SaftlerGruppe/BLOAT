@@ -3,8 +3,8 @@
   <!-- Vanilla's Load Items order with the mod's fourth option ("all"). The first three names are vanilla's. -->
   <Override>
     <orderoptions.loaditems>Recharge battery cells, Refill oxygen tanks, Reload ammo, Restock everything</orderoptions.loaditems>
-    <!-- Cleanup Items as the group of the tidying orders (Content/Orders/Orders.xml): loose items, stains, storage. -->
-    <orderoptions.cleanupitems>Loose items, Stains, Storage</orderoptions.cleanupitems>
+    <!-- Cleanup Items as the group of the tidying orders (Content/Orders/Orders.xml): loose items, stains, storage, all three. -->
+    <orderoptions.cleanupitems>Loose items, Stains, Storage, All</orderoptions.cleanupitems>
   </Override>
 
   <!-- Mine Nearby (option names in the order of Content/Orders/Orders.xml) -->
@@ -24,6 +24,10 @@
   <!-- Sort Storage (docs/SORT_STORAGE.md); said once when nothing is left to move -->
   <ordername.bloat_crewexpanded_sortstorage>Sort Storage</ordername.bloat_crewexpanded_sortstorage>
   <bloat_crewexpanded_sort_done>The storage is sorted.</bloat_crewexpanded_sort_done>
+
+  <!-- Cleanup Items with the option All; said once when nothing is left to do -->
+  <bloat_crewexpanded_cleanupall_done>Everything is cleaned up.</bloat_crewexpanded_cleanupall_done>
+  <bloat_crewexpanded_cleanupall_leftovers>I've cleaned up what I can, but some things are still lying around: I can't get to them or there's no storage for them.</bloat_crewexpanded_cleanupall_leftovers>
 
   <!-- Steer: what the bot at the helm says when it docks at the outpost it navigated to (docs/GUNNERY_AND_HELM.md) -->
   <bloat_crewexpanded_helm_docking>Docking with [name].</bloat_crewexpanded_helm_docking>
@@ -195,6 +199,8 @@
   <bloat_crewexpanded_setting_lootmonsters_tooltip>Take what dead monsters carry, e.g. a crawler's or mantis's parts.</bloat_crewexpanded_setting_lootmonsters_tooltip>
   <bloat_crewexpanded_setting_lootweartocarry>Wear suits and bags to carry them</bloat_crewexpanded_setting_lootweartocarry>
   <bloat_crewexpanded_setting_lootweartocarry_tooltip>Suits and bags don't fit into pockets, so a bot puts them on to carry them to storage. Off: they stay on the body.</bloat_crewexpanded_setting_lootweartocarry_tooltip>
+  <bloat_crewexpanded_setting_lootstoreanywhere>Store loose items anywhere</bloat_crewexpanded_setting_lootstoreanywhere>
+  <bloat_crewexpanded_setting_lootstoreanywhere_tooltip>When the storage a loose item belongs in and all steel cabinets are full, a bot on Cleanup Items puts it into any other storage with room. It also picks up items that belong nowhere, and tries again later if it fails. Containers you restricted to other items stay off limits. Off: as in the unmodded game, such items stay on the floor.</bloat_crewexpanded_setting_lootstoreanywhere_tooltip>
   <bloat_crewexpanded_setting_lootretrydelay>Retry delay</bloat_crewexpanded_setting_lootretrydelay>
   <bloat_crewexpanded_setting_lootretrydelay_tooltip>How long an item the bot gave up on is left alone before it tries again.</bloat_crewexpanded_setting_lootretrydelay_tooltip>
 
