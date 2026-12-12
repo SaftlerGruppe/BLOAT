@@ -1,0 +1,109 @@
+{
+  "name": "SonarExpanded, game client: nothing behind rock is marked or named (issue 52)",
+  "description": "docs/work/units/2026-12-12-waterfall-truth. Singleplayer game client only. Level seed cx3 at difficulty 45, Dugong locked at its start position; the player's character is put at the helm and opens the main submarine's nav terminal for real (character_order teleport, interact), so the real panel drives the hearing and the waterfall every frame. From there every hidden group of the level lies behind rock (coordinator's client runs, 2026-12-12: the abyss Endworm about 750 m away behind 23 cells, 30 dB; the beacon station's husks 340 m away behind one cell, 12 dB; all others 30 dB). None of them may ever count as 'would show', so none is marked, and with the ring turned onto the Endworm by 'aim' (which finds it whether or not a contact exists) nothing may be named over the empty rows. The report is read from per-round records (TRUTH SOURCE), not from the contacts alive at the instant of the report; the Endworm's record proves the panel was open and the model judged it, because the model only runs while the panel is open. No creature is spawned next to the submarine: a Hammerhead spawned there rams the hull within seconds, which throws the character off the helm and closes the panel (seen in the client), so the positive cases are in hidden_group_shows.json. Without the fix the first judgement of every call-made contact uses rock damping 0, so the Endworm counts as 'would show' and is marked for 12 s.",
+  "setup": {
+    "mods": [
+      "SonarExpanded"
+    ],
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Dugong",
+      "level_seed": "cx3",
+      "difficulty": 45,
+      "jobs": [
+        "captain"
+      ],
+      "lock_sub": true,
+      "control": "first"
+    },
+    "refs": {
+      "terminal": {
+        "kind": "item",
+        "tag": "navterminal",
+        "submarine": "main"
+      }
+    }
+  },
+  "steps": [
+    {
+      "tick": 3,
+      "comment": "The game creates every monster event's creatures hidden in the first frames of the round."
+    },
+    {
+      "call": "character_order",
+      "args": {
+        "character": "$crew1",
+        "action": "teleport",
+        "at": {
+          "x": 23606,
+          "y": 46556
+        }
+      },
+      "comment": "The helm of the locked Dugong at its start position on this level (confirmed in the client, 2026-12-12)."
+    },
+    {
+      "tick": 1
+    },
+    {
+      "call": "character_order",
+      "args": {
+        "character": "$crew1",
+        "action": "interact",
+        "target": "$terminal"
+      },
+      "comment": "Opens the nav terminal's panel for the player's character."
+    },
+    {
+      "tick": 40,
+      "comment": "Every hidden group calls at least three times in this time; each is made a contact at a call and judged at once."
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Endworm"
+      }
+    },
+    {
+      "tick": 15,
+      "comment": "The ring points at the abyss creature: its calls have no trace on the rows, so nothing may be named."
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls"
+      }
+    }
+  ],
+  "assert": [
+    {
+      "log": "TRUTH JUDGED WITH UNKNOWN ROCK: 0.",
+      "min": 1
+    },
+    {
+      "log": "TRUTH LABEL WITHOUT TRACE: 0.",
+      "min": 1
+    },
+    {
+      "log": "TRUTH SOURCE: Endworm",
+      "min": 1,
+      "comment": "The panel was open and the model judged the Endworm; without this the checks above and below counted nothing."
+    },
+    {
+      "log": "hidden yes, would show yes",
+      "max": 0,
+      "comment": "No hidden creature behind rock ever counts as shown by the waterfall, so none is marked (marks follow 'would show')."
+    },
+    {
+      "log": "AIM: ring turned to Endworm",
+      "min": 1
+    },
+    {
+      "log": "AIM: no",
+      "max": 0
+    },
+    {
+      "log": "no nav terminal",
+      "max": 0
+    }
+  ]
+}

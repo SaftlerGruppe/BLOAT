@@ -39,14 +39,8 @@ internal sealed class HearingModel
     /// </summary>
     public const float DetectDb = 3.0f;
 
-    /// <summary>
-    /// D34 (user, 2026-12-07): a steady swim band or chatter line is visible on the waterfall from this far above the
-    /// background (dB, best column), which matches what can still be made out by eye over a few seconds.
-    /// </summary>
-    public const float VisibleLineDb = 1.5f;
-
-    /// <summary>A call is a short patch, so it needs more contrast to be noticed than a steady line.</summary>
-    public const float VisibleCallDb = 3.0f;
+    // The thresholds a contact is judged against (D34) live with the colour scale they are read from:
+    // WaterfallLook.VisibleLineDb and WaterfallLook.VisibleCallDb.
 
     /// <summary>
     /// Sounds this far below the quietest background are still tracked: drawn chatter lines and calls are boosted
@@ -83,6 +77,12 @@ internal sealed class HearingModel
     private Level? level;
 
     public IReadOnlyList<Contact> Contacts => contacts;
+
+    /// <summary>
+    /// A test counter (issue 52): how many times a contact was due to be judged while its rock had never been measured.
+    /// It is then left unjudged (never heard). The ray cast when a contact is made keeps this at 0.
+    /// </summary>
+    public int UnknownRockJudged { get; private set; }
 
     public bool IsTracked(Entity source) => bySource.ContainsKey(source);
 
@@ -162,8 +162,8 @@ internal sealed class HearingModel
             RefreshSources(ownSub, now);
         }
 
-        ProcessCalls(ownSub);
-        UpdateContacts(now);
+        ProcessCalls(ownSub, now);
+        UpdateContacts(now, WaterfallLook.BeamBearing(sonar.pingDirection));
 
         stopwatch.Stop();
         float ms = (float)stopwatch.Elapsed.TotalMilliseconds;
@@ -267,7 +267,12 @@ internal sealed class HearingModel
     private static bool IsOwn(Submarine? ownSub, Submarine? other) =>
         ownSub != null && other != null && (other == ownSub || ownSub.IsConnectedTo(other));
 
-    private Contact GetOrCreate(Entity source, bool isMachine)
+    /// <summary>
+    /// The contact of <paramref name="source"/>, made if there is none. A new contact casts its rock ray at once: it
+    /// is judged on the frame it appears (a call can create it), and with rock unknown, damping 0 would count a
+    /// creature behind a rock wall as heard (issue 52).
+    /// </summary>
+    private Contact GetOrCreate(Entity source, bool isMachine, double now)
     {
         if (!bySource.TryGetValue(source, out Contact? contact))
         {
@@ -278,6 +283,9 @@ internal sealed class HearingModel
                 RangeBias = Rand.Range(-1.0f, 1.0f),
                 WanderPhase = Rand.Range(0.0f, MathHelper.TwoPi)
             };
+            contact.RockDb = Acoustics.RockDampingDb(Origin, HiddenGroups.PositionOf(source), out contact.RockCells);
+            contact.RockCheckedAt = now;
+            contact.WasHidden = HiddenGroups.IsHidden(source);
             bySource.Add(source, contact);
             contacts.Add(contact);
         }
@@ -304,7 +312,7 @@ internal sealed class HearingModel
             float db = Acoustics.ReceivedDb(range * RangeMultiplier, 1.0f, distance);
             if (db < quietest - TrackMarginDb && !bySource.ContainsKey(character)) { continue; }
 
-            Contact contact = GetOrCreate(character, isMachine: false);
+            Contact contact = GetOrCreate(character, isMachine: false, now);
             contact.ContinuousDb = db;
             contact.Speed = character.CurrentSpeed;
             if (contact.Mass <= 0.0f) { contact.Mass = Math.Max(character.Mass, 0.5f); }
@@ -336,7 +344,7 @@ internal sealed class HearingModel
             float db = Acoustics.ReceivedDb(range * RangeMultiplier, 1.0f, distance);
             if (db < quietest - TrackMarginDb && !bySource.ContainsKey(sub)) { continue; }
 
-            Contact contact = GetOrCreate(sub, isMachine: true);
+            Contact contact = GetOrCreate(sub, isMachine: true, now);
             contact.ContinuousDb = db;
             contact.Speed = sub.Velocity.Length();
             UpdateVisibleProfile(contact);
@@ -353,7 +361,7 @@ internal sealed class HearingModel
         }
     }
 
-    private void ProcessCalls(Submarine? ownSub)
+    private void ProcessCalls(Submarine? ownSub, double now)
     {
         IReadOnlyList<CallEvent> events = SoundEvents.Events;
         int first = (int)Math.Max(nextEventSequence - SoundEvents.FirstSequence, 0);
@@ -375,7 +383,7 @@ internal sealed class HearingModel
             if (hull != null) { db -= InHullCallDampingDb; }
             if (db < -TrackMarginDb) { continue; }
 
-            Contact contact = GetOrCreate(source, isMachine: false);
+            Contact contact = GetOrCreate(source, isMachine: false, now);
             if (contact.Mass <= 0.0f) { contact.Mass = Math.Max(source.Mass, 0.5f); }
             contact.Calls.Add(new ActiveCall
             {
@@ -388,7 +396,7 @@ internal sealed class HearingModel
         }
     }
 
-    private void UpdateContacts(double now)
+    private void UpdateContacts(double now, float beamBearing)
     {
         float wanderAmplitude = MathHelper.ToRadians(MathHelper.Lerp(3.0f, 0.8f, HelmSkill));
 
@@ -408,50 +416,88 @@ internal sealed class HearingModel
                 continue;
             }
 
+            // A hidden creature the game switches on jumps from its spot to its real place (scattered up to 100 m): the
+            // ray from before the flip is for the wrong place, so cast it again in the frame the state flips.
+            bool hidden = HiddenGroups.IsHidden(contact.Source);
+            if (hidden != contact.WasHidden)
+            {
+                contact.WasHidden = hidden;
+                contact.RockDb = Acoustics.RockDampingDb(Origin, HiddenGroups.PositionOf(contact.Source), out contact.RockCells);
+                contact.RockCheckedAt = now;
+            }
+
             contact.Position = HiddenGroups.PositionOf(contact.Source);
             Vector2 diff = contact.Position - Origin;
             contact.Distance = diff.Length();
             contact.Bearing = MathF.Atan2(diff.Y, diff.X);
 
-            // D34: heard when it would be visible on the waterfall (if the ring pointed at it).
-            float rock = Bands.FromDb(-contact.RockDb);
-            float[] floor = FloorFor(contact.Bearing, now);
-            float lineDb = float.IsNegativeInfinity(contact.ContinuousDb)
-                ? float.NegativeInfinity
-                : ContrastDb(contact.VisibleProfile, Bands.FromDb(contact.ContinuousDb) * rock, floor);
-            float bestCall = float.NegativeInfinity;
-            foreach (ActiveCall call in contact.Calls)
+            // D34: two judgements with the waterfall's own maths, both only once the rock is known (a contact is never
+            // judged with rock 0, issue 52):
+            //  - "would show": the contrast with the ring pointing at the contact (gain 1). Feeds the marks on the display.
+            //  - "shows now": the contrast with the beam's real gain at its true bearing, i.e. what the rows being drawn
+            //    show of it. Feeds the corner text and the name.
+            // The contrast is linear in the gain before its dB(1 + x), so the second one costs a multiply.
+            float best = float.NegativeInfinity;
+            contact.WouldShowNow = false;
+            contact.ShowsNow = false;
+            contact.ShownDb = float.NegativeInfinity;
+            if (contact.RockKnown)
             {
-                if (now < call.Start || !UpdateCallColumns(call, now, Bands.FromDb(call.LevelDb) * rock)) { continue; }
-                float callDb = ContrastDb(callColumns, 1.0f, floor);
-                bestCall = Math.Max(bestCall, callDb);
-                // M6: remember which call files were actually heard, for naming and suggestions.
-                if (callDb >= VisibleCallDb && call.Sound.Filename is string file)
+                float rock = Bands.FromDb(-contact.RockDb);
+                float gain = WaterfallLook.BeamGain(contact.Bearing, beamBearing);
+                float[] floor = FloorFor(contact.Bearing, now);
+                float lineDb = float.IsNegativeInfinity(contact.ContinuousDb)
+                    ? float.NegativeInfinity
+                    : ContrastDb(contact.VisibleProfile, Bands.FromDb(contact.ContinuousDb) * rock, floor);
+                float lineShownDb = float.IsNegativeInfinity(contact.ContinuousDb)
+                    ? float.NegativeInfinity
+                    : ContrastDb(contact.VisibleProfile, Bands.FromDb(contact.ContinuousDb) * rock * gain, floor);
+                float bestCall = float.NegativeInfinity, bestCallShown = float.NegativeInfinity;
+                foreach (ActiveCall call in contact.Calls)
                 {
-                    string key = CallFileKey(file);
-                    contact.HeardCallFiles[key] = now;
-                    if (contact.Source is Character caller) { NoteCallSpecies(key, caller.SpeciesName); }
+                    if (now < call.Start || !UpdateCallColumns(call, now, Bands.FromDb(call.LevelDb) * rock)) { continue; }
+                    float callDb = ContrastDb(callColumns, 1.0f, floor);
+                    bestCall = Math.Max(bestCall, callDb);
+                    bestCallShown = Math.Max(bestCallShown, ContrastDb(callColumns, gain, floor));
+                    // M6: remember which call files were actually heard, for naming and suggestions.
+                    if (callDb >= WaterfallLook.VisibleCallDb && call.Sound.Filename is string file)
+                    {
+                        string key = CallFileKey(file);
+                        contact.HeardCallFiles[key] = now;
+                        if (contact.Source is Character caller) { NoteCallSpecies(key, caller.SpeciesName); }
+                    }
                 }
-            }
-            float best = Math.Max(lineDb, bestCall);
-            contact.SnrDb = best;
+                best = Math.Max(lineDb, bestCall);
+                contact.WouldShowNow = lineDb >= WaterfallLook.VisibleLineDb || bestCall >= WaterfallLook.VisibleCallDb;
+                contact.ShowsNow = lineShownDb >= WaterfallLook.VisibleLineDb || bestCallShown >= WaterfallLook.VisibleCallDb;
+                contact.ShownDb = Math.Max(lineShownDb, bestCallShown);
 
-            if (lineDb >= VisibleLineDb || bestCall >= VisibleCallDb)
-            {
-                if (!contact.IsHeard(now))
+                if (contact.WouldShowNow)
                 {
-                    contact.FirstHeard = now;
-                    contact.Hold = HoldSeconds;
+                    if (!contact.IsHeard(now))
+                    {
+                        contact.FirstHeard = now;
+                        contact.Hold = HoldSeconds;
+                    }
+                    contact.LastHeard = now;
                 }
-                contact.LastHeard = now;
+                if (contact.ShowsNow) { contact.LastShown = now; }
+                if (bestCall >= WaterfallLook.VisibleCallDb)
+                {
+                    contact.LastCallHeard = now;
+                    // Keep a calling creature marked until about its next call (vanilla calls once per SoundInterval).
+                    float interval = contact.Source is Character character ? character.Params.SoundInterval : 0.0f;
+                    contact.Hold = Math.Clamp(interval * 1.2, HoldSeconds, MaxCallHoldSeconds);
+                }
             }
-            if (bestCall >= VisibleCallDb)
+            else if (contact.Calls.Count > 0 || !float.IsNegativeInfinity(contact.ContinuousDb))
             {
-                contact.LastCallHeard = now;
-                // Keep a calling creature marked until about its next call (vanilla calls once per SoundInterval).
-                float interval = contact.Source is Character character ? character.Params.SoundInterval : 0.0f;
-                contact.Hold = Math.Clamp(interval * 1.2, HoldSeconds, MaxCallHoldSeconds);
+                // Judging was due but the rock is unknown: left unjudged, and counted so a test can see that a path
+                // makes contacts without a ray (GetOrCreate casts it, so this stays 0).
+                UnknownRockJudged++;
             }
+            contact.SnrDb = best;
+            if (contact.RockKnown) { TruthRecords.Note(contact, now); }
             if (!contact.IsHeard(now)) { continue; }
             if (IsSwept(contact))
             {

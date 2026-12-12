@@ -6,7 +6,7 @@
 
 ## What It Does
 
-> **Status:** version 0.2.0, in development. Everything except the upgrade is tested in singleplayer. The upgrade is not tested in game yet. Nothing is tested in multiplayer yet. See [docs/PLAN.md](docs/PLAN.md) for the milestones.
+> **Status:** version 0.2.1, in development. Everything except the upgrade is tested in singleplayer. The upgrade is not tested in game yet. Nothing is tested in multiplayer yet. See [docs/PLAN.md](docs/PLAN.md) for the milestones.
 
 ### Listening
 

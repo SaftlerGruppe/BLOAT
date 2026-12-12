@@ -35,20 +35,18 @@ internal sealed class Waterfall : IDisposable
     private const float RowInterval = 0.15f;
     public const int Rows = (int)(HistorySeconds / RowInterval);
 
-    /// <summary>Colour scale: from a little below the known background up to this far above it, in dB.</summary>
-    private const float FloorOffsetDb = -1.0f;
-    private const float ScaleDb = 18.0f;
+    // The colour scale, the thresholds and the beam are in WaterfallLook, shared with the judging (issue 52).
 
-    /// <summary>Half the listening beam, the same as vanilla's 30° directional ping sector.</summary>
-    private static readonly float BeamHalfWidth = MathHelper.ToRadians(15.0f);
+    /// <summary>
+    /// A test check only (issue 52): a contact's own noise counts as drawn on a row from this far above the known
+    /// background (dB). Deliberately below the thresholds of <see cref="WaterfallLook"/>: a row is drawn every 0.15 s
+    /// and can miss the one frame of a call that passed, but never makes a contact that drew nothing look drawn (a
+    /// contact behind rock draws a few hundredths of a dB).
+    /// </summary>
+    public const float TraceFloorDb = 1.0f;
 
-    /// <summary>Off-beam sounds still leak in this much (side lobes).</summary>
-    private const float SideLobe = 0.003f;
-
-    private static readonly Color[] Ramp =
-    {
-        Color.TransparentBlack, new Color(0, 50, 160), new Color(0, 133, 166), new Color(2, 159, 30), new Color(255, 255, 255)
-    };
+    /// <summary>The label may lead its first drawn row by this long, and trail the last by the hold plus this much.</summary>
+    private const double TraceGraceSeconds = 0.6;
 
     /// <summary>Frequency scale ticks along the bottom.</summary>
     private static readonly (float Hz, string Label)[] Ticks =
@@ -84,6 +82,25 @@ internal sealed class Waterfall : IDisposable
     /// <summary>The strongest contact on the listening bearing, for the text box (D5).</summary>
     public Contact? BeamContact { get; private set; }
 
+    // Test counters (issue 52), read by the hearing calls command.
+
+    /// <summary>Frames the corner text named a contact, and how many of them had no trace drawn on the beam's rows for it.</summary>
+    public int LabelFrames { get; private set; }
+
+    public int LabelWithoutTrace { get; private set; }
+
+
+    private Contact? labelled;
+    private double lastUpdate = double.NegativeInfinity;
+
+    /// <summary>A longer pause between two updates than this (a few row intervals) means the panel was closed in between.</summary>
+    private const double MaxUpdateGapSeconds = 0.5;
+    private double labelledSince;
+    private readonly float[] traceBefore = new float[Bands.Count];
+    private readonly float[] traceDelta = new float[Bands.Count];
+    private readonly float[] traceColumns = new float[Columns];
+    private readonly float[] traceBlurred = new float[Columns];
+
     public Waterfall()
     {
         for (int i = 0; i < Rows; i++) { rowsDb[i] = new float[Columns]; }
@@ -95,9 +112,14 @@ internal sealed class Waterfall : IDisposable
 
         // The hydrophones hear all round; the ring only picks the bearing the waterfall shows, whatever the next
         // ping's shape (PLAN 3.5 point 5). The ring direction is in screen orientation (Y down).
-        BeamBearing = MathF.Atan2(-sonar.pingDirection.Y, sonar.pingDirection.X);
+        BeamBearing = WaterfallLook.BeamBearing(sonar.pingDirection);
 
         BeamContact = FindBeamContact(hearing, now);
+        // This runs only while the panel is open. After a gap (the panel was closed and opened again) the old label and
+        // the old trace times mean nothing: the label gets its grace again, until the first new rows are drawn.
+        if (now - lastUpdate > MaxUpdateGapSeconds) { labelled = null; }
+        lastUpdate = now;
+        CountTruth(now);
 
         rowTimer += deltaTime;
         if (rowTimer < RowInterval) { return; }
@@ -111,27 +133,46 @@ internal sealed class Waterfall : IDisposable
         }
     }
 
-    public float BeamGain(float bearing)
-    {
-        if (BeamBearing is not float beam) { return 1.0f; }
-        float off = MathF.Abs(MathHelper.WrapAngle(bearing - beam)) / BeamHalfWidth;
-        return Math.Max(MathF.Exp(-1.4f * off * off), SideLobe);
-    }
+    private float BeamGain(float bearing) =>
+        BeamBearing is float beam ? WaterfallLook.BeamGain(bearing, beam) : 1.0f;
 
+    /// <summary>
+    /// The contact the corner text names (D5, issue 52): one the rows being drawn show, that is a contact that showed on
+    /// the beam within the short hold (<see cref="Contact.IsShown"/>), with the beam still on its true bearing. A
+    /// contact that is only marked on the display (heard at some bearing) is not named.
+    /// </summary>
     private Contact? FindBeamContact(HearingModel hearing, double now)
     {
         Contact? best = null;
-        float bestSnr = float.NegativeInfinity;
         foreach (Contact contact in hearing.Contacts)
         {
-            if (!contact.IsHeard(now) || BeamGain(contact.DisplayBearing) < 0.5f) { continue; }
-            if (contact.SmoothSnrDb > bestSnr)
+            if (!contact.IsShown(now) || BeamGain(contact.Bearing) < WaterfallLook.UnderBeamGain) { continue; }
+            // Showing right now beats shown a moment ago; then the stronger trace, then the more recent one.
+            if (best == null
+                || (contact.ShowsNow, contact.ShownDb, contact.LastShown).CompareTo((best.ShowsNow, best.ShownDb, best.LastShown)) > 0)
             {
-                bestSnr = contact.SmoothSnrDb;
                 best = contact;
             }
         }
         return best;
+    }
+
+    /// <summary>The test counters: is the name in the corner backed by a trace on the rows that were drawn?</summary>
+    private void CountTruth(double now)
+    {
+        Contact? contact = BeamContact;
+        if (contact == null) { labelled = null; return; }
+        if (!ReferenceEquals(contact, labelled))
+        {
+            labelled = contact;
+            labelledSince = now;
+        }
+        bool traced = now - contact.LastDrawnTrace <= HearingModel.HoldSeconds + TraceGraceSeconds;
+        // The first rows of a new label are drawn a frame or two after it appears, so it gets a moment before it counts.
+        if (now - labelledSince < TraceGraceSeconds) { return; }
+        LabelFrames++;
+        if (!traced) { LabelWithoutTrace++; }
+        TruthRecords.NoteLabelled(contact, traced, now);
     }
 
     private void ComputeRow(HearingModel hearing, double now)
@@ -147,10 +188,22 @@ internal sealed class Waterfall : IDisposable
         WaterfallLook.AddOwnEngine(power, hearing.SelfNoise.EngineThrottle);
         WaterfallLook.AddOwnEngine(background, hearing.SelfNoise.EngineThrottle);
 
+        // The blur and the known background are final here, so a contact's own drawn trace can be measured as it is added.
+        // Low skill makes lines wider and softer (sigma in columns); the evening-out below keeps them visible.
+        blur.Update(WaterfallLook.BlurSigma(hearing.HelmSkill));
+        WaterfallLook.ToColumns(background, columns);
+        blur.Apply(columns, backgroundColumns);
+
         foreach (Contact contact in contacts)
         {
+            // A contact whose rock was never measured draws nothing: damping 0 would draw it unblocked (issue 52).
+            if (!contact.RockKnown) { continue; }
             float gain = BeamGain(contact.Bearing) * Bands.FromDb(-contact.RockDb);
             if (gain < 1e-4f) { continue; }
+            // For the test check (TraceFloorDb): every contact that shows under the beam is measured on its own, not only
+            // the one holding the label, so one that takes the label over already has its trace. A few contacts at most.
+            bool measure = contact.IsShown(now) && BeamGain(contact.Bearing) >= WaterfallLook.UnderBeamGain;
+            if (measure) { Array.Copy(power, traceBefore, power.Length); }
 
             if (!float.IsNegativeInfinity(contact.ContinuousDb))
             {
@@ -190,6 +243,17 @@ internal sealed class Waterfall : IDisposable
                     AddShape(level * 0.5f * WaterfallLook.CallDisplayGain, 150.0f, 1500.0f);
                 }
             }
+
+            if (measure)
+            {
+                // How far this contact's own noise stands above the known background on this row, as drawn.
+                for (int b = 0; b < Bands.Count; b++) { traceDelta[b] = Math.Max(power[b] - traceBefore[b], 0.0f); }
+                WaterfallLook.ToColumns(traceDelta, traceColumns);
+                blur.Apply(traceColumns, traceBlurred);
+                float ratio = 0.0f;
+                for (int c = 0; c < Columns; c++) { ratio = Math.Max(ratio, traceBlurred[c] / backgroundColumns[c]); }
+                if (Bands.ToDb(1.0f + ratio) >= TraceFloorDb) { contact.LastDrawnTrace = now; }
+            }
         }
 
         // D28: our own pings, as HearingModel judges them too.
@@ -203,10 +267,6 @@ internal sealed class Waterfall : IDisposable
             }
         }
 
-        // Low skill makes lines wider and softer (sigma in columns); the evening-out below keeps them visible.
-        blur.Update(WaterfallLook.BlurSigma(hearing.HelmSkill));
-        WaterfallLook.ToColumns(background, columns);
-        blur.Apply(columns, backgroundColumns);
         WaterfallLook.ToColumns(power, columns);
         blur.Apply(columns, blurred);
 
@@ -279,8 +339,8 @@ internal sealed class Waterfall : IDisposable
                 float[] row = rowsDb[(head - 1 - y + Rows) % Rows];
                 for (int c = 0; c < Columns; c++)
                 {
-                    float value = Math.Clamp((row[c] - FloorOffsetDb) / (ScaleDb - FloorOffsetDb), 0.0f, 1.0f);
-                    pixels[pixelRow + c] = ToolBox.GradientLerp(value, Ramp);
+                    float value = WaterfallLook.ColourShare(row[c]);
+                    pixels[pixelRow + c] = ToolBox.GradientLerp(value, WaterfallLook.Ramp);
                 }
             }
             texture.SetData(pixels);

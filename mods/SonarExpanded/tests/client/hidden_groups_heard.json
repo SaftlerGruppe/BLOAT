@@ -1,6 +1,6 @@
 {
   "name": "SonarExpanded, game client: creatures an event holds hidden at a known spot are heard there",
-  "description": "docs/work/units/2026-12-11-hear-hidden-groups. Singleplayer game client only (monster events exist only where the game simulates the round, and the command is client code). Level seed cx3 at difficulty 45 has cave, wreck and ruin groups hidden with a spot from the first frame. Hearing only runs while a nav terminal's panel is open and a scenario cannot open it, so every 2 s the steps call 'bloat_sonarexpanded_hearingcalls drive': one hearing update of the main submarine's nav terminal, what the panel does every frame. After 60 s the report must show made-up calls for hidden creatures from at least one event, none of them far from their event's spot (judged from the recorded position against the event's spot now) and none from a switched-off or finished event, and at least one hidden creature heard by the driven terminal at some drive. Without the rule the report says HIDDEN CALLS: NO.",
+  "description": "docs/work/units/2026-12-11-hear-hidden-groups. Singleplayer game client only (monster events exist only where the game simulates the round, and the command is client code). Level seed cx3 at difficulty 45 has cave, wreck and ruin groups hidden with a spot from the first frame. Hearing only runs while a nav terminal's panel is open and this scenario does not open it, so every 2 s the steps call 'bloat_sonarexpanded_hearingcalls drive': one hearing update of the main submarine's nav terminal, what the panel does every frame. After 60 s the report must show made-up calls for hidden creatures from at least one event, none of them far from their event's spot (judged from the recorded position against the event's spot now) and none from a switched-off or finished event. Without the rule the report says HIDDEN CALLS: NO. The report also prints HIDDEN CONTACTS HEARD, but it is not asserted here (issue 52, docs/work/units/2026-12-12-waterfall-truth): at the locked start of this level no hidden group has clear water between it and the submarine (abyss Endworm behind 24 cells of rock, cave Tigerthresher behind 7, the rest far or behind rock), so a contact is rightly not heard, and the earlier 'heard' came from a bug that judged a new contact with rock damping 0. That a contact which shows is marked and named is pinned by waterfall_truth.json with a real creature; a hidden group in clear water is a hand check (see that unit's result.md).",
   "setup": {
     "mods": [
       "SonarExpanded"
@@ -311,14 +311,6 @@
     {
       "log": "HIDDEN CALLS FROM SWITCHED-OFF OR FINISHED EVENTS: 0.",
       "min": 1
-    },
-    {
-      "log": "HIDDEN CONTACTS HEARD: YES",
-      "min": 1
-    },
-    {
-      "log": "HIDDEN CONTACTS HEARD: NO",
-      "max": 0
     },
     {
       "log": "from 0 events",

@@ -1,0 +1,305 @@
+{
+  "name": "SonarExpanded, game client: what has clear water shows, is marked and is named while its trace is on the beam (issue 52)",
+  "description": "docs/work/units/2026-12-12-waterfall-truth. Singleplayer game client only. Level seed cx3 at difficulty 45, Dugong locked 87 m above the level's wreck (sub_position 62000, 16000; found by the coordinator in client rounds, 2026-12-12). From there the wreck's hidden groups (two Tigerthreshers, Mudraptors, Crawlers) have clear water to the hydrophones (rock 0 dB) and stay hidden, because the submarine and the character are farther than the game's 80 m from their spots; a pack of Mudraptors with one Mudraptor_veteran, spawned awake by a main path event at the start of the round, swims about 100 m away. The player's character opens the nav terminal for real. Two positive cases: AWAKE: the ring is turned onto the Mudraptor_veteran (the only one of its species near) for 10 s; it must show, be marked and be named. HIDDEN: the ring is turned onto the nearest Tigerthresher, a hidden one in the wreck, every 2 s for 32 s (three call cycles). A hidden creature has no swim noise, only a call about every 10 s: it must show, be marked and be named, and the name may stand only while the call's trace is on the beam's rows and at most 4 s after (TRUTH LABEL WITHOUT TRACE stays 0). The old corner text (IsHeard and DisplayBearing) held the label through the 12 s call hold over rows that draw nothing. This also pins D38's positive case: a hidden group in clear water is heard. The awake pack comes closer during the run and may reach the hull near its end; the hidden case needs one call cycle, the first of three. The assertions on the TRUTH SOURCE lines cannot name the species (one text per line): check in the report that the lines are the Tigerthresher's and the Mudraptor_veteran's.",
+  "setup": {
+    "mods": [
+      "SonarExpanded"
+    ],
+    "round": {
+      "mode": "sandbox",
+      "submarine": "Dugong",
+      "level_seed": "cx3",
+      "difficulty": 45,
+      "jobs": [
+        "captain"
+      ],
+      "lock_sub": true,
+      "control": "first",
+      "sub_position": {
+        "x": 62000,
+        "y": 16000
+      }
+    },
+    "refs": {
+      "terminal": {
+        "kind": "item",
+        "tag": "navterminal",
+        "submarine": "main"
+      }
+    }
+  },
+  "steps": [
+    {
+      "tick": 3
+    },
+    {
+      "call": "character_order",
+      "args": {
+        "character": "$crew1",
+        "action": "teleport",
+        "at": {
+          "x": 61174,
+          "y": 16013
+        }
+      },
+      "comment": "The helm of the locked Dugong at this sub_position (826 units left of it, 13 up)."
+    },
+    {
+      "tick": 1
+    },
+    {
+      "call": "character_order",
+      "args": {
+        "character": "$crew1",
+        "action": "interact",
+        "target": "$terminal"
+      }
+    },
+    {
+      "tick": 5
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor_veteran"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor_veteran"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor_veteran"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor_veteran"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor_veteran"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Tigerthresher"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Tigerthresher"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Tigerthresher"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Tigerthresher"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Tigerthresher"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Tigerthresher"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Tigerthresher"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Tigerthresher"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Tigerthresher"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Tigerthresher"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Tigerthresher"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Tigerthresher"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Tigerthresher"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Tigerthresher"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Tigerthresher"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls aim Tigerthresher"
+      }
+    },
+    {
+      "tick": 2
+    },
+    {
+      "call": "console_exec",
+      "args": {
+        "command": "bloat_sonarexpanded_hearingcalls"
+      }
+    }
+  ],
+  "assert": [
+    {
+      "log": "hidden yes, would show yes, showed yes, marked yes, labelled yes.",
+      "min": 1,
+      "comment": "A hidden creature in clear water: heard, drawn under the beam, marked and named."
+    },
+    {
+      "log": "hidden no, would show yes, showed yes, marked yes, labelled yes.",
+      "min": 1,
+      "comment": "An awake creature in clear water: drawn under the beam, marked and named."
+    },
+    {
+      "log": "TRUTH LABEL WITHOUT TRACE: 0.",
+      "min": 1
+    },
+    {
+      "log": "TRUTH LABEL FRAMES: 0.",
+      "max": 0
+    },
+    {
+      "log": "TRUTH JUDGED WITH UNKNOWN ROCK: 0.",
+      "min": 1
+    },
+    {
+      "log": "TRUTH SHOWN, MARKED AND LABELLED: YES",
+      "min": 1
+    },
+    {
+      "log": "HIDDEN CALLS FAR FROM THEIR SPOT: 0.",
+      "min": 1
+    },
+    {
+      "log": "AIM: ring turned to Tigerthresher",
+      "min": 16
+    },
+    {
+      "log": "AIM: ring turned to Mudraptor_veteran",
+      "min": 5
+    },
+    {
+      "log": "AIM: no",
+      "max": 0
+    },
+    {
+      "log": "no nav terminal",
+      "max": 0
+    }
+  ]
+}

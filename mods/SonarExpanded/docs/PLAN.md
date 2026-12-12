@@ -506,8 +506,9 @@ Dot when visible (D34, 2026-12-07; `Hearing/WaterfallLook.cs`, `Hearing/HearingM
 - Per contact, each refresh: its average drawn shape per column (swim band at the mean stroke loudness
   0.15 + 0.85 x 2/(3 pi), chatter lines x 12 at the pattern's mean, or machinery), blurred like the picture.
   Heard while level x shape stands 1.5 dB above the blurred known background in some column. Calls: their current
-  frame as drawn (square root of the spectrum, x 3), 3 dB. Rock damping applies; the listening beam does not (the
-  question is whether it would show if the ring pointed at it). `SnrDb` is now this contrast (debug view
+  frame as drawn (square root of the spectrum, x 3), 3 dB. Rock damping applies; the listening beam does not for
+  the marks (the question is whether it would show if the ring pointed at it), but it does for the corner text since
+  2026-12-12 (see "Waterfall truth notes"). `SnrDb` is now this contrast (debug view
   "contrast").
 - Contacts are tracked from 20 dB below the quietest background (was 3 dB), calls from -20 dB (was -10 dB), since
   drawn lines and calls show from well below their true level.
@@ -607,6 +608,68 @@ Code: `Hearing/HiddenGroups.cs`, the made-up calls in `HearingModel.SyntheticCal
 - **Debug command** `bloat_sonarexpanded_hearingcalls` (client, local): calls of the last 30 s by origin; `drive` runs one
   hearing update of the main sub's nav terminal, because hearing only runs while a panel is open. Scenario:
   `tests/client/hidden_groups_heard.json`, for the game client.
+  `aim <species>` and the `TRUTH` lines: see "Waterfall truth notes".
+
+### Waterfall truth notes (2026-12-12, D39, issue 52)
+
+Code: `Hearing/WaterfallLook.cs` (colour scale, thresholds, beam), `Hearing/HearingModel.cs` (`UpdateContacts`,
+`GetOrCreate`), `Hearing/Contact.cs`, `Hearing/Waterfall.cs` (`FindBeamContact`, the test counters),
+`Hearing/HearingCallsCommand.cs`. Cause and edit list: `docs/work/units/2026-12-12-waterfall-truth/diagnosis.md`.
+
+- **The bug:** a contact made by a call (every hidden creature, every frozen one, active ones too quiet to be tracked by
+  their swim noise) was judged on the frame it appeared with rock damping 0, because its ray was only cast at the next
+  4 Hz refresh. One passing frame marked it for its call hold (12 s for most creatures). The abyss Endworm (about 10 dB
+  at 853 m in open water, about -20 dB behind its 30 dB of rock) was marked every 30 to 40 s this way. Now a new contact
+  casts its ray in `GetOrCreate`, `UpdateContacts` leaves a contact with unknown rock unjudged (and counts it), and the
+  waterfall draws nothing for it.
+- **Who decided what (D39):** the owner's rule is the sentence in D39. The four choices below (marks all round, the
+  corner text on "shows now" with the 4 s hold, thresholds and colours unchanged, sound unchanged) were made by the
+  coordinator for the absent owner and are **to confirm**. Marks all round is the one to look at: off-beam smears and
+  rim ticks stay for a contact that the waterfall would show only once the ring points at it, wider than the owner's
+  literal words.
+- **Rock known before a contact is judged** (also the rule for the `drive` step: a driven update judges contacts like a
+  panel does, so the old free pass is gone there too).
+- **Two states, one computation:** "would show" (gain 1: `LastHeard`, `IsHeard`) and "shows now" (the beam's gain at the
+  contact's true bearing: `LastShown`, `IsShown`, held 4 s). The contrast is linear in the gain before its dB(1 + x), so
+  the second costs a multiply per contact and frame. Own pings in the floor are taken at the contact's bearing for both
+  (the beam differs from it by at most the 10.6 degrees the corner text allows); a small approximation.
+- **The corner text** (size label, suggested or recognised name) names a contact only while `IsShown` and the beam is
+  within gain 0.5 of its true bearing (not its wandering display bearing). The smear and the rim tick keep the call hold
+  (idle callers stay findable).
+- **Debug view** prints rock in dB and in cells, and whether the contact would show and shows.
+- **Counters** (`bloat_sonarexpanded_hearingcalls`, `TRUTH` lines): `LABEL WITHOUT TRACE` is counted in
+  `Waterfall.ComputeRow`: the own contribution to the drawn row of every contact that shows under the beam (not only the
+  one holding the label: one that takes the label over already has its trace; per measured contact and row one copy of
+  160 bands, one blur of 80 columns and one pass over them, a few contacts at most, at 6.7 rows per second), blurred and divided by the known
+  background, at least `Waterfall.TraceFloorDb` (1 dB, below both thresholds on purpose, so a 0.15 s row that misses the
+  one frame of a call cannot fail the check; a contact behind rock draws hundredths of a dB). A label gets 0.6 s of grace
+  at its start and at its end. `aim <species>` points the ring at the nearest living or hidden creature of that species,
+  whether or not it has a contact (a creature that is never heard has one only for the length of a call). The report
+  prints one `TRUTH SOURCE` line per source from `Hearing/TruthRecords.cs` (a small per-round record, at most 64 sources,
+  cleared by the round hooks, no allocation per frame), so it does not depend on the instant it is printed.
+- **A hidden creature the game switches on** jumps from its spot to its real place: the rock ray is cast again in the
+  frame its hidden state flips (`Contact.WasHidden`).
+- **Ray cost:** a contact that is never heard is removed after each call and made again at the next, so its ray is cast
+  per call, not once: about one ray per call, a few per second on a busy level (cost per ray not measured).
+- **Sound:** the mod plays no sound for a contact (`SoundEvents` only records; made-up calls are only recorded). What the
+  player hears is the game's own creature audio, which plays within the call's vanilla range also through rock. Left as it
+  is (decision 4 of the unit, to confirm by the owner).
+- **Open point for the owner:** the thresholds sit in the darkest part of the colour ramp. A call of 3 dB draws at about
+  84 % of the first colour (dark blue), a steady line of 1.5 dB at 53 %, the floor at 21 %; the floor's speckle is about
+  +-0.4 dB (Helm 0) to +-1 dB (Helm 100). Whether that is visible by eye cannot be settled by reading. The owner looks at
+  the fixed build with the debug view and then picks: A, raise both thresholds to the first full colour (3.75 dB; steady
+  lines then heard at about 0.55 x today's distance, calls at about 0.85 x); B, keep them and move the ramp so the floor
+  is transparent and 1.5 dB already a clear colour (D33 scale changes, the floor's speckle shows more); C, leave it. The
+  two numbers are `WaterfallLook.VisibleLineDb` / `VisibleCallDb`, the scale `FloorOffsetDb` / `ScaleDb` / `Ramp`.
+- **Scenarios (client runs by the coordinator, 2026-12-12):** `tests/client/waterfall_truth.json` is the negative case
+  only: the submarine at its start position, nothing spawned, every hidden group behind rock, so no hidden source is
+  heard and nothing is named over an empty waterfall. `tests/client/hidden_group_shows.json` holds both positive cases
+  with the submarine locked at (62000, 16000), 87 m above the wreck: an awake Mudraptor_veteran of a path event pack
+  (shows, marked, named) and the nearest hidden Tigerthresher of the wreck (heard in clear water, named only while its
+  call shows). A creature spawned next to the hull is no usable positive case: it rams the hull, the impact throws the
+  character off the helm and the panel closes. `hidden_groups_heard.json` no longer asserts that a hidden contact is
+  heard: at the locked start of cx3/45 none has clear water to the submarine. Each of those runs was at time scale 16,
+  Windows, client started by hand.
 
 ## 6. Questions
 

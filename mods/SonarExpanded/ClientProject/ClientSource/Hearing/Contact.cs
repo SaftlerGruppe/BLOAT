@@ -50,13 +50,44 @@ internal sealed class Contact
     public int RockCells;
     public double RockCheckedAt = double.NegativeInfinity;
 
+    /// <summary>Whether the source was held hidden by an event when the ray was last cast; the ray is cast again when this flips.</summary>
+    public bool WasHidden;
+
+    /// <summary>
+    /// Whether the rock between the hydrophones and the contact has been measured. A contact is never judged before
+    /// that: rock damping 0 would let a creature behind a rock wall count as heard (issue 52).
+    /// </summary>
+    public bool RockKnown => !double.IsNegativeInfinity(RockCheckedAt);
+
     /// <summary>How far the contact stands above the background on the waterfall right now (dB, best column), calls included.</summary>
     public float SnrDb = float.NegativeInfinity;
 
     /// <summary><see cref="SnrDb"/> smoothed over about a second, for drawing.</summary>
     public float SmoothSnrDb = float.NegativeInfinity;
 
+    /// <summary>
+    /// When the contact last "would show": its contrast on the waterfall, with the ring pointing at it (gain 1), passed
+    /// the thresholds. Feeds the marks on the display (D34).
+    /// </summary>
     public double LastHeard = double.NegativeInfinity;
+
+    /// <summary>
+    /// When the contact last "showed now": its contrast with the waterfall's real beam gain at its true bearing passed
+    /// the thresholds, so the rows being drawn show it. Feeds the corner text and the name (issue 52).
+    /// </summary>
+    public double LastShown = double.NegativeInfinity;
+
+    /// <summary>This frame's two judgements, for the debug view and the test command (not used for drawing).</summary>
+    public bool WouldShowNow, ShowsNow;
+
+    /// <summary>The contrast with the beam gain applied (dB, best column), the part of the judgement that feeds <see cref="LastShown"/>.</summary>
+    public float ShownDb = float.NegativeInfinity;
+
+    /// <summary>
+    /// The last time the waterfall really drew this contact's own noise above <see cref="Waterfall.TraceFloorDb"/> on
+    /// the beam's row. Set by the drawing, only while the contact is the one named in the corner (a test check).
+    /// </summary>
+    public double LastDrawnTrace = double.NegativeInfinity;
     public double FirstHeard = double.NegativeInfinity;
 
     public readonly List<ActiveCall> Calls = new();
@@ -100,6 +131,9 @@ internal sealed class Contact
         HeardCallFiles.Where(pair => now - pair.Value <= seconds).Select(pair => pair.Key).ToList();
 
     public bool IsHeard(double now) => now - LastHeard < Hold;
+
+    /// <summary>True while the waterfall's rows show the contact now, or did within the short hold (issue 52).</summary>
+    public bool IsShown(double now) => now - LastShown < HearingModel.HoldSeconds;
 
     /// <summary>0..1: how strongly to draw the contact, fading out after it was last heard.</summary>
     public float Visibility(double now)
