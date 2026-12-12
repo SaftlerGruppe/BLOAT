@@ -268,3 +268,43 @@ the product code changed. Not run: this repair has only been compiled.
 - A possible mistake in the coordinator's two scenario files: none found. One note: the assertions on `TRUTH SOURCE` lines
   cannot name a species, so the report has to be read to see that the lines are the Tigerthresher's and the
   Mudraptor_veteran's.
+
+## Coordinator's check (2026-12-12)
+
+Final runs of head `515b58d`: game 1.15.38.1, BaroRemote 0.8.0, **Windows client started by hand, not `barotest.sh`**,
+time scale 16 (real simulation speed 4 to 5 times), the code-mod warning confirmed by the coordinator at each start. I ran
+nothing; these are the coordinator's facts.
+
+- **All pass:** `waterfall_truth.json`, `hidden_group_shows.json` and `hidden_groups_heard.json` each passed 3 of 3 (9 of 9
+  runs), no error lines in the log.
+  - `hidden_group_shows.json`: 1300 to 1900 labelled frames per run, 0 without a trace; a hidden Tigerthresher at 87 to
+    88 m and the awake Mudraptor_veteran at 106 to 179 m each read `would show yes, showed yes, marked yes, labelled yes`
+    in every run.
+  - `waterfall_truth.json`: unknown rock 0, no hidden source ever "would show", the Endworm's record present.
+  - The counter repair (forget the label after a closed panel) is in this build; no run reopened the panel, so no
+    scenario exercises the repair itself.
+- **The scenarios fail without the fix** (two changed copies in scratch, never committed):
+  - Copy A, the corner text of 0.2.0 in `FindBeamContact` (`IsHeard`, `DisplayBearing`, strongest smoothed level):
+    `hidden_group_shows.json` failed 2 of 2 on `TRUTH LABEL WITHOUT TRACE: 0.`, with lines such as a hidden Mudraptor
+    `showed no ... labelled yes`; `waterfall_truth.json` passed, as expected (it is about rock).
+  - Copy B, a new contact judged with rock damping 0 until the next refresh, as in 0.2.0: `waterfall_truth.json` failed 2
+    of 2 on `hidden yes, would show yes` (4 lines each: the Endworm 750 m away behind 23 cells and three Tigerthreshers
+    behind 9 to 11 cells were marked). This reproduces the owner's report.
+- **Seen by eye at normal speed** above the wreck with the ring on the wreck: the corner read the bearing and "Small
+  biologic" while a call's blue band was on the newest rows, fell back to the bearing alone a few seconds after it, and
+  came back with the next call; the smears of the wreck's sleeping creatures and of the awake pack stood on the display.
+  The blue bands of these calls were clearly visible. Open: the size word. Several sleeping creatures of different sizes
+  sit in the same beam there and it was not found out which one was named, so whether "Small" was right is not checked.
+- **The abyss Endworm's spot is not fixed at the start position either:** in one round it lay 1425 m away behind 3 cells
+  instead of 750 m behind 23. `waterfall_truth.json` does not depend on the distance; it needs the Endworm to have a
+  record, which it had in every run. (This corrects "Endworm about 750 m, 23 cells" above: that was one round's spot.)
+- **Machine state after the runs:** game closed, the player's configuration equal to its backup, the installed Sonar
+  Expanded build restored.
+
+### Not done, not verified (final list, replacing the earlier ones)
+
+- Done now and no longer open: a run of the old corner-text logic (copy A) and of the rock-0 judgement (copy B) against
+  the scenarios; a rerun of all three client scenarios on `515b58d`.
+- Still open: the owner's four choices in D39 (to confirm) and the owner's own look at the thresholds; multiplayer; the
+  cost per ray and per row; a scenario that reopens the panel (the counter repair is compiled and in the passing build, but
+  not exercised); whether the size word shown for a mixed group in one beam is the right creature's.
