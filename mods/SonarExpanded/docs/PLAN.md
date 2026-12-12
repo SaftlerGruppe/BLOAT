@@ -661,10 +661,15 @@ Code: `Hearing/WaterfallLook.cs` (colour scale, thresholds, beam), `Hearing/Hear
   lines then heard at about 0.55 x today's distance, calls at about 0.85 x); B, keep them and move the ramp so the floor
   is transparent and 1.5 dB already a clear colour (D33 scale changes, the floor's speckle shows more); C, leave it. The
   two numbers are `WaterfallLook.VisibleLineDb` / `VisibleCallDb`, the scale `FloorOffsetDb` / `ScaleDb` / `Ramp`.
-- **Scenarios:** `tests/client/waterfall_truth.json` and `tests/client/hidden_group_shows.json` (the second needs a
-  position found in a client round; nothing pins D38's positive case until it has run).
-- **Scenario (first):** `tests/client/waterfall_truth.json`. `hidden_groups_heard.json` no longer asserts that a hidden contact
-  is heard: at the locked start of cx3/45 none has clear water to the submarine.
+- **Scenarios (client runs by the coordinator, 2026-12-12):** `tests/client/waterfall_truth.json` is the negative case
+  only: the submarine at its start position, nothing spawned, every hidden group behind rock, so no hidden source is
+  heard and nothing is named over an empty waterfall. `tests/client/hidden_group_shows.json` holds both positive cases
+  with the submarine locked at (62000, 16000), 87 m above the wreck: an awake Mudraptor_veteran of a path event pack
+  (shows, marked, named) and the nearest hidden Tigerthresher of the wreck (heard in clear water, named only while its
+  call shows). A creature spawned next to the hull is no usable positive case: it rams the hull, the impact throws the
+  character off the helm and the panel closes. `hidden_groups_heard.json` no longer asserts that a hidden contact is
+  heard: at the locked start of cx3/45 none has clear water to the submarine. Each of those runs was at time scale 16,
+  Windows, client started by hand.
 
 ## 6. Questions
 

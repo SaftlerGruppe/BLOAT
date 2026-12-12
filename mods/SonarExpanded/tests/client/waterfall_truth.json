@@ -1,6 +1,6 @@
 {
-  "name": "SonarExpanded, game client: what the sonar marks and names is what the waterfall shows (issue 52)",
-  "description": "docs/work/units/2026-12-12-waterfall-truth. Singleplayer game client only. Level seed cx3 at difficulty 45, Dugong locked, the player's character is put at the helm and opens the main submarine's nav terminal for real (character_order teleport, interact), so the real panel drives the hearing and the waterfall every frame. Two kinds of source in one round. NEGATIVE: the hidden abyss Endworm (about 850 m away behind 24 cells of rock, 30 dB at most) is never heard, so its contact exists only for the length of one of its calls; the ring is turned onto it by 'aim' (which finds it whether or not a contact exists) and nothing may be named over the empty rows: TRUTH JUDGED WITH UNKNOWN ROCK and TRUTH LABEL WITHOUT TRACE stay 0 (the second is counted in the waterfall from what it really drew on the beam's rows, for every contact that shows under the beam). POSITIVE: one Hammerhead spawned in open water above the submarine must show on the waterfall, be marked on the display and be named in the corner while the ring points at it; 'aim' is repeated every 2 s because a creature near the hull changes bearing fast. The report is read from per-round records (TRUTH SOURCE), not from the contacts alive at the instant of the report. VALUES THE COORDINATOR CONFIRMS IN THE FIRST CLIENT RUN: the teleport position (the helm, about 23606, 46556 world units) and the Hammerhead's spawn position (18 m straight above the helm: 23606, 48400). The level data available here does not show whether water lies 40 to 60 m out, so the position stays above the hull; if the Hammerhead is in rock, near the ceiling or inside the hull, move it 15 to 20 m from the helm where no rock lies between. Without the fix the first judgement of every call-made contact uses rock damping 0, so the Endworm is marked for 12 s and the label over it fails the counter.",
+  "name": "SonarExpanded, game client: nothing behind rock is marked or named (issue 52)",
+  "description": "docs/work/units/2026-12-12-waterfall-truth. Singleplayer game client only. Level seed cx3 at difficulty 45, Dugong locked at its start position; the player's character is put at the helm and opens the main submarine's nav terminal for real (character_order teleport, interact), so the real panel drives the hearing and the waterfall every frame. From there every hidden group of the level lies behind rock (coordinator's client runs, 2026-12-12: the abyss Endworm about 750 m away behind 23 cells, 30 dB; the beacon station's husks 340 m away behind one cell, 12 dB; all others 30 dB). None of them may ever count as 'would show', so none is marked, and with the ring turned onto the Endworm by 'aim' (which finds it whether or not a contact exists) nothing may be named over the empty rows. The report is read from per-round records (TRUTH SOURCE), not from the contacts alive at the instant of the report; the Endworm's record proves the panel was open and the model judged it, because the model only runs while the panel is open. No creature is spawned next to the submarine: a Hammerhead spawned there rams the hull within seconds, which throws the character off the helm and closes the panel (seen in the client), so the positive cases are in hidden_group_shows.json. Without the fix the first judgement of every call-made contact uses rock damping 0, so the Endworm counts as 'would show' and is marked for 12 s.",
   "setup": {
     "mods": [
       "SonarExpanded"
@@ -16,17 +16,6 @@
       "lock_sub": true,
       "control": "first"
     },
-    "spawns": [
-      {
-        "ref": "hunter",
-        "kind": "character",
-        "prefab": "hammerhead",
-        "at": {
-          "x": 23606,
-          "y": 48400
-        }
-      }
-    ],
     "refs": {
       "terminal": {
         "kind": "item",
@@ -50,7 +39,7 @@
           "y": 46556
         }
       },
-      "comment": "TO CONFIRM BY THE COORDINATOR: the helm of the locked Dugong on this level, where the panel opened in a client round. A teleport to the hull put the character elsewhere in the room and the panel did not open."
+      "comment": "The helm of the locked Dugong at its start position on this level (confirmed in the client, 2026-12-12)."
     },
     {
       "tick": 1
@@ -62,11 +51,11 @@
         "action": "interact",
         "target": "$terminal"
       },
-      "comment": "Opens the nav terminal's panel for the player's character. The character must stay there for the rest of the run."
+      "comment": "Opens the nav terminal's panel for the player's character."
     },
     {
       "tick": 40,
-      "comment": "Every hidden group calls at least three times in this time; the Endworm is made as a contact at its first call and judged at once."
+      "comment": "Every hidden group calls at least three times in this time; each is made a contact at a call and judged at once."
     },
     {
       "call": "console_exec",
@@ -77,78 +66,6 @@
     {
       "tick": 15,
       "comment": "The ring points at the abyss creature: its calls have no trace on the rows, so nothing may be named."
-    },
-    {
-      "call": "console_exec",
-      "args": {
-        "command": "bloat_sonarexpanded_hearingcalls aim Hammerhead"
-      }
-    },
-    {
-      "tick": 2
-    },
-    {
-      "call": "console_exec",
-      "args": {
-        "command": "bloat_sonarexpanded_hearingcalls aim Hammerhead"
-      }
-    },
-    {
-      "tick": 2
-    },
-    {
-      "call": "console_exec",
-      "args": {
-        "command": "bloat_sonarexpanded_hearingcalls aim Hammerhead"
-      }
-    },
-    {
-      "tick": 2
-    },
-    {
-      "call": "console_exec",
-      "args": {
-        "command": "bloat_sonarexpanded_hearingcalls aim Hammerhead"
-      }
-    },
-    {
-      "tick": 2
-    },
-    {
-      "call": "console_exec",
-      "args": {
-        "command": "bloat_sonarexpanded_hearingcalls aim Hammerhead"
-      }
-    },
-    {
-      "tick": 2
-    },
-    {
-      "call": "console_exec",
-      "args": {
-        "command": "bloat_sonarexpanded_hearingcalls aim Hammerhead"
-      }
-    },
-    {
-      "tick": 2
-    },
-    {
-      "call": "console_exec",
-      "args": {
-        "command": "bloat_sonarexpanded_hearingcalls aim Hammerhead"
-      }
-    },
-    {
-      "tick": 2
-    },
-    {
-      "call": "console_exec",
-      "args": {
-        "command": "bloat_sonarexpanded_hearingcalls aim Hammerhead"
-      }
-    },
-    {
-      "tick": 2
     },
     {
       "call": "console_exec",
@@ -167,26 +84,18 @@
       "min": 1
     },
     {
-      "log": "TRUTH LABEL FRAMES: 0.",
-      "max": 0,
-      "comment": "The label really appeared at some time, or the check above counted nothing."
-    },
-    {
-      "log": "TRUTH SOURCE: Hammerhead",
-      "min": 1
-    },
-    {
-      "log": "hidden no, would show yes, showed yes, marked yes, labelled yes.",
+      "log": "TRUTH SOURCE: Endworm",
       "min": 1,
-      "comment": "The Hammerhead in open water: drawn, marked and named."
+      "comment": "The panel was open and the model judged the Endworm; without this the checks above and below counted nothing."
     },
     {
-      "log": "TRUTH SHOWN, MARKED AND LABELLED: YES",
+      "log": "hidden yes, would show yes",
+      "max": 0,
+      "comment": "No hidden creature behind rock ever counts as shown by the waterfall, so none is marked (marks follow 'would show')."
+    },
+    {
+      "log": "AIM: ring turned to Endworm",
       "min": 1
-    },
-    {
-      "log": "TRUTH SHOWN, MARKED AND LABELLED: NO",
-      "max": 0
     },
     {
       "log": "AIM: no",

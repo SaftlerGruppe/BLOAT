@@ -207,3 +207,64 @@ Hammerhead's spawn (23606, 48400).
   crew heard from it off the beam up to 120 s earlier (call files are learned from "would show", not from "shows now").
 - **Not verified, added:** nothing pins D38's positive case until the coordinator has run `hidden_group_shows.json` with a
   real position. The `TRUTH SOURCE` and `aim` output texts are new and unseen in the game.
+
+## Client runs by the coordinator (2026-12-12)
+
+Facts from the coordinator's runs of head `32e43c3`: game 1.15.38.1, BaroRemote 0.8.0, **Windows client started by hand,
+not with `barotest.sh`**, time scale 16 (real simulation speed 4 to 5 times). I did not run anything.
+
+- **The fix behaves correctly in the game.** The scenarios needed rework and one counter had a small fault.
+- **My `waterfall_truth.json` failed** on `TRUTH LABEL FRAMES: 0.`; the Hammerhead's line read `would show yes, showed yes,
+  marked yes, labelled no`. The Hammerhead spawned 18 m above the helm was in clear water (rock 0 dB) but rammed the hull
+  within seconds; the impact threw the player's character 2 to 8 m off the helm and the panel closed, so nothing was
+  counted after that. Before the first ram, at time scale 1, the same round showed 970 labelled frames, 0 without a
+  trace, and the Hammerhead `labelled yes`. The scenario was fragile, not the fix.
+- **Two files replace mine, taken byte for byte from the coordinator** (no machine path in either; checked):
+  - `waterfall_truth.json` is now the **negative case only**, at the start position, with nothing spawned. From there every
+    hidden group lies behind rock (Endworm about 750 m, 23 cells, 30 dB; the beacon station's husks 340 m behind one cell,
+    12 dB; all others 30 dB). Assertions: unknown rock 0, label without trace 0, an Endworm record exists (proves the
+    panel was open and the model judged it), no line with `hidden yes, would show yes`, the aim line. Passed 3 of 3.
+  - `hidden_group_shows.json` holds **both positive cases**, with the submarine locked at (62000, 16000), 87 m above the
+    wreck (helm at 61174, 16013), found with probe rounds. The two hidden Tigerthreshers (87 to 88 m) counted as "would
+    show" in every round, the hidden Mudraptors (88 to 94 m) in most, the Crawlers never; all stayed hidden. A pack of three
+    Mudraptors and one Mudraptor_veteran is awake about 100 m away in every round there (a main path event): the awake case
+    without spawning anything. The scenario aims at the Mudraptor_veteran for 10 s, then at the Tigerthresher every 2 s for
+    32 s. Passed 3 of 3 with 1300 to 1900 labelled frames, 0 without a trace, and lines such as `Tigerthresher, last 88 m,
+    rock 0 dB (0 cells), hidden yes, would show yes, showed yes, marked yes, labelled yes.` and `Mudraptor_veteran, last 116
+    m, rock 0 dB (0 cells), hidden no, would show yes, showed yes, marked yes, labelled yes.`
+  - Corrected by this: the earlier statements that the Hammerhead above the helm is the positive case, that the helm
+    teleport and spawn position were values to confirm, and that `hidden_group_shows.json` used placeholders and the
+    Mudraptor wreck group, no longer hold. The "What the coordinator runs" list above is replaced by the three runs the
+    coordinator made.
+- The abyss Endworm is not usable as a fixed case at (62000, 16000): its spot differs from round to round there (374 to
+  755 m, rock 0 to 24 dB). With clear water (374 to 408 m) it counted as "would show" and was marked, and in one round with
+  the ring on it (394 m) it was shown, marked and named. At the start position it was at 750 m behind rock every time.
+- `aim` found the hidden Endworm without a contact (`contact no, hidden yes`), as built.
+
+### The counter repair (this commit)
+
+Seen in the client: after the panel had been closed and opened again, `TRUTH LABEL WITHOUT TRACE` went from 0 to 1.
+`Waterfall.Update` does not run while the panel is closed, so `labelled` and `labelledSince` kept old values and
+`LastDrawnTrace` was older than the 4.6 s window; on the first frame after reopening the contact was the beam contact
+again, the grace was long over, and the frame was counted before the first new row was drawn. `Waterfall.Update` now
+remembers the time of its last run; a gap above 0.5 s forgets `labelled`, so the 0.6 s grace starts again. Nothing else in
+the product code changed. Not run: this repair has only been compiled.
+
+### Findings for the owner (findings, not decisions)
+
+- **How far a sleeping group is heard.** With rock handled correctly, a hidden group of mid-size creatures in clear water
+  counts as "would show" only up to roughly 90 to 100 m, and the game wakes cave, wreck and beacon groups at 80 m; husks
+  did not count even at 89 m. So D38 gives such groups a narrow band, and at the start of this level no hidden group is
+  marked at all. The abyss Endworm was heard from about 400 m in clear water.
+- **A creature that rams the hull closes the helmsman's panel** (vanilla behaviour: the impact throws the character). Not a
+  fault of the mod, but it is why a ramming creature next to the hull cannot be the positive case of a client scenario.
+
+### Not done, not verified (after the runs)
+
+- A run of the old corner-text logic against `hidden_group_shows.json`: the coordinator does it with a changed copy.
+- A rerun of all three client scenarios on the head of this commit; the counter repair is only compiled.
+- The owner's look at the thresholds against the colour scale; D39's four choices are still to confirm by the owner.
+- Multiplayer; the per-row trace cost and the per-call ray cost are not measured.
+- A possible mistake in the coordinator's two scenario files: none found. One note: the assertions on `TRUTH SOURCE` lines
+  cannot name a species, so the report has to be read to see that the lines are the Tigerthresher's and the
+  Mudraptor_veteran's.

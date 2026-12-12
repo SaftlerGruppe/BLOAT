@@ -91,6 +91,10 @@ internal sealed class Waterfall : IDisposable
 
 
     private Contact? labelled;
+    private double lastUpdate = double.NegativeInfinity;
+
+    /// <summary>A longer pause between two updates than this (a few row intervals) means the panel was closed in between.</summary>
+    private const double MaxUpdateGapSeconds = 0.5;
     private double labelledSince;
     private readonly float[] traceBefore = new float[Bands.Count];
     private readonly float[] traceDelta = new float[Bands.Count];
@@ -111,6 +115,10 @@ internal sealed class Waterfall : IDisposable
         BeamBearing = WaterfallLook.BeamBearing(sonar.pingDirection);
 
         BeamContact = FindBeamContact(hearing, now);
+        // This runs only while the panel is open. After a gap (the panel was closed and opened again) the old label and
+        // the old trace times mean nothing: the label gets its grace again, until the first new rows are drawn.
+        if (now - lastUpdate > MaxUpdateGapSeconds) { labelled = null; }
+        lastUpdate = now;
         CountTruth(now);
 
         rowTimer += deltaTime;

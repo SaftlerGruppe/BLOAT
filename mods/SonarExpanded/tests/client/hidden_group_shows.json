@@ -1,6 +1,6 @@
 {
-  "name": "SonarExpanded, game client: a hidden group in clear water shows, is marked and is named only while its call shows (issue 52)",
-  "description": "docs/work/units/2026-12-12-waterfall-truth. Singleplayer game client only. Pins the corner-text half of the fix and the positive case of D38 with one creature: a hidden wreck group with clear water to the submarine. It has no swim noise, only a call about every 10 s. The old corner text (IsHeard and DisplayBearing) would hold its label through the 12 s call hold over rows that draw nothing; the new one names it only while the call's trace is on the beam's rows and at most 4 s after. 'aim' is repeated every 2 s for 45 s (several call cycles), with the nav terminal's panel open. PLACEHOLDER VALUES THE COORDINATOR FINDS IN A CLIENT ROUND: setup.round.sub_position (where the locked submarine goes: clear water to a hidden wreck or cave group but outside its spawn distance) and the species in the 'aim' lines and the assertion (here Mudraptor, the wreck group of the previous unit's run). In that run the wreck groups' spots on cx3/45 were at about (602 to 627, 68 to 73) metres, a cave group at about (93 to 139, 402 to 405); sub_position is in world units (metres x 100), so the first candidate puts the submarine about 50 m west of a wreck spot: 5000 units west of (61000, 7000), which is the PLACEHOLDER below. A few round starts settle it: the TRUTH SOURCE lines print each source's distance and rock in dB from the submarine; take a position where the group's line reads rock 0 dB or a few dB and 'hidden yes'. The panel is opened by teleporting the character to the helm of the locked submarine; the helm moves with sub_position, so the coordinator reads the real helm position from world_list after the first start and corrects the teleport step (also a placeholder). The assertion on the TRUTH SOURCE line cannot name the species (one text per line), so any hidden source that shows, is marked and is named satisfies it: check in the report that it is the aimed group.",
+  "name": "SonarExpanded, game client: what has clear water shows, is marked and is named while its trace is on the beam (issue 52)",
+  "description": "docs/work/units/2026-12-12-waterfall-truth. Singleplayer game client only. Level seed cx3 at difficulty 45, Dugong locked 87 m above the level's wreck (sub_position 62000, 16000; found by the coordinator in client rounds, 2026-12-12). From there the wreck's hidden groups (two Tigerthreshers, Mudraptors, Crawlers) have clear water to the hydrophones (rock 0 dB) and stay hidden, because the submarine and the character are farther than the game's 80 m from their spots; a pack of Mudraptors with one Mudraptor_veteran, spawned awake by a main path event at the start of the round, swims about 100 m away. The player's character opens the nav terminal for real. Two positive cases: AWAKE: the ring is turned onto the Mudraptor_veteran (the only one of its species near) for 10 s; it must show, be marked and be named. HIDDEN: the ring is turned onto the nearest Tigerthresher, a hidden one in the wreck, every 2 s for 32 s (three call cycles). A hidden creature has no swim noise, only a call about every 10 s: it must show, be marked and be named, and the name may stand only while the call's trace is on the beam's rows and at most 4 s after (TRUTH LABEL WITHOUT TRACE stays 0). The old corner text (IsHeard and DisplayBearing) held the label through the 12 s call hold over rows that draw nothing. This also pins D38's positive case: a hidden group in clear water is heard. The awake pack comes closer during the run and may reach the hull near its end; the hidden case needs one call cycle, the first of three. The assertions on the TRUTH SOURCE lines cannot name the species (one text per line): check in the report that the lines are the Tigerthresher's and the Mudraptor_veteran's.",
   "setup": {
     "mods": [
       "SonarExpanded"
@@ -16,8 +16,8 @@
       "lock_sub": true,
       "control": "first",
       "sub_position": {
-        "x": 56000,
-        "y": 7000
+        "x": 62000,
+        "y": 16000
       }
     },
     "refs": {
@@ -30,8 +30,7 @@
   },
   "steps": [
     {
-      "tick": 3,
-      "comment": "The game creates every monster event's creatures hidden in the first frames of the round."
+      "tick": 3
     },
     {
       "call": "character_order",
@@ -39,11 +38,11 @@
         "character": "$crew1",
         "action": "teleport",
         "at": {
-          "x": 56000,
-          "y": 7000
+          "x": 61174,
+          "y": 16013
         }
       },
-      "comment": "PLACEHOLDER, TO FIND BY THE COORDINATOR: the helm of the submarine at sub_position (the character must stand at the helm for the panel to open)."
+      "comment": "The helm of the locked Dugong at this sub_position (826 units left of it, 13 up)."
     },
     {
       "tick": 1
@@ -62,7 +61,7 @@
     {
       "call": "console_exec",
       "args": {
-        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
+        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor_veteran"
       }
     },
     {
@@ -71,7 +70,7 @@
     {
       "call": "console_exec",
       "args": {
-        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
+        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor_veteran"
       }
     },
     {
@@ -80,7 +79,7 @@
     {
       "call": "console_exec",
       "args": {
-        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
+        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor_veteran"
       }
     },
     {
@@ -89,7 +88,7 @@
     {
       "call": "console_exec",
       "args": {
-        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
+        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor_veteran"
       }
     },
     {
@@ -98,7 +97,7 @@
     {
       "call": "console_exec",
       "args": {
-        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
+        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor_veteran"
       }
     },
     {
@@ -107,7 +106,7 @@
     {
       "call": "console_exec",
       "args": {
-        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
+        "command": "bloat_sonarexpanded_hearingcalls aim Tigerthresher"
       }
     },
     {
@@ -116,7 +115,7 @@
     {
       "call": "console_exec",
       "args": {
-        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
+        "command": "bloat_sonarexpanded_hearingcalls aim Tigerthresher"
       }
     },
     {
@@ -125,7 +124,7 @@
     {
       "call": "console_exec",
       "args": {
-        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
+        "command": "bloat_sonarexpanded_hearingcalls aim Tigerthresher"
       }
     },
     {
@@ -134,7 +133,7 @@
     {
       "call": "console_exec",
       "args": {
-        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
+        "command": "bloat_sonarexpanded_hearingcalls aim Tigerthresher"
       }
     },
     {
@@ -143,7 +142,7 @@
     {
       "call": "console_exec",
       "args": {
-        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
+        "command": "bloat_sonarexpanded_hearingcalls aim Tigerthresher"
       }
     },
     {
@@ -152,7 +151,7 @@
     {
       "call": "console_exec",
       "args": {
-        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
+        "command": "bloat_sonarexpanded_hearingcalls aim Tigerthresher"
       }
     },
     {
@@ -161,7 +160,7 @@
     {
       "call": "console_exec",
       "args": {
-        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
+        "command": "bloat_sonarexpanded_hearingcalls aim Tigerthresher"
       }
     },
     {
@@ -170,7 +169,7 @@
     {
       "call": "console_exec",
       "args": {
-        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
+        "command": "bloat_sonarexpanded_hearingcalls aim Tigerthresher"
       }
     },
     {
@@ -179,7 +178,7 @@
     {
       "call": "console_exec",
       "args": {
-        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
+        "command": "bloat_sonarexpanded_hearingcalls aim Tigerthresher"
       }
     },
     {
@@ -188,7 +187,7 @@
     {
       "call": "console_exec",
       "args": {
-        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
+        "command": "bloat_sonarexpanded_hearingcalls aim Tigerthresher"
       }
     },
     {
@@ -197,7 +196,7 @@
     {
       "call": "console_exec",
       "args": {
-        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
+        "command": "bloat_sonarexpanded_hearingcalls aim Tigerthresher"
       }
     },
     {
@@ -206,7 +205,7 @@
     {
       "call": "console_exec",
       "args": {
-        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
+        "command": "bloat_sonarexpanded_hearingcalls aim Tigerthresher"
       }
     },
     {
@@ -215,7 +214,7 @@
     {
       "call": "console_exec",
       "args": {
-        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
+        "command": "bloat_sonarexpanded_hearingcalls aim Tigerthresher"
       }
     },
     {
@@ -224,7 +223,7 @@
     {
       "call": "console_exec",
       "args": {
-        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
+        "command": "bloat_sonarexpanded_hearingcalls aim Tigerthresher"
       }
     },
     {
@@ -233,7 +232,7 @@
     {
       "call": "console_exec",
       "args": {
-        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
+        "command": "bloat_sonarexpanded_hearingcalls aim Tigerthresher"
       }
     },
     {
@@ -242,25 +241,7 @@
     {
       "call": "console_exec",
       "args": {
-        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
-      }
-    },
-    {
-      "tick": 2
-    },
-    {
-      "call": "console_exec",
-      "args": {
-        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
-      }
-    },
-    {
-      "tick": 2
-    },
-    {
-      "call": "console_exec",
-      "args": {
-        "command": "bloat_sonarexpanded_hearingcalls aim Mudraptor"
+        "command": "bloat_sonarexpanded_hearingcalls aim Tigerthresher"
       }
     },
     {
@@ -277,7 +258,12 @@
     {
       "log": "hidden yes, would show yes, showed yes, marked yes, labelled yes.",
       "min": 1,
-      "comment": "The hidden group's own TRUTH SOURCE line: heard, drawn under the beam, marked and named."
+      "comment": "A hidden creature in clear water: heard, drawn under the beam, marked and named."
+    },
+    {
+      "log": "hidden no, would show yes, showed yes, marked yes, labelled yes.",
+      "min": 1,
+      "comment": "An awake creature in clear water: drawn under the beam, marked and named."
     },
     {
       "log": "TRUTH LABEL WITHOUT TRACE: 0.",
@@ -288,8 +274,24 @@
       "max": 0
     },
     {
+      "log": "TRUTH JUDGED WITH UNKNOWN ROCK: 0.",
+      "min": 1
+    },
+    {
+      "log": "TRUTH SHOWN, MARKED AND LABELLED: YES",
+      "min": 1
+    },
+    {
       "log": "HIDDEN CALLS FAR FROM THEIR SPOT: 0.",
       "min": 1
+    },
+    {
+      "log": "AIM: ring turned to Tigerthresher",
+      "min": 16
+    },
+    {
+      "log": "AIM: ring turned to Mudraptor_veteran",
+      "min": 5
     },
     {
       "log": "AIM: no",
